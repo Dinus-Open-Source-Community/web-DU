@@ -48,17 +48,43 @@ func getAuthenticatedUser(c *gin.Context) (entity.User, bool) {
 }
 
 func canManageCourseByRole(user entity.User, courseUID uuid.UUID) (bool, error) {
-	if user.Uid != uuid.Nil {
+	if hasAdminAccess(user.Role) {
 		return true, nil
 	}
-	return false, nil
+	if user.Role != entity.MentorRole || user.Uid == uuid.Nil {
+		return false, nil
+	}
+	return isMentorAssignedToCourse(user.Uid, courseUID)
 }
 
 func canReadCourseByRole(user entity.User, courseUID uuid.UUID) (bool, error) {
-	if user.Uid != uuid.Nil {
-		return true, nil
+	if hasAdminAccess(user.Role) || user.Role == entity.MentorRole {
+		return canManageCourseByRole(user, courseUID)
 	}
-	return false, nil
+	if user.Role != entity.StudentRole || user.Uid == uuid.Nil {
+		return false, nil
+	}
+	var enrollmentCount int64
+	err := database.DB.Model(&entity.Enrollment{}).
+		Where("user_uid = ? AND course_uid = ? AND status IN ?", user.Uid, courseUID,
+			[]entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted}).
+		Count(&enrollmentCount).Error
+	if err != nil {
+		return false, err
+	}
+	return enrollmentCount > 0, nil
+}
+
+func canReadCourseContent(user entity.User, courseUID uuid.UUID) (bool, error) {
+	allowed, err := canReadCourseByRole(user, courseUID)
+	if err != nil || !allowed || user.Role != entity.StudentRole {
+		return allowed, err
+	}
+	var course entity.Course
+	if err := database.DB.Select("uid", "status").First(&course, courseUID).Error; err != nil {
+		return false, err
+	}
+	return course.Status == entity.CourseStatusActive, nil
 }
 
 // canSubmitLessonAssignmentAsEnrolledParticipant is true only when the user has an enrollment on the course
@@ -77,4 +103,9 @@ func canSubmitLessonAssignmentAsEnrolledParticipant(userUID, courseUID uuid.UUID
 		return false, err
 	}
 	return enrollmentCount > 0, nil
+}
+
+// canViewCourseParticipants limits the participant roster to staff who manage the course.
+func canViewCourseParticipants(user entity.User, courseUID uuid.UUID) (bool, error) {
+	return canManageCourseByRole(user, courseUID)
 }

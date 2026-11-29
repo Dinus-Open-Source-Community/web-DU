@@ -50,7 +50,7 @@ func GetAllModulesFunc(c *gin.Context) {
 		return
 	}
 
-	allowed, err := canReadCourseByRole(userData, courseUID)
+	allowed, err := canReadCourseContent(userData, courseUID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -227,7 +227,7 @@ func GetModuleByIDFunc(c *gin.Context) {
 		return
 	}
 
-	allowed, err := canReadCourseByRole(userData, module.CourseUid)
+	allowed, err := canReadCourseContent(userData, module.CourseUid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

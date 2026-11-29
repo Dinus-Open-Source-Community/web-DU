@@ -47,6 +47,10 @@ func CreateLessonFunc(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !hasMentorAccess(userData.Role) {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Access denied: Admin or assigned mentor only", "data": nil, "error": nil})
+		return
+	}
 
 	var req dto.LessonCreateRequest
 
@@ -222,8 +226,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
 			return
 		}
-
-		allowed, err := canReadCourseByRole(userData, module.CourseUid)
+		allowed, err := canReadCourseContent(userData, module.CourseUid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
 			return
@@ -403,8 +406,7 @@ func GetLessonByIDFunc(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
 		return
 	}
-
-	allowed, err := canReadCourseByRole(userData, module.CourseUid)
+	allowed, err := canReadCourseContent(userData, module.CourseUid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
 		return
