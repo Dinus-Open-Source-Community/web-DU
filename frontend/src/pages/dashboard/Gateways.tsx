@@ -53,7 +53,7 @@ export function DashboardCourseEditGateway() {
   const { role } = useAuth()
   const staff = staffCourseRole(role)
   if (staff === 'admin') return <CourseEditAdmin />
-  if (staff === 'mentor' || role === 'student') return <CourseEditMentor />
+  if (staff === 'mentor') return <CourseEditMentor />
   return <Navigate to={DASHBOARD_PATH} replace />
 }
 

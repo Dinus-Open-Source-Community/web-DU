@@ -1266,8 +1266,8 @@ func fetchEnrollmentLastActive(courseUID uuid.UUID, enrollmentUIDs []uuid.UUID) 
 	return result
 }
 
-// @Summary      Get all enrolled students in a course (Public)
-// @Description  Retrieve list of all students enrolled in a specific course. Response is sanitized and excludes sensitive user fields.
+// @Summary      Get enrolled students in a course (Admin / assigned mentor)
+// @Description  Retrieve enrolled students for admin and mentors assigned to the course.
 // @Tags         Course
 // @Accept       json
 // @Produce      json
@@ -1276,12 +1276,28 @@ func fetchEnrollmentLastActive(courseUID uuid.UUID, enrollmentUIDs []uuid.UUID) 
 // @Param        per_page query int  false  "Items per page (default: 10, max: 100)"
 // @Param        name     query string false "Search student by name"
 // @Success      200  {object}  map[string]any  "Students retrieved successfully"
+// @Failure      401  {object}  map[string]any  "Unauthorized"
+// @Failure      403  {object}  map[string]any  "Access denied"
 // @Failure      404  {object}  map[string]any  "Course not found"
 // @Failure      500  {object}  map[string]any  "Failed to retrieve students"
 // @Router       /courses/{id}/students [get]
 func GetCourseStudentsFunc(c *gin.Context) {
+	user, ok := getAuthenticatedUser(c)
+	if !ok {
+		return
+	}
+
 	courseID, ok := resolveUIDParam(c, "courses", "id", "course")
 	if !ok {
+		return
+	}
+	allowed, err := canViewCourseParticipants(user, courseID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
+		return
+	}
+	if !allowed {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Access denied: Admin or assigned mentor only", "data": nil, "error": nil})
 		return
 	}
 

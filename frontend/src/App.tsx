@@ -455,7 +455,7 @@ const routeConfig: RouteConfig[] = [
     element: <DashboardCourseEditGateway />,
     public: false,
     lazy: false,
-    roles: ["admin", "super_admin", "mentor", "student"],
+    roles: ["admin", "super_admin", "mentor"],
   },
   {
     path: ROUTES.admin.reviewsAndQaPath,
@@ -470,7 +470,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearning />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: STUDENT_LEARNING_FALLBACK,
   },
   {
@@ -478,7 +478,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearningCourse />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: LESSON_VIEWER_FALLBACK,
   },
   {
@@ -486,7 +486,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearningCourse />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: LESSON_VIEWER_FALLBACK,
   },
   {

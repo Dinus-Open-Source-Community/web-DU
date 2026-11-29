@@ -96,8 +96,8 @@ func mapCourseAssignmentListRow(row courseAssignmentListRow) gin.H {
 	return item
 }
 
-// @Summary      List assignments in a course (Admin/Mentor)
-// @Description  Retrieve all lesson assignments within a course, including lesson/module context and submission counts.
+// @Summary      List assignments in a course (Admin/Mentor/Enrolled Student)
+// @Description  Retrieve published assignments for enrolled students and all assignments for authorized staff.
 // @Tags         Course
 // @Produce      json
 // @Security     BearerAuth
@@ -108,7 +108,7 @@ func mapCourseAssignmentListRow(row courseAssignmentListRow) gin.H {
 // @Param        task_type query  string  false  "Filter by task type (quiz, text)"
 // @Success      200  {object}  map[string]any  "Course assignments retrieved successfully"
 // @Failure      401  {object}  map[string]any  "Unauthorized"
-// @Failure      403  {object}  map[string]any  "Access denied"
+// @Failure      403  {object}  map[string]any  "Access denied: Admin, assigned mentor, or enrolled student only"
 // @Failure      404  {object}  map[string]any  "Course not found"
 // @Failure      500  {object}  map[string]any  "Internal server error"
 // @Router       /courses/{id}/assignments [get]
@@ -123,18 +123,7 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 		return
 	}
 
-	var course entity.Course
-	if err := database.DB.First(&course, courseUID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"success": false,
-			"message": "Course not found",
-			"data":    nil,
-			"error":   err.Error(),
-		})
-		return
-	}
-
-	allowed, err := canManageCourseByRole(user, courseUID)
+	allowed, err := canReadCourseContent(user, courseUID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -147,13 +136,12 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 	if !allowed {
 		c.JSON(http.StatusForbidden, gin.H{
 			"success": false,
-			"message": "Access denied: Admin or assigned mentor only",
+			"message": "Access denied: Admin, assigned mentor, or enrolled student only",
 			"data":    nil,
 			"error":   nil,
 		})
 		return
 	}
-
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
 	if page < 1 {
@@ -167,6 +155,9 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 	}
 
 	db := courseAssignmentsBaseQuery().Where("m.course_uid = ?", courseUID)
+	if user.Role == entity.StudentRole {
+		db = db.Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+	}
 	if statusFilter := c.Query("status"); statusFilter != "" {
 		db = db.Where("la.status = ?", statusFilter)
 	}
@@ -179,6 +170,9 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
 		Where("m.course_uid = ?", courseUID)
+	if user.Role == entity.StudentRole {
+		countDB = countDB.Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+	}
 	if statusFilter := c.Query("status"); statusFilter != "" {
 		countDB = countDB.Where("la.status = ?", statusFilter)
 	}
@@ -213,7 +207,11 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 
 	assignments := make([]gin.H, 0, len(rows))
 	for _, row := range rows {
-		assignments = append(assignments, mapCourseAssignmentListRow(row))
+		item := mapCourseAssignmentListRow(row)
+		if user.Role == entity.StudentRole {
+			delete(item, "submission_count")
+		}
+		assignments = append(assignments, item)
 	}
 
 	totalPages := 0
@@ -346,7 +344,6 @@ func GetStudentMyAssignmentsFunc(c *gin.Context) {
 		})
 		return
 	}
-
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "10"))
 	if page < 1 {
