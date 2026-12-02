@@ -65,9 +65,9 @@ func AuthMiddleware() gin.HandlerFunc {
 			// Jika token tidak valid atau parsing gagal, kirim response error 401 Unauthorized.
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"success": false,
-				"message": err.Error(),
+				"message": "Sesi Anda tidak valid. Silakan masuk lagi.",
 				"data":    nil,
-				"error":   nil,
+				"error":   err.Error(),
 			})
 			c.Abort()
 			return

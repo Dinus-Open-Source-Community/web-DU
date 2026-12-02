@@ -69,6 +69,13 @@ func main() {
 	r.Use(middleware.CORSMiddleware())
 	r.Use(gin.Recovery())
 
+	// RequestID memberi ID unik per request untuk pelaporan error ke developer.
+	r.Use(middleware.RequestID())
+
+	// ResponseEnvelope menyeragamkan format JSON dan pesan error ke pengguna.
+	// Dipasang sebelum ShortenUIDs agar body sudah final saat UID dipendekkan.
+	r.Use(middleware.ResponseEnvelopeMiddleware())
+
 	// ShortenUIDs harus dipasang sebelum handler manapun agar bisa
 	// menangkap & memodifikasi seluruh response JSON (memotong UID
 	// jadi 8 karakter pertama).
