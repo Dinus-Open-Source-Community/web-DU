@@ -17,6 +17,7 @@ import { shouldShowTiptapBubbleMenu } from '@/lib/tiptap-toolbar-actions'
 import { selectTiptapToolbarState } from '@/lib/tiptap-toolbar-state'
 import { cn } from '@/lib/utils'
 
+import { TipTapAlignmentControls } from './TipTapAlignmentControls'
 import { TipTapBlockTypeSelect } from './TipTapBlockTypeSelect'
 import { ToolbarDivider, ToolbarGroup, ToolbarIconButton } from './toolbar-primitives'
 import { useTiptapMediaDialog } from '@/hooks/tiptap/use-tiptap-media-dialog'
@@ -45,6 +46,10 @@ export function TipTapBubbleMenu() {
           <ToolbarGroup>
             <TipTapBlockTypeSelect size="bubble" />
           </ToolbarGroup>
+
+          <ToolbarDivider dense />
+
+          <TipTapAlignmentControls editor={editor} size="bubble" />
 
           <ToolbarDivider dense />
 

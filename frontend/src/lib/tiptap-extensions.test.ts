@@ -62,3 +62,59 @@ describe('tiptap code block extension', () => {
     editor.destroy()
   })
 })
+
+describe('tiptap resizable media', () => {
+  it('keeps image width and height attributes', () => {
+    const editor = makeEditor()
+    editor.commands.setContent(
+      '<img src="https://example.com/foto.png" width="320" height="180">',
+    )
+
+    const html = editor.getHTML()
+    expect(html).toContain('width="320"')
+    expect(html).toContain('height="180"')
+    editor.destroy()
+  })
+
+  it('renders a resizable youtube node view with size attributes', () => {
+    const element = document.createElement('div')
+    const editor = new Editor({
+      element,
+      extensions: createTiptapExtensions('test'),
+      content: '<p></p>',
+    })
+
+    editor.commands.insertContent({
+      type: 'youtube',
+      attrs: {
+        src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        width: 480,
+        height: 270,
+      },
+    })
+
+    const wrapper = element.querySelector('[data-youtube-video]')
+    const iframe = element.querySelector('[data-youtube-video] iframe')
+    expect(wrapper).not.toBeNull()
+    expect(iframe).not.toBeNull()
+    expect(element.querySelector('[data-resize-container][data-node="youtube"]')).not.toBeNull()
+    expect(element.querySelectorAll('[data-resize-handle]')).toHaveLength(4)
+
+    const html = editor.getHTML()
+    expect(html).toContain('width="480"')
+    expect(html).toContain('height="270"')
+    editor.destroy()
+  })
+
+  it('keeps table colwidth attributes', () => {
+    const editor = makeEditor()
+    editor.commands.setContent(
+      '<table><colgroup><col style="width: 120px"><col style="width: 180px"></colgroup><tbody><tr><td colwidth="120">A</td><td colwidth="180">B</td></tr></tbody></table>',
+    )
+
+    const html = editor.getHTML()
+    expect(html).toContain('colwidth="120"')
+    expect(html).toContain('colwidth="180"')
+    editor.destroy()
+  })
+})

@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { beResolvableUidSchema } from './common'
+import { resolvableUidSchema } from './common'
 
 export const assignMentorsToCoursePayloadSchema = z
   .object({
     mentor_uids: z
-      .array(beResolvableUidSchema, { message: 'Daftar mentor wajib diisi' })
-      .min(1, 'Minimal satu mentor harus dipilih')
+      .array(resolvableUidSchema('Mentor'), { message: 'Mentor wajib dipilih' })
+      .min(1, 'Pilih minimal satu mentor')
       .max(50, 'Maksimal 50 mentor per penugasan'),
   })
   .strict()
@@ -24,6 +24,6 @@ export const assignMentorsToCoursePayloadSchema = z
     }
   })
 
-export const assignMentorsCourseUidParamSchema = beResolvableUidSchema
+export const assignMentorsCourseUidParamSchema = resolvableUidSchema('Kursus')
 
 export type AssignMentorsToCoursePayloadValidated = z.infer<typeof assignMentorsToCoursePayloadSchema>

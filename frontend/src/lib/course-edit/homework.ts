@@ -42,10 +42,17 @@ export function applyHomeworkFromAssignment(
   assignment: LessonDetailAssignment | null,
 ): EditableLesson {
   if (!assignment) {
+    // Tidak ada tugas di server: buang semua field draft, jangan pertahankan
+    // hasil edit yang belum disimpan (dipakai jalur discard).
     return ensureHomeworkDefaults({
       ...lesson,
       homeworkAssignmentUid: null,
       hasHomework: false,
+      homeworkTitle: lesson.title,
+      homeworkType: 'text',
+      homeworkDescriptionHtml: '<p></p>',
+      homeworkQuiz: createDefaultQuiz(),
+      homeworkRules: createDefaultHomeworkRules('text'),
     })
   }
 

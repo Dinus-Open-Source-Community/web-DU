@@ -103,6 +103,51 @@ func TestResponseEnvelopeMenerjemahkanPesanInggris(t *testing.T) {
 	}
 }
 
+func TestResponseEnvelopeMenyebutFieldValidasiYangSalah(t *testing.T) {
+	cases := []struct {
+		name   string
+		detail string
+		want   string
+	}{
+		{
+			name:   "field wajib",
+			detail: "Key: 'CreateCourseRequest.CategoryUid' Error:Field validation for 'CategoryUid' failed on the 'required' tag",
+			want:   "Kategori kursus wajib diisi.",
+		},
+		{
+			name:   "judul wajib",
+			detail: "Key: 'CreateCourseRequest.Title' Error:Field validation for 'Title' failed on the 'required' tag",
+			want:   "Judul wajib diisi.",
+		},
+		{
+			name:   "format email",
+			detail: "Key: 'RegisterRequest.Email' Error:Field validation for 'Email' failed on the 'email' tag",
+			want:   "Format email tidak valid.",
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			router := newEnvelopeTestRouter(http.MethodPost, "/courses", func(c *gin.Context) {
+				c.JSON(http.StatusBadRequest, gin.H{
+					"success": false,
+					"message": "Invalid request body",
+					"data":    nil,
+					"error":   testCase.detail,
+				})
+			})
+
+			_, payload := performEnvelopeRequest(t, router, http.MethodPost, "/courses")
+			if payload["message"] != testCase.want {
+				t.Fatalf("message = %q, want %q", payload["message"], testCase.want)
+			}
+			if payload["error"] != "POST_COURSES_400" {
+				t.Fatalf("error = %v, want POST_COURSES_400", payload["error"])
+			}
+		})
+	}
+}
+
 func TestResponseEnvelopeMempertahankanPesanIndonesia(t *testing.T) {
 	router := newEnvelopeTestRouter(http.MethodGet, "/redeem", func(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{

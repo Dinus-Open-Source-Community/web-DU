@@ -1,38 +1,38 @@
 import { useEffect, useState } from 'react'
-import { UserRound } from 'lucide-react'
 
 import { useProtectedFile } from '@/hooks/files/use-protected-file'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
+import { getInitials, isUsableAvatarSrc } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
 type UserAvatarImageProps = {
   src?: string | null
   alt: string
   className?: string
-  iconClassName?: string
   fallbackInitial?: string
   fallbackClassName?: string
   size?: number
 }
 
 function hasDisplayableSrc(src?: string | null) {
-  return Boolean(src?.trim())
+  return isUsableAvatarSrc(src)
 }
 
 export function UserAvatarImage({
   src,
   alt,
   className,
-  iconClassName,
   fallbackInitial,
   fallbackClassName,
   size = 28,
 }: UserAvatarImageProps) {
   const [hasError, setHasError] = useState(false)
-  const { displayUrl } = useProtectedFile(src)
+  const normalizedSrc = normalizeAvatarDisplayUrl(src)
+  const { displayUrl } = useProtectedFile(normalizedSrc)
 
   useEffect(() => {
     setHasError(false)
-  }, [displayUrl, src])
+  }, [displayUrl, normalizedSrc])
 
   const showImage = hasDisplayableSrc(displayUrl) && !hasError
 
@@ -54,12 +54,10 @@ export function UserAvatarImage({
           className="absolute inset-0 h-full w-full object-cover object-center"
           onError={() => setHasError(true)}
         />
-      ) : fallbackInitial ? (
-        <span className={cn('text-sm font-bold uppercase', fallbackClassName)} aria-hidden>
-          {fallbackInitial}
-        </span>
       ) : (
-        <UserRound className={cn('size-4', iconClassName)} aria-hidden />
+        <span className={cn('text-sm font-bold uppercase', fallbackClassName)} aria-hidden>
+          {fallbackInitial || getInitials(alt)}
+        </span>
       )}
     </div>
   )

@@ -19,6 +19,7 @@ import {
   getStudentAssignmentAccessDeniedReason,
 } from '@/lib/student-assignments/assignment-access-rules'
 import { formatAssignmentDeadlineRelative } from '@/lib/student-assignments/format-assignment-deadline'
+import { getSubmissionLateness } from '@/lib/lesson-assignment/lateness'
 import type { StudentAssignmentRow } from '@/lib/student-assignments/assignment-row-model'
 import { buildStudentAssignmentHref } from '@/lib/student-assignments/assignment-navigation'
 import type { StudentAssignmentListViewModel } from '@/lib/student-assignments/assignment-list-view-model'
@@ -52,7 +53,14 @@ const urgencyTone: Record<DeadlineUrgency, { border: string; text: string; bg: s
   closed: { border: 'border-line-light', text: 'text-ink-500', bg: 'bg-paper-paper' },
 }
 
-function DeadlineUrgencyBadges({ urgency }: { urgency: DeadlineUrgency }) {
+function DeadlineUrgencyBadges({
+  urgency,
+  lateLabel,
+}: {
+  urgency: DeadlineUrgency
+  lateLabel: string | null
+}) {
+  if (lateLabel) return <Badge variant="deadlineOverdue">{lateLabel}</Badge>
   if (urgency === 'overdue') return <Badge variant="deadlineOverdue">Terlambat</Badge>
   if (urgency === 'due_soon') return <Badge variant="deadlineDueSoon">Segera</Badge>
   if (urgency === 'closed') return <Badge variant="assignmentClosed">Ditutup</Badge>
@@ -61,6 +69,12 @@ function DeadlineUrgencyBadges({ urgency }: { urgency: DeadlineUrgency }) {
 
 function TaskBadges({ row }: { row: StudentAssignmentRow }) {
   const meta = rowKindMeta[row.rowKind]
+  const lateLabel = row.latestSubmission
+    ? getSubmissionLateness(
+        row.assignment.deadlineAt,
+        row.latestSubmission.submittedAt,
+      ).label
+    : null
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -71,7 +85,7 @@ function TaskBadges({ row }: { row: StudentAssignmentRow }) {
         )}>
         {meta.label}
       </span>
-      <DeadlineUrgencyBadges urgency={row.deadlineUrgency} />
+      <DeadlineUrgencyBadges urgency={row.deadlineUrgency} lateLabel={lateLabel} />
     </div>
   )
 }
@@ -184,8 +198,8 @@ function buildAssignmentRowKey(row: StudentAssignmentRow, index: number): string
 }
 
 function AssignmentRowCard({ row, now }: { row: StudentAssignmentRow; now: Date }) {
-  const canOpen = canOpenStudentAssignment(row, now)
-  const blockReason = canOpen ? null : getStudentAssignmentAccessDeniedReason(row, now)
+  const canOpen = canOpenStudentAssignment(row)
+  const blockReason = canOpen ? null : getStudentAssignmentAccessDeniedReason(row)
   const href = buildStudentAssignmentHref({
     courseUid: row.assignment.courseId,
     lessonUid: row.lessonUid,

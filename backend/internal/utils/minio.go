@@ -254,6 +254,27 @@ func UploadFileFromReader(reader io.Reader, size int64, bucket, filename, conten
 	return GetPublicURL(bucket, objectName), nil
 }
 
+// OpenObject membuka object S3 untuk dibaca dan mengembalikan metadata-nya.
+// Pemanggil wajib menutup object yang dikembalikan.
+func OpenObject(bucket, objectName string) (*minio.Object, minio.ObjectInfo, error) {
+	if MinioClient == nil {
+		return nil, minio.ObjectInfo{}, fmt.Errorf("Garage S3 client is not initialized")
+	}
+
+	obj, err := MinioClient.GetObject(context.Background(), bucket, objectName, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, minio.ObjectInfo{}, err
+	}
+
+	info, err := obj.Stat()
+	if err != nil {
+		_ = obj.Close()
+		return nil, minio.ObjectInfo{}, err
+	}
+
+	return obj, info, nil
+}
+
 // PutObject mengunggah plaintext sebagai object S3 dengan objectName eksplisit.
 func PutObject(ctx context.Context, bucket, objectName string, data []byte, contentType, _ string) error {
 	return putObject(ctx, bucket, objectName, bytes.NewReader(data), int64(len(data)), contentType)

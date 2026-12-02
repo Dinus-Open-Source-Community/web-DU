@@ -57,10 +57,12 @@ export default function Dashboard() {
           <MentorActivityCard
             mentors={analytics.data?.top_mentors}
             isLoading={analytics.isLoading}
+            showUserDetailAction={isSuperAdmin}
           />
           <RecentEnrollmentsCard
             enrollments={analytics.data?.recent_enrollments}
             isLoading={analytics.isLoading}
+            showUserDetailAction={isSuperAdmin}
           />
         </div>
       </div>

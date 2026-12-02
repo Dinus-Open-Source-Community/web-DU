@@ -23,15 +23,8 @@ type QuizQuestionTiptapEditorProps = {
 }
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
+// Same cap as richTextEnvelopeSchema in lib/validator/lessons/rich-text.schema.ts.
+const MAX_PROMPT_HTML_LENGTH = 500_000
 
 export function QuizQuestionTiptapEditor({
   value,
@@ -77,13 +70,16 @@ export function QuizQuestionTiptapEditor({
     },
   })
 
-  // Sync external changes if not currently focused
+  // Sync external changes if not currently focused. `emitUpdate: false` mencegah
+  // onChange palsu saat mount/discard yang membuat assignment langsung dirty.
   useEffect(() => {
-    if (!editor || editor.isFocused) return
+    if (!editor) return
+    const isHidden = editor.view.dom.offsetParent === null
+    if (editor.isFocused && !isHidden) return
     const currentHtml = typeof value === 'string' ? value : value?.contentHtml ?? ''
     const currentEditorHtml = editor.getHTML()
     if (currentHtml && currentHtml !== currentEditorHtml && currentEditorHtml !== `<p>${currentHtml}</p>`) {
-      editor.commands.setContent(currentHtml || '<p></p>')
+      editor.commands.setContent(currentHtml || '<p></p>', { emitUpdate: false })
     }
   }, [editor, value])
 
@@ -100,16 +96,36 @@ export function QuizQuestionTiptapEditor({
     if (!acceptedFiles.length) return
 
     const insertAt = editor.state.selection.to
-    const urls = await Promise.all(
+    // Jangan pernah fallback ke data URL base64: satu gambar 5MB menjadi >6MB
+    // HTML dan melewati batas prompt 500.000 karakter, sehingga simpan gagal.
+    const results = await Promise.all(
       acceptedFiles.map(async (file) => {
         try {
           return await uploadLessonAssignmentImage(file)
         } catch {
-          // Fallback ke data URL base64 jika service upload storage tidak tersedia
-          return readFileAsDataUrl(file)
+          return null
         }
       }),
     )
+    const urls = results.filter((url): url is string => Boolean(url))
+    const failedCount = results.length - urls.length
+
+    if (failedCount > 0) {
+      toast.error(
+        failedCount === 1
+          ? '1 gambar gagal diunggah. Coba lagi.'
+          : `${failedCount} gambar gagal diunggah. Coba lagi.`,
+      )
+    }
+    if (!urls.length) return
+
+    const projectedLength =
+      editor.getHTML().length +
+      urls.reduce((total, url) => total + url.length + 16, 0)
+    if (projectedLength > MAX_PROMPT_HTML_LENGTH) {
+      toast.error('Soal kuis terlalu panjang. Kurangi gambar atau pakai gambar lebih kecil.')
+      return
+    }
 
     editor
       .chain()

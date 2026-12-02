@@ -70,7 +70,6 @@ export function moduleProgress(
   mod: IModulesDetail,
   readLessonIds: ReadonlySet<string>,
   assignmentByLessonUid?: ReadonlyMap<string, LessonDetailAssignment>,
-  submittedAssignmentIds?: ReadonlySet<string>,
 ) {
   const lessons = moduleLessons(mod)
   let totalCount = lessons.length
@@ -80,13 +79,9 @@ export function moduleProgress(
     for (const lesson of lessons) {
       const assignment = assignmentByLessonUid.get(lesson.uid)
       if (assignment) {
+        // Tugas tidak menahan progress: dihitung selesai walau belum dikerjakan.
         totalCount += 1
-        if (
-          submittedAssignmentIds?.has(assignment.uid) ||
-          submittedAssignmentIds?.has(lesson.uid)
-        ) {
-          completedCount += 1
-        }
+        completedCount += 1
       }
     }
   }
@@ -101,13 +96,11 @@ export function isModuleComplete(
   mod: IModulesDetail,
   readLessonIds: ReadonlySet<string>,
   assignmentByLessonUid?: ReadonlyMap<string, LessonDetailAssignment>,
-  submittedAssignmentIds?: ReadonlySet<string>,
 ) {
   const { completedCount, totalCount } = moduleProgress(
     mod,
     readLessonIds,
     assignmentByLessonUid,
-    submittedAssignmentIds,
   )
   return totalCount > 0 && completedCount === totalCount
 }

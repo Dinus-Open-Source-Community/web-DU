@@ -10,9 +10,11 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { StickerTape, StickerSquiggle } from '@/components/playful/Stickers'
+import { MentorPortrait } from '@/components/landing/MentorPortrait'
 import { SOCIAL_ICONS } from '@/components/profile/SettingsSocialSection'
 import type { LandingMentor } from '@/lib/landing/mentors'
 import { socialPlatformLabel } from '@/lib/profile/social-links'
+import { formatRoleLabel } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 import { ROUTES } from '@/lib/routes'
 import { fetchPublicMentor } from '@/services/mentor'
@@ -43,7 +45,10 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
   })
   const assignments = detailQuery.data?.assignments ?? mentor.assignments ?? []
   const resolvedRole = detailQuery.data?.role || mentor.role
-  const roleDisplay = resolvedRole && resolvedRole !== 'mentor' ? resolvedRole : 'Mentor Praktisi'
+  const roleDisplay =
+    resolvedRole && resolvedRole !== 'mentor'
+      ? formatRoleLabel(resolvedRole)
+      : 'Mentor Praktisi'
   const resolvedName = detailQuery.data?.name || mentor.name
   const resolvedPhoto = detailQuery.data?.avatar_url || mentor.photo
   const resolvedEmail = detailQuery.data?.email || mentor.email
@@ -94,14 +99,10 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                       FALLBACK_BG[index % FALLBACK_BG.length],
                     )}
                   >
-                    <img
-                      src={resolvedPhoto}
-                      alt={`${resolvedName} — ${resolvedRole}`}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-[center_25%]"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
+                    <MentorPortrait
+                      name={resolvedName}
+                      photo={resolvedPhoto}
+                      initialsClassName="sm:text-7xl"
                     />
                   </div>
 

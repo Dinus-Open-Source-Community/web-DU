@@ -168,7 +168,7 @@ export function CourseFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col overflow-hidden">
+        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col overflow-hidden">
           <DialogScrollArea className={courseFormLayout.body}>
             <section className="space-y-4">
               <h3 className={courseFormLayout.sectionTitle}>Informasi Dasar</h3>
@@ -196,14 +196,12 @@ export function CourseFormDialog({
 
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-subtitle" className={courseFormLayout.label}>
-                    Subtitle
-                    <RequiredMark />
+                    Subtitle (opsional)
                   </label>
                   <input
                     id="course-form-subtitle"
                     value={values.subtitle}
                     onChange={(event) => setValues((current) => ({ ...current, subtitle: event.target.value }))}
-                    required
                     placeholder="Subjudul singkat yang tampil di kartu kursus"
                     className={courseFormLayout.input}
                   />

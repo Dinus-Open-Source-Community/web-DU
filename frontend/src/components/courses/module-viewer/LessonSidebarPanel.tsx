@@ -79,13 +79,11 @@ export function LessonSidebarPanel({
             mod,
             readLessonIds,
             assignmentByLessonUid,
-            submittedAssignmentIds,
           )
           const moduleDone = isModuleComplete(
             mod,
             readLessonIds,
             assignmentByLessonUid,
-            submittedAssignmentIds,
           )
           const isCurrentModule = activeModuleId === mod.uid
 

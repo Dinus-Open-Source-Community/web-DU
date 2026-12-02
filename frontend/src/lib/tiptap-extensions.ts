@@ -24,6 +24,8 @@ import { TaskItem } from '@tiptap/extension-task-item'
 import Typography from '@tiptap/extension-typography'
 import CharacterCount from '@tiptap/extension-character-count'
 import type { Extensions } from '@tiptap/core'
+import { ResizableNodeView } from '@tiptap/core'
+import { getEmbedUrlFromYoutubeUrl } from '@tiptap/extension-youtube'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 
 import { CodeBlockView } from '@/components/shared/tiptap/CodeBlockView'
@@ -33,6 +35,94 @@ const DEFAULT_PLACEHOLDER =
   'Tulis modul dan konten kursus di sini. Gunakan toolbar untuk format dan sisipkan video YouTube.'
 
 const lowlight = createLowlight(common)
+
+function createResizableYoutubeExtension() {
+  return YoutubeExtension.extend({
+    addNodeView() {
+      if (typeof document === 'undefined') return null
+
+      return ({ node, getPos, editor }) => {
+        const wrapper = document.createElement('div')
+        wrapper.className = 'tiptap-youtube'
+        wrapper.setAttribute('data-youtube-video', '')
+        wrapper.contentEditable = 'false'
+
+        const iframe = document.createElement('iframe')
+        iframe.className = 'tiptap-youtube-frame'
+        iframe.setAttribute('allowfullscreen', String(this.options.allowFullscreen))
+        iframe.setAttribute(
+          'allow',
+          'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+        )
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+        iframe.setAttribute('title', 'Video YouTube')
+        wrapper.appendChild(iframe)
+
+        const applyNode = (currentNode: typeof node) => {
+          const embedUrl = getEmbedUrlFromYoutubeUrl({
+            url: currentNode.attrs.src ?? '',
+            nocookie: this.options.nocookie,
+            allowFullscreen: this.options.allowFullscreen,
+            controls: this.options.controls,
+            modestBranding: this.options.modestBranding,
+            rel: this.options.rel,
+            startAt: Number(currentNode.attrs.start) || 0,
+          })
+          if (embedUrl) iframe.src = embedUrl
+
+          const width = Number(currentNode.attrs.width) || this.options.width
+          const height = Number(currentNode.attrs.height) || this.options.height
+          wrapper.style.width = `${width}px`
+          wrapper.style.height = `${height}px`
+        }
+
+        applyNode(node)
+
+        return new ResizableNodeView({
+          element: wrapper,
+          editor,
+          node,
+          getPos,
+          onResize: (width, height) => {
+            wrapper.style.width = `${width}px`
+            wrapper.style.height = `${height}px`
+          },
+          onCommit: (width, height) => {
+            const pos = getPos()
+            if (pos === undefined) return
+            editor
+              .chain()
+              .setNodeSelection(pos)
+              .updateAttributes(this.name, { width, height })
+              .run()
+          },
+          onUpdate: (nextNode) => {
+            if (nextNode.type !== node.type) return false
+            applyNode(nextNode)
+            return true
+          },
+          options: {
+            directions: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+            min: { width: 240, height: 135 },
+            preserveAspectRatio: true,
+            className: {
+              container: 'tiptap-resize-container',
+              wrapper: 'tiptap-resize-wrapper',
+              handle: 'tiptap-resize-handle',
+            },
+          },
+        })
+      }
+    },
+  }).configure({
+    width: 640,
+    height: 360,
+    nocookie: true,
+    HTMLAttributes: {
+      class: 'tiptap-youtube rounded-lg overflow-hidden max-w-full',
+    },
+  })
+}
 
 /** Blok kode dengan header judul + pilihan bahasa; dipakai editor lesson dan quiz. */
 export function createTiptapCodeBlockExtension() {
@@ -125,18 +215,18 @@ export function createTiptapExtensions(placeholder = DEFAULT_PLACEHOLDER): Exten
     TiptapImage.configure({
       inline: false,
       allowBase64: true,
+      resize: {
+        enabled: true,
+        directions: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+        minWidth: 80,
+        minHeight: 80,
+        alwaysPreserveAspectRatio: true,
+      },
       HTMLAttributes: {
         class: 'tiptap-image rounded-lg max-w-full h-auto',
       },
     }),
-    YoutubeExtension.configure({
-      width: 640,
-      height: 360,
-      nocookie: true,
-      HTMLAttributes: {
-        class: 'tiptap-youtube rounded-lg overflow-hidden max-w-full',
-      },
-    }),
+    createResizableYoutubeExtension(),
     TextAlign.configure({
       types: ['heading', 'paragraph'],
       alignments: ['left', 'center', 'right', 'justify'],
@@ -149,6 +239,8 @@ export function createTiptapExtensions(placeholder = DEFAULT_PLACEHOLDER): Exten
     Superscript,
     Table.configure({
       resizable: true,
+      lastColumnResizable: true,
+      cellMinWidth: 60,
       HTMLAttributes: { class: 'tiptap-table' },
     }),
     TableRow,

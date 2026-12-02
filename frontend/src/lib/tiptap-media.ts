@@ -100,7 +100,11 @@ export function isValidHttpUrl(input: string): boolean {
 
 export function validateMediaUrl(kind: TiptapMediaKind, input: string): string | null {
   const trimmed = normalizeTiptapMediaUrl(input)
-  if (!trimmed) return 'URL wajib diisi.'
+  if (!trimmed) {
+    const label =
+      kind === 'image' ? 'URL gambar' : kind === 'youtube' ? 'URL video YouTube' : 'URL tautan'
+    return `${label} wajib diisi.`
+  }
   if (kind === 'link' && isPlaceholderLinkUrl(trimmed)) {
     return 'Masukkan URL tautan yang valid (http/https).'
   }

@@ -1,16 +1,16 @@
 import { z } from 'zod'
 import {
-  beResolvableUidSchema,
   moduleTitleSchema,
   paginationPageSchema,
   paginationPerPageSchema,
+  resolvableUidSchema,
   searchQuerySchema,
 } from './common'
 
 /** Payload POST `/modules` — selaras `dto.CreateModuleRequest`. */
 export const moduleCreateRequestSchema = z
   .object({
-    course_uid: beResolvableUidSchema,
+    course_uid: resolvableUidSchema('Kursus'),
     title: moduleTitleSchema,
     order_index: z
       .number({ message: 'Urutan modul wajib diisi' })
@@ -53,8 +53,8 @@ export const moduleListParamsSchema = z
   })
   .strict()
 
-export const moduleUidParamSchema = beResolvableUidSchema
-export const moduleCourseUidParamSchema = beResolvableUidSchema
+export const moduleUidParamSchema = resolvableUidSchema('Modul')
+export const moduleCourseUidParamSchema = resolvableUidSchema('Kursus')
 
 export type ModuleCreateRequestValidated = z.infer<typeof moduleCreateRequestSchema>
 export type ModuleUpdateRequestValidated = z.infer<typeof moduleUpdateRequestSchema>

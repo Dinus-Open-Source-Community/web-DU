@@ -49,9 +49,8 @@ export function validateAssignmentSubmissionDraft(
   draft: AssignmentSubmissionDraft,
   quizQuestionIds: string[] = [],
   submission: LessonAssignmentSubmissionRecord | null = null,
-  now = new Date(),
 ): AssignmentSubmissionValidationResult {
-  const blockReason = getAssignmentSubmissionBlockReason(assignment, submission, now)
+  const blockReason = getAssignmentSubmissionBlockReason(assignment, submission)
   if (blockReason) {
     return { ok: false, message: blockReason }
   }

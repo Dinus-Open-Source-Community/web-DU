@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ASSIGNABLE_USER_ROLES } from '@/lib/user-manage/types'
-import { beResolvableUidSchema, paginationPageSchema, paginationPerPageSchema } from './common'
+import { beResolvableUidSchema, paginationPageSchema, paginationPerPageSchema, resolvableUidSchema } from './common'
 
 export const assignableUserRoleSchema = z.enum(ASSIGNABLE_USER_ROLES, {
   message: 'Peran pengguna tidak valid',
@@ -44,8 +44,8 @@ export const updateUserRolePayloadSchema = z
 export const batchUpdateUserRolePayloadSchema = z
   .object({
     user_uids: z
-      .array(beResolvableUidSchema)
-      .min(1, 'Pilih minimal 1 pengguna'),
+      .array(resolvableUidSchema('Pengguna'))
+      .min(1, 'Pilih minimal satu pengguna'),
     role: assignableUserRoleSchema,
   })
   .strict()

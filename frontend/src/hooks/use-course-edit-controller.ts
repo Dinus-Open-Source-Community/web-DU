@@ -1124,6 +1124,10 @@ export function useCourseEditController({
           }
           if (shouldRestoreAssignment) {
             nextLesson = applyHomeworkFromAssignment(nextLesson, assignment);
+            assignmentBaselinesRef.current.set(
+              lessonId,
+              createAssignmentBaseline(nextLesson),
+            );
           }
           return nextLesson;
         }),
@@ -1444,10 +1448,9 @@ export function useCourseEditController({
           return;
         }
 
-        await saveLesson(lessonId, {
-          silent: true,
-          lesson: { ...currentLesson, title: trimmed },
-        });
+        // Lesson baru belum ada di server: simpan judul secara lokal saja.
+        // Ubah nama tidak boleh memaksa validasi konten/tugas yang belum diisi.
+        // Judul akan ikut tersimpan saat lesson disimpan.
         toast.success(Message.lesson.renamed);
       } catch (error) {
         setModules((previous) =>
@@ -1472,7 +1475,6 @@ export function useCourseEditController({
       modules,
       persistedLessonUids,
       queryClient,
-      saveLesson,
     ],
   );
 

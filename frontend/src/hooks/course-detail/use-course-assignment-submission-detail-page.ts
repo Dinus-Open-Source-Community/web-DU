@@ -7,6 +7,7 @@ import { useGradeLessonSubmission } from '@/hooks/use-lesson-submission-grade'
 import {
   buildAssignmentSubmissionDetailHref,
   buildAssignmentSubmissionsHref,
+  rosterRowKey,
   type StaffAssignmentRole,
 } from '@/lib/course-detail/course-assignment-navigation'
 import {
@@ -109,6 +110,11 @@ export function useCourseAssignmentSubmissionDetailPage({
     [submissionUid, submissionsQuery.data],
   )
 
+  const activeRosterRow = useMemo(
+    () => rosterRows.find((row) => rosterRowKey(row) === submissionUid) ?? null,
+    [rosterRows, submissionUid],
+  )
+
   const gradeMutation = useGradeLessonSubmission()
 
   const buildSubmissionDetailHref = useCallback(
@@ -175,6 +181,7 @@ export function useCourseAssignmentSubmissionDetailPage({
     staffViewer,
     staffDirectory,
     activeSubmissionUid: submissionUid,
+    activeRosterRow,
     sidebarRows,
     sidebarSearchQuery,
     onSidebarSearchQueryChange: setSidebarSearchQuery,

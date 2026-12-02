@@ -1,4 +1,5 @@
-import { Users } from 'lucide-react'
+import { ArrowRight, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/playful/Reveal'
 import MentorCard from '@/components/landing/MentorCard'
@@ -42,6 +43,16 @@ export default function MentorsSection() {
               Belajar langsung dari praktisi yang aktif berkarya di industri dan siap mendampingi progresmu.
             </p>
           </div>
+
+          <Reveal y={32} delay={0.1} className="shrink-0">
+            <Link
+              to={mentors.allHref}
+              className="group/btn inline-flex h-12 items-center gap-2 rounded-2xl border-2 border-ink-900 bg-paper-white px-6 text-sm font-extrabold tracking-wider uppercase text-ink-900 shadow-button outline-none transition-all hover:bg-note-mint focus-visible:ring-4 focus-visible:ring-brand-blue/50"
+            >
+              {mentors.allLabel}
+              <ArrowRight className="size-5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+            </Link>
+          </Reveal>
         </div>
 
         {/* Grid Kartu Mentor Polaroid — 4 Kolom Sejajar */}

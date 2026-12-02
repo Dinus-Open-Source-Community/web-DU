@@ -10,16 +10,16 @@ import {
 export const safeExternalHrefSchema = z
   .string()
   .trim()
-  .min(1, 'URL wajib diisi')
-  .max(2048, 'URL terlalu panjang')
-  .refine((value) => resolveSafeExternalHref(value) !== null, 'URL tidak valid atau tidak diizinkan')
+  .min(1, 'URL tautan wajib diisi')
+  .max(2048, 'URL tautan terlalu panjang')
+  .refine((value) => resolveSafeExternalHref(value) !== null, 'URL tautan tidak valid atau tidak diizinkan')
 
 /** YouTube/Vimeo embed URL for iframe src. */
 export const safeEmbedUrlSchema = z
   .string()
   .trim()
-  .min(1, 'URL embed wajib diisi')
-  .max(2048, 'URL embed terlalu panjang')
+  .min(1, 'URL embed video wajib diisi')
+  .max(2048, 'URL embed video terlalu panjang')
   .refine((value) => resolveSafeEmbedUrl(value) !== null, 'URL embed video tidak valid atau tidak diizinkan')
 
 /** Image src from API — http(s), /files/, or data:image/*. */

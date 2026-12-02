@@ -387,8 +387,10 @@ func GetCourseMentorsByCourseIDFunc(c *gin.Context) {
 		return
 	}
 
+	// Jangan batasi ke kursus ACTIVE: admin tetap perlu melihat mentor kursus
+	// yang masih arsip/draf dari halaman kelola kursus.
 	var course entity.Course
-	if err := database.DB.Select("uid", "title", "mentor_uid").Where("status = ?", entity.CourseStatusActive).First(&course, courseUID).Error; err != nil {
+	if err := database.DB.Select("uid", "title", "mentor_uid").First(&course, courseUID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"success": false,
 			"message": "Course not found",

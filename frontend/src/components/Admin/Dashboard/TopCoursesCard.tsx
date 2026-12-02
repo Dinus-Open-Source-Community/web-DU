@@ -10,10 +10,15 @@ interface TopCoursesProps {
   isLoading?: boolean
 }
 
+const SCROLL_THRESHOLD = 10
+const SCROLL_CLASS = 'max-h-[420px] overflow-y-auto overscroll-y-contain'
+
 export function TopCoursesCard({ courses, isLoading }: TopCoursesProps) {
   if (isLoading) {
     return <TopCoursesCardSkeleton />
   }
+
+  const shouldScroll = (courses?.length ?? 0) >= SCROLL_THRESHOLD
 
   return (
     <div className={cn(appCardClassName, 'p-4 sm:p-6')}>
@@ -30,9 +35,12 @@ export function TopCoursesCard({ courses, isLoading }: TopCoursesProps) {
       </div>
 
       <div className="overflow-hidden rounded-lg border border-line-light bg-paper-white hidden md:block">
-        <div className="relative w-full overflow-x-auto">
+        <div
+          data-lenis-prevent={shouldScroll ? '' : undefined}
+          className={cn('relative w-full overflow-x-auto', shouldScroll && SCROLL_CLASS)}
+        >
           <table className="w-full caption-bottom min-w-[540px] text-left text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-paper-white">
               <tr className="border-b border-line-light text-ink-500">
                 <th className="h-9 text-left align-middle whitespace-nowrap w-[46%] px-4 py-2 text-xs font-medium text-ink-500">
                   Kursus
@@ -81,7 +89,13 @@ export function TopCoursesCard({ courses, isLoading }: TopCoursesProps) {
       </div>
 
       {/* Mobile view */}
-      <ul className="flex flex-col divide-y divide-line-light md:hidden">
+      <ul
+        data-lenis-prevent={shouldScroll ? '' : undefined}
+        className={cn(
+          'flex flex-col divide-y divide-line-light md:hidden',
+          shouldScroll && SCROLL_CLASS,
+        )}
+      >
         {!courses || courses.length === 0 ? (
           <li className="py-2">
             <DataEmptyState title="Tidak ada data kursus" className="py-2" />

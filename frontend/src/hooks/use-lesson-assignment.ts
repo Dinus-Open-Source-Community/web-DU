@@ -56,12 +56,12 @@ export function useLessonAssignment({ lesson, enabled }: UseLessonAssignmentOpti
   )
 
   const canStart = useMemo(
-    () => (assignment ? canStartAssignmentWork(assignment, submission, new Date()) : false),
+    () => (assignment ? canStartAssignmentWork(assignment, submission) : false),
     [assignment, submission],
   )
 
   const submissionBlockReason = useMemo(
-    () => (assignment ? getAssignmentSubmissionBlockReason(assignment, submission, new Date()) : null),
+    () => (assignment ? getAssignmentSubmissionBlockReason(assignment, submission) : null),
     [assignment, submission],
   )
 

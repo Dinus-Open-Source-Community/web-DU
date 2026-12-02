@@ -76,7 +76,7 @@ export async function updatePersistedModule(
 
 export async function deletePersistedModule(moduleUid: string): Promise<void> {
   if (!moduleUid.trim()) {
-    throw new Error('Data modul tidak valid.')
+    throw new Error('Modul belum tersimpan sehingga tidak bisa dihapus. Muat ulang halaman ini.')
   }
 
   await deleteModule(moduleUid)

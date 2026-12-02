@@ -156,11 +156,15 @@ export function useInfiniteCourses(
   }
 }
 
-export function useCourseDetail(uid: string, options: { enabled?: boolean } = {}) {
+export function useCourseDetail(
+  uid: string,
+  options: { enabled?: boolean; staff?: boolean } = {},
+) {
+  const staff = options.staff ?? false
   const query = useQuery({
-    queryKey: courseKeys.detail(uid),
+    queryKey: staff ? courseKeys.staffDetail(uid) : courseKeys.detail(uid),
     enabled: options.enabled ?? !!uid,
-    queryFn: () => fetchCourseByUid(uid),
+    queryFn: () => (staff ? fetchAdminCourseByUid(uid) : fetchCourseByUid(uid)),
   })
 
   const imageReferences = useMemo(

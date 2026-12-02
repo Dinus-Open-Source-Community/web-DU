@@ -62,7 +62,12 @@ export function useCourseAssignmentRosterPage({
         assignment: assignmentQuery.data!,
       }),
     enabled: Boolean(lessonUid && assignmentQuery.data),
-    staleTime: 30_000,
+    // Pengumpulan siswa bisa berubah kapan saja dari sesi lain. Jangan pakai
+    // cache prefetch yang mungkin dibuat sebelum siswa mengumpulkan.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
     retry: false,
   })
 

@@ -18,6 +18,21 @@ type AssignmentSubmissionHistoryTableProps = {
   onViewDetail: () => void
 }
 
+function LateBadge({ label, theme }: { label: string; theme: LessonThemeMode }) {
+  return (
+    <span
+      className={cn(
+        'mt-1 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+        theme === 'dark'
+          ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+          : 'border-amber-200 bg-amber-50 text-amber-800',
+      )}
+    >
+      {label}
+    </span>
+  )
+}
+
 function HistoryRowCard({
   row,
   showQuizColumns,
@@ -48,6 +63,7 @@ function HistoryRowCard({
           <p className={cn('mt-0.5 text-sm font-medium tabular-nums', isDark ? 'text-zinc-100' : 'text-ink-900')}>
             {row.submittedAtLabel}
           </p>
+          {row.isLate && row.lateLabel ? <div><LateBadge label={row.lateLabel} theme={theme} /></div> : null}
         </div>
         {row.showPassResult && row.passOutcomeLabel ? (
           <AssignmentPassStatusBadge
@@ -198,6 +214,7 @@ export function AssignmentSubmissionHistoryTable({
               <tr key={row.id} className={cn('border-b last:border-b-0', dividerClass)}>
                 <td className={cellClass}>
                   <p className="tabular-nums">{row.submittedAtLabel}</p>
+                  {row.isLate && row.lateLabel ? <div><LateBadge label={row.lateLabel} theme={theme} /></div> : null}
                   {row.hasFeedback ? (
                     <p
                       className={cn(

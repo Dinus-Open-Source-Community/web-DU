@@ -184,25 +184,21 @@ export function StudentProgressCardSkeleton() {
 }
 
 /** Kartu "Mentor Paling Aktif": 4 baris nama + jumlah kursus. */
+/** Kartu "Mentor Paling Aktif": judul + tabel 4 kolom (mentor, siswa, kursus, aksi). */
 export function MentorActivityCardSkeleton() {
   return (
     <AnalyticsCardShell>
       <AnalyticsCardHeaderSkeleton subtitleWidth="w-72" />
-      <div className="divide-y divide-line-light">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            aria-hidden
-            className="flex items-center justify-between py-3 first:pt-1 last:pb-1"
-          >
-            <div className="min-w-0 flex-1 pr-4">
-              <Skeleton className="h-5 w-32 rounded-md" />
-              <Skeleton className="mt-1 h-4 w-24 rounded-sm" />
-            </div>
-            <Skeleton className="h-5 w-14 shrink-0 rounded-md" />
-          </div>
-        ))}
-      </div>
+      <InnerTableSkeleton
+        rows={5}
+        columns={[
+          { widthClassName: 'w-[46%]', barClassName: 'w-32' },
+          { widthClassName: 'w-[18%]', align: 'right', barClassName: 'w-10' },
+          { widthClassName: 'w-[18%]', align: 'right', barClassName: 'w-10' },
+          { widthClassName: 'w-[18%]', align: 'right', barClassName: 'w-8' },
+        ]}
+      />
+      <MobileListSkeleton rows={5} />
     </AnalyticsCardShell>
   )
 }

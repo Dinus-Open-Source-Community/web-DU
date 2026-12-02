@@ -143,7 +143,10 @@ function ModuleGroup({
           />
           <div className="min-w-0 flex-1">
             <p className={editLayout.moduleTitle}>Modul {moduleIndex + 1}</p>
-            <p className={cn(editLayout.moduleTitleText, "mt-0.5")}>
+            <p
+              className={cn(editLayout.moduleTitleText, "mt-0.5 truncate")}
+              title={module.title}
+            >
               {module.title}
             </p>
           </div>

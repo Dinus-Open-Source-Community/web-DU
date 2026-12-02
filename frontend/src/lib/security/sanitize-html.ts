@@ -1,13 +1,19 @@
 import DOMPurify from 'isomorphic-dompurify'
 import type { Config } from 'dompurify'
 
-import { resolveSafeExternalHref, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
+import {
+  resolveSafeEmbedUrl,
+  resolveSafeExternalHref,
+  resolveSafeImageSrc,
+} from '@/lib/security/safe-external-url'
 
 const RICH_TEXT_ALLOWED_TAGS = [
   'a',
   'blockquote',
   'br',
   'code',
+  'col',
+  'colgroup',
   'div',
   'em',
   'h1',
@@ -17,6 +23,7 @@ const RICH_TEXT_ALLOWED_TAGS = [
   'h5',
   'h6',
   'hr',
+  'iframe',
   'img',
   'li',
   'mark',
@@ -39,22 +46,55 @@ const RICH_TEXT_ALLOWED_TAGS = [
 ] as const
 
 const RICH_TEXT_ALLOWED_ATTR = [
+  'allow',
+  'allowfullscreen',
   'alt',
   'class',
   'colspan',
+  'colwidth',
   'data-code-title',
+  'data-youtube-video',
+  'frameborder',
+  'height',
   'href',
+  'referrerpolicy',
   'rel',
   'rowspan',
   'src',
+  'style',
   'target',
   'title',
   'width',
-  'height',
 ] as const
 
 const INLINE_ALLOWED_TAGS = ['a', 'b', 'br', 'em', 'i', 'p', 'span', 'strong', 'u'] as const
 const INLINE_ALLOWED_ATTR = ['class', 'href', 'rel', 'target', 'title'] as const
+
+const SAFE_STYLE_PROPERTIES = new Set([
+  'height',
+  'max-width',
+  'min-width',
+  'text-align',
+  'width',
+])
+
+const SAFE_STYLE_VALUE =
+  /^(?:\d+(?:\.\d+)?(?:px|%|rem|em)|auto|left|right|center|justify|fit-content)$/i
+
+/** Hanya izinkan properti style yang dipakai untuk ukuran media/tabel. */
+function sanitizeStyleValue(style: string): string {
+  return style
+    .split(';')
+    .map((declaration) => {
+      const [property, value] = declaration.split(':').map((part) => part.trim())
+      if (!property || !value) return null
+      const name = property.toLowerCase()
+      if (!SAFE_STYLE_PROPERTIES.has(name) || !SAFE_STYLE_VALUE.test(value)) return null
+      return `${name}: ${value}`
+    })
+    .filter((declaration): declaration is string => Boolean(declaration))
+    .join('; ')
+}
 
 let uriSanitizerHookInstalled = false
 
@@ -81,6 +121,24 @@ function ensureUriSanitizerHook() {
         node.setAttribute('src', safeSrc)
       } else {
         node.removeAttribute('src')
+      }
+    }
+
+    if (node.tagName === 'IFRAME') {
+      const safeSrc = resolveSafeEmbedUrl(node.getAttribute('src') ?? '')
+      if (safeSrc) {
+        node.setAttribute('src', safeSrc)
+      } else {
+        node.removeAttribute('src')
+      }
+    }
+
+    if (node.hasAttribute('style')) {
+      const safeStyle = sanitizeStyleValue(node.getAttribute('style') ?? '')
+      if (safeStyle) {
+        node.setAttribute('style', safeStyle)
+      } else {
+        node.removeAttribute('style')
       }
     }
   })

@@ -4,10 +4,6 @@ import type { Editor } from '@tiptap/core'
 import { useRef } from 'react'
 import { useTiptapState } from '@tiptap/react'
 import {
-  AlignCenter,
-  AlignJustify,
-  AlignLeft,
-  AlignRight,
   ChevronDown,
   Eraser,
   MoreHorizontal,
@@ -35,6 +31,7 @@ import {
 import { selectTiptapToolbarState } from '@/lib/tiptap-toolbar-state'
 import { cn } from '@/lib/utils'
 
+import { TipTapAlignmentControls } from './TipTapAlignmentControls'
 import {
   ToolbarGroup,
   ToolbarIconButton,
@@ -82,26 +79,7 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
         <div className="space-y-4 p-3">
           <section className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Perataan</p>
-            <ToolbarGroup>
-              {(
-                [
-                  ['left', AlignLeft, toolbar.isAlignLeft],
-                  ['center', AlignCenter, toolbar.isAlignCenter],
-                  ['right', AlignRight, toolbar.isAlignRight],
-                  ['justify', AlignJustify, toolbar.isAlignJustify],
-                ] as const
-              ).map(([align, Icon, active]) => (
-                <ToolbarIconButton
-                  key={align}
-                  label={`Rata ${align}`}
-                  active={active}
-                  size="compact"
-                  onClick={() => editor.chain().focus().setTextAlign(align).run()}
-                >
-                  <Icon className="size-3.5" />
-                </ToolbarIconButton>
-              ))}
-            </ToolbarGroup>
+            <TipTapAlignmentControls editor={editor} size="compact" />
           </section>
 
           <section className="space-y-2">

@@ -43,8 +43,8 @@ const DIALOG_META: Record<
   },
   image: {
     title: 'Sisipkan gambar',
-    description: 'Pilih file dari perangkat (maks 5 MB) atau tempel URL/path /files/{bucket}/{object}.',
-    placeholder: 'https://example.com/gambar.jpg atau /files/bucket/object',
+    description: 'Pilih file gambar dari perangkat (maks 5 MB).',
+    placeholder: '',
     icon: ImageIcon,
   },
   youtube: {
@@ -135,6 +135,11 @@ export function TipTapMediaDialog({
   }
 
   async function handleConfirm() {
+    if (kind === 'image' && !trimmedUrl) {
+      setError('Pilih file gambar terlebih dahulu.')
+      return
+    }
+
     const validationError = validateMediaUrl(kind, url)
     if (validationError) {
       setError(validationError)
@@ -175,52 +180,55 @@ export function TipTapMediaDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="space-y-2">
-            <Label htmlFor="tiptap-media-url" required>URL</Label>
-            <Input
-              id="tiptap-media-url"
-              value={url}
-              onChange={(e) => {
-                setUrl(e.target.value)
-                setError(null)
-              }}
-              placeholder={meta.placeholder}
-              aria-label="URL"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  void handleConfirm()
-                }
-              }}
-            />
-          </div>
-
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
           {kind === 'image' ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? 'Mengunggah...' : 'Pilih dari perangkat'}
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                JPG, PNG, WebP, atau GIF — maksimal 5 MB
-              </span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                aria-label="Pilih gambar dari perangkat"
-                onChange={handleFileSelect}
+            <div className="space-y-2">
+              <Label>Gambar</Label>
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? 'Mengunggah...' : url ? 'Ganti gambar' : 'Pilih gambar'}
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                  JPG, PNG, WebP, atau GIF · maks. 5 MB
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  aria-label="Pilih gambar dari perangkat"
+                  onChange={handleFileSelect}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="tiptap-media-url" required>URL</Label>
+              <Input
+                id="tiptap-media-url"
+                value={url}
+                onChange={(e) => {
+                  setUrl(e.target.value)
+                  setError(null)
+                }}
+                placeholder={meta.placeholder}
+                aria-label="URL"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleConfirm()
+                  }
+                }}
               />
             </div>
-          ) : null}
+          )}
+
+          {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div className="rounded-xl border border-input bg-muted p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pratinjau</p>
@@ -264,7 +272,7 @@ export function TipTapMediaDialog({
                   <p className="text-sm text-muted-foreground">Memuat gambar…</p>
                 ) : (
                   <p className="px-4 text-center text-sm text-muted-foreground">
-                    Pratinjau gambar akan tampil di sini. Path `/files/...` didukung.
+                    Pratinjau gambar akan tampil setelah file dipilih.
                   </p>
                 )}
               </div>
@@ -302,7 +310,7 @@ export function TipTapMediaDialog({
               type="button"
               className="rounded-full"
               onClick={() => void handleConfirm()}
-              disabled={isCheckingYoutube || isUploading}
+              disabled={isCheckingYoutube || isUploading || (kind === 'image' && !trimmedUrl)}
             >
               {isCheckingYoutube ? 'Memeriksa...' : 'Sisipkan'}
             </Button>

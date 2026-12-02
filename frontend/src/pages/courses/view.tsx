@@ -33,7 +33,11 @@ export default function CourseViewPage() {
     searchParams.get('pane') === 'assignment' ? 'assignment' : null
 
   const isStudent = user?.role === 'student'
-  const courseDetail = useCourseDetail(courseUid ?? '')
+  const isStaff =
+    user?.role === 'mentor' ||
+    user?.role === 'admin' ||
+    user?.role === 'super_admin'
+  const courseDetail = useCourseDetail(courseUid ?? '', { staff: isStaff })
   const modulesQuery = useModulesByCourse(courseUid ?? '', { per_page: 100 })
   const initialLessonQuery = useLessonByUid(initialLessonUid ?? '')
   useStudentMyAssignments(

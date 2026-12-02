@@ -10,7 +10,7 @@ import type {
   ManagedUserDetailReview,
 } from './user-detail-types'
 
-const DEFAULT_AVATAR = '/Logo.svg'
+const DEFAULT_AVATAR = ''
 
 const dateFormatter = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',

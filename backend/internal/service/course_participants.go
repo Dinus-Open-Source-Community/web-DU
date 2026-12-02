@@ -296,6 +296,11 @@ func AddCourseParticipantsFunc(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Course not found", "data": nil, "error": err.Error()})
 		return
 	}
+	if course.Status != entity.CourseStatusActive {
+		tx.Rollback()
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": "Peserta hanya dapat ditambahkan setelah kursus aktif.", "data": nil, "error": "Course is not active"})
+		return
+	}
 
 	var existing []entity.Enrollment
 	if err := tx.Where("course_uid = ? AND user_uid IN ?", courseUID, uniqueUIDs).Find(&existing).Error; err != nil {

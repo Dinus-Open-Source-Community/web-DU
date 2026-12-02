@@ -21,12 +21,14 @@ export interface StudentProgressDistribution {
 }
 
 export interface MentorActivity {
+  mentor_uid?: string
   mentor_name: string
   courses: number
   students: number
 }
 
 export interface RecentEnrollment {
+  student_uid?: string
   student_name: string
   course_name: string
   enrolled_at: string

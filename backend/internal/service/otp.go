@@ -89,7 +89,7 @@ func VerifyOTPFunc(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Format permintaan tidak valid",
+			"message": "Email dan kode OTP wajib diisi dengan benar.",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -240,7 +240,7 @@ func ResendOTPFunc(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Format permintaan tidak valid",
+			"message": "Email wajib diisi dengan format yang benar.",
 			"data":    nil,
 			"error":   err.Error(),
 		})

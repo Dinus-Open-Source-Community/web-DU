@@ -104,7 +104,7 @@ export function useCourseDetailAssignmentsView({
             moduleTitle: assignment.moduleTitle,
             assignment: toMinimalLessonAssignment(assignment),
           }),
-        staleTime: 30_000,
+        staleTime: 0,
       })
     },
     [queryClient, sources],

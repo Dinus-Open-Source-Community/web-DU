@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { GraduationCap, ShieldCheck, UserRound } from 'lucide-react'
+import { GraduationCap, ShieldCheck } from 'lucide-react'
 import type { ICourseMentorItem } from '@/lib/types/user'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import { AdminMetaLabel } from '@/lib/admin/status-label'
+import { formatRoleLabel, getInitials, isUsableAvatarSrc } from '@/lib/user/initials'
 import { Button } from '../ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -30,9 +31,11 @@ function MentorIdentity({ mentor, size = 'default' }: { mentor: ICourseMentorIte
   return (
     <div className="flex min-w-0 items-center gap-3">
       <Avatar className={size === 'compact' ? 'size-10' : 'size-11'}>
-        <AvatarImage src={mentor.avatar_url || '/Logo.svg'} alt={mentor.name} />
-        <AvatarFallback className="bg-muted text-muted-foreground">
-          <UserRound className="size-4" />
+        {isUsableAvatarSrc(mentor.avatar_url) ? (
+          <AvatarImage src={mentor.avatar_url} alt={mentor.name} />
+        ) : null}
+        <AvatarFallback className="bg-note-yellow text-xs font-bold uppercase text-ink-900">
+          {getInitials(mentor.name)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0">
@@ -98,8 +101,10 @@ export function CourseMentorTable({
     courseUid ? { page: currentPage, per_page: pageSize } : undefined,
   )
 
+  // Kursus non-aktif tidak punya respons daftar mentor dari BE; pakai mentors
+  // dari detail kursus agar hasil assign tetap tampil.
   const displayedMentors: ICourseMentorItem[] =
-    mentorsResponse?.mentors ?? (courseUid ? [] : mentors)
+    mentorsResponse?.mentors ?? mentors
 
   const totalCount =
     mentorsResponse?.meta?.total ?? mentors.length
@@ -160,7 +165,7 @@ export function CourseMentorTable({
                       <MentorIdentity mentor={mentor} />
                     </TableCell>
                     <TableCell className="px-5 py-4">
-                      <AdminMetaLabel>{mentor.role || 'Mentor'}</AdminMetaLabel>
+                      <AdminMetaLabel>{formatRoleLabel(mentor.role) || 'Mentor'}</AdminMetaLabel>
                     </TableCell>
                     {canUnassign ? (
                       <TableCell className="px-5 py-4 text-right">
@@ -183,7 +188,7 @@ export function CourseMentorTable({
               <article key={mentor.uid} className="px-4 py-4">
                 <MentorIdentity mentor={mentor} size="compact" />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <AdminMetaLabel>{mentor.role || 'Mentor'}</AdminMetaLabel>
+                  <AdminMetaLabel>{formatRoleLabel(mentor.role) || 'Mentor'}</AdminMetaLabel>
                   {mentor.is_verified ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                       <ShieldCheck className="size-3.5" />

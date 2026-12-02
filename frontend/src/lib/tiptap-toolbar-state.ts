@@ -35,10 +35,28 @@ function resolveBlockType(editor: Editor): TiptapToolbarState['blockType'] {
   return 'paragraph'
 }
 
+type TiptapTextAlign = 'left' | 'center' | 'right' | 'justify'
+
+/**
+ * Ambil perataan dari blok pertama di seleksi. `editor.isActive` mengecek
+ * seluruh node di seleksi, sehingga Ctrl+A pada konten campuran bisa menandai
+ * beberapa tombol sekaligus dan terlihat "pindah" ke perataan lain.
+ */
+function resolveTextAlign(editor: Editor): TiptapTextAlign {
+  const { selection } = editor.state
+  const { $from } = selection
+
+  const block = $from.parent.isTextblock
+    ? $from.parent
+    : ($from.nodeAfter ?? editor.state.doc.nodeAt(selection.from) ?? editor.state.doc.firstChild)
+
+  const value = block?.attrs.textAlign
+
+  return value === 'center' || value === 'right' || value === 'justify' ? value : 'left'
+}
+
 export function selectTiptapToolbarState({ editor }: { editor: Editor }): TiptapToolbarState {
-  const isAlignCenter = editor.isActive({ textAlign: 'center' })
-  const isAlignRight = editor.isActive({ textAlign: 'right' })
-  const isAlignJustify = editor.isActive({ textAlign: 'justify' })
+  const textAlign = resolveTextAlign(editor)
 
   return {
     blockType: resolveBlockType(editor),
@@ -54,14 +72,11 @@ export function selectTiptapToolbarState({ editor }: { editor: Editor }): Tiptap
     isTaskList: editor.isActive('taskList'),
     isBlockquote: editor.isActive('blockquote'),
     isCodeBlock: editor.isActive('codeBlock'),
-    // Tanpa atribut textAlign, paragraf efektif rata kiri. Tanpa fallback ini
-    // tombol Perataan tidak menandai pilihan apa pun pada konten default.
-    isAlignLeft:
-      editor.isActive({ textAlign: 'left' }) ||
-      (!isAlignCenter && !isAlignRight && !isAlignJustify),
-    isAlignCenter,
-    isAlignRight,
-    isAlignJustify,
+    // Tanpa atribut textAlign, paragraf efektif rata kiri.
+    isAlignLeft: textAlign === 'left',
+    isAlignCenter: textAlign === 'center',
+    isAlignRight: textAlign === 'right',
+    isAlignJustify: textAlign === 'justify',
     isHighlight: editor.isActive('highlight'),
     isLink: editor.isActive('link'),
     isTable: editor.isActive('table'),

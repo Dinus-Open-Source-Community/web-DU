@@ -42,7 +42,7 @@ const TECHNICAL_MESSAGE_PATTERNS: RegExp[] = [
  * Ini menyaring pesan teknis berbahasa Inggris dari server.
  */
 const INDONESIAN_MARKERS =
-  /\b(tidak|bukan|belum|sudah|telah|gagal|berhasil|silakan|coba|wajib|harus|dapat|bisa|hanya|anda|kamu|ini|itu|yang|untuk|dari|pada|dengan|atau|dan|akan|sedang|terjadi|minimal|maksimal|salah|benar|kosong|penuh|tersedia|ditemukan|digunakan|dipakai|ditolak|berakhir|kedaluwarsa|masuk|keluar|kirim|simpan|hapus|ubah|buat|ambil|muat|buka|tutup|pilih|unggah|berkas|akun|pengguna|kursus|materi|tugas|peran|penilaian|jadwal|tanggal|waktu|batas|kuota|peserta|siswa)\b/i
+  /\b(tidak|bukan|belum|sudah|telah|gagal|berhasil|silakan|coba|wajib|harus|dapat|bisa|hanya|anda|kamu|ini|itu|yang|untuk|dari|pada|dengan|atau|dan|akan|sedang|terjadi|terlalu|panjang|minimal|maksimal|salah|benar|kosong|penuh|tersedia|ditemukan|digunakan|dipakai|ditolak|berakhir|kedaluwarsa|masuk|keluar|kirim|simpan|hapus|ubah|buat|ambil|muat|buka|tutup|pilih|unggah|berkas|akun|pengguna|kursus|materi|tugas|peran|penilaian|jadwal|tanggal|waktu|batas|kuota|peserta|siswa)\b/i
 
 const ERROR_MESSAGE_BY_STATUS: Record<number, string> = {
   401: DEFAULT_ERROR_MESSAGES.sessionExpired,

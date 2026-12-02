@@ -171,7 +171,7 @@ const DashboardSection = ({ Data }: DashboardSectionProps) => {
     comment: review.comment,
     instructor: {
       name: Data.name,
-      avatar: Data.avatar_url || '/Logo.svg',
+      avatar: Data.avatar_url,
     },
   }))
 

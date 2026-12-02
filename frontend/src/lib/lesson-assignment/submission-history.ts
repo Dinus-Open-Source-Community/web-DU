@@ -10,6 +10,7 @@ import {
   getMaxSubmissionAttempts,
   getResubmitPolicyLabel,
 } from './assignment-rules'
+import { getSubmissionLateness } from './lateness'
 import { deriveAttemptPhase, formatSubmissionSubmittedAt } from './submission-status'
 import type { LessonAssignmentSubmissionRecord, StudentSubmissionPhase } from './types'
 
@@ -37,6 +38,8 @@ export type SubmissionHistoryRowViewModel = {
   showScore: boolean
   hasFeedback: boolean
   isQuiz: boolean
+  isLate: boolean
+  lateLabel: string | null
 }
 
 export type SubmissionHistoryViewModel = {
@@ -237,6 +240,10 @@ function buildSubmissionHistoryRow(
   const phase = deriveAttemptPhase(assignment, attempt)
   const history = buildSubmissionHistoryViewModel(assignment, attempt, phase)
   const isQuiz = assignment.task_type === 'quiz'
+  const lateness = getSubmissionLateness(
+    assignment.deadline_at,
+    attempt.updatedAt || attempt.createdAt,
+  )
 
   return {
     id: `${attempt.uid}-${attempt.attemptCount}`,
@@ -252,6 +259,8 @@ function buildSubmissionHistoryRow(
     showScore: history.showScore,
     hasFeedback: attempt.grading.hasFeedback,
     isQuiz,
+    isLate: lateness.isLate,
+    lateLabel: lateness.label,
   }
 }
 

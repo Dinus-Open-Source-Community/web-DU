@@ -85,6 +85,16 @@ export default function CourseSection() {
             </h2>
             <StickerSquiggle className="mt-3 h-4 w-40" />
           </Reveal>
+
+          <Reveal y={32} delay={0.1} className="shrink-0">
+            <Link
+              to={course.allHref}
+              className="group/btn inline-flex h-12 items-center gap-2 rounded-2xl border-2 border-ink-900 bg-paper-white px-6 text-sm font-extrabold tracking-wider uppercase text-ink-900 shadow-button outline-none transition-all hover:bg-note-yellow focus-visible:ring-4 focus-visible:ring-brand-blue/50"
+            >
+              {course.allLabel}
+              <ArrowRight className="size-5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+            </Link>
+          </Reveal>
         </div>
 
         {/* Content Area: Loading, Error/Empty, atau 4-Card Compact Grid */}

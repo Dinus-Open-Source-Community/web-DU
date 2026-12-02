@@ -487,7 +487,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 	if err != nil || courseUUID == uuid.Nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Format course_uid tidak valid.",
+			"message": "Kursus yang dipilih tidak valid. Pilih kursus dari daftar.",
 			"data":    nil,
 			"error":   "Invalid course UID",
 		})
@@ -578,7 +578,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 		if err != nil || targetUUID == uuid.Nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
-				"message": "Format target_user_uid tidak valid.",
+				"message": "Pengguna tujuan yang dipilih tidak valid. Pilih pengguna dari daftar.",
 				"data":    nil,
 				"error":   "Invalid target user UID",
 			})

@@ -1010,7 +1010,8 @@ type CourseStudentSafeItem struct {
 	LastActiveAt     *time.Time              `json:"last_active_at,omitempty"`
 }
 
-// buildEnrollmentProgressMap menghitung progress (0.0–1.0) per enrollment dari lesson_readings dan lesson_assignment_submissions.
+// buildEnrollmentProgressMap menghitung progress (0.0–1.0) per enrollment dari lesson_readings.
+// Seluruh tugas terbit dihitung selesai agar tugas yang belum dikerjakan tidak menahan progress.
 func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]float64 {
 	result := make(map[uuid.UUID]float64, len(enrollments))
 	if len(enrollments) == 0 {
@@ -1020,44 +1021,12 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 	enrollmentUIDs := make([]uuid.UUID, 0, len(enrollments))
 	courseUIDs := make([]uuid.UUID, 0, len(enrollments))
 	seenCourse := make(map[uuid.UUID]struct{}, len(enrollments))
-	userUIDs := make([]uuid.UUID, 0, len(enrollments))
-	seenUser := make(map[uuid.UUID]struct{}, len(enrollments))
-	missingUserEnrollmentUIDs := make([]uuid.UUID, 0)
-	userByEnrollment := make(map[uuid.UUID]uuid.UUID, len(enrollments))
 
 	for _, en := range enrollments {
 		enrollmentUIDs = append(enrollmentUIDs, en.Uid)
 		if _, ok := seenCourse[en.CourseUid]; !ok {
 			seenCourse[en.CourseUid] = struct{}{}
 			courseUIDs = append(courseUIDs, en.CourseUid)
-		}
-		if en.UserUid != uuid.Nil {
-			userByEnrollment[en.Uid] = en.UserUid
-			if _, ok := seenUser[en.UserUid]; !ok {
-				seenUser[en.UserUid] = struct{}{}
-				userUIDs = append(userUIDs, en.UserUid)
-			}
-		} else {
-			missingUserEnrollmentUIDs = append(missingUserEnrollmentUIDs, en.Uid)
-		}
-	}
-
-	if len(missingUserEnrollmentUIDs) > 0 {
-		type userLookupRow struct {
-			Uid     uuid.UUID `gorm:"column:uid"`
-			UserUid uuid.UUID `gorm:"column:user_uid"`
-		}
-		var userLookupRows []userLookupRow
-		database.DB.Table("enrollments").
-			Select("uid, user_uid").
-			Where("uid IN ?", missingUserEnrollmentUIDs).
-			Scan(&userLookupRows)
-		for _, row := range userLookupRows {
-			userByEnrollment[row.Uid] = row.UserUid
-			if _, ok := seenUser[row.UserUid]; !ok {
-				seenUser[row.UserUid] = struct{}{}
-				userUIDs = append(userUIDs, row.UserUid)
-			}
 		}
 	}
 
@@ -1098,44 +1067,17 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 		totalAssignmentByCourse[row.CourseUID] = row.TotalAssignments
 	}
 
-	type submittedAssignmentRow struct {
-		CourseUID      uuid.UUID `gorm:"column:course_uid"`
-		UserUID        uuid.UUID `gorm:"column:user_uid"`
-		SubmittedCount int64     `gorm:"column:submitted_count"`
-	}
-	var submittedAssignmentRows []submittedAssignmentRow
-	if len(courseUIDs) > 0 && len(userUIDs) > 0 {
-		database.DB.Table("lesson_assignment_submissions sub").
-			Select("m.course_uid AS course_uid, sub.user_uid AS user_uid, COUNT(DISTINCT sub.lesson_assignment_uid) AS submitted_count").
-			Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
-			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
-			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND sub.user_uid IN ? AND la.status = ?", courseUIDs, userUIDs, entity.LessonAssignmentStatusTerbit).
-			Group("m.course_uid, sub.user_uid").
-			Scan(&submittedAssignmentRows)
-	}
-	type userCourseKey struct {
-		UserUID   uuid.UUID
-		CourseUID uuid.UUID
-	}
-	submittedMap := make(map[userCourseKey]int64, len(submittedAssignmentRows))
-	for _, row := range submittedAssignmentRows {
-		submittedMap[userCourseKey{UserUID: row.UserUID, CourseUID: row.CourseUID}] = row.SubmittedCount
-	}
-
 	readCountMap := fetchEnrollmentLessonReadCount(enrollmentUIDs)
 	for _, en := range enrollments {
-		userUID := en.UserUid
-		if userUID == uuid.Nil {
-			userUID = userByEnrollment[en.Uid]
-		}
 		totalLessons := totalLessonByCourse[en.CourseUid]
 		totalAssignments := totalAssignmentByCourse[en.CourseUid]
 		readLessons := readCountMap[en.Uid]
-		submittedAssignments := submittedMap[userCourseKey{UserUID: userUID, CourseUID: en.CourseUid}]
 
+		// Progress hanya mengikuti materi yang dibaca. Semua tugas terbit
+		// dihitung selesai agar tugas yang tidak dikerjakan tidak menahan
+		// persentase progress student.
 		totalItems := totalLessons + totalAssignments
-		completedItems := readLessons + submittedAssignments
+		completedItems := readLessons + totalAssignments
 
 		if totalItems > 0 {
 			prog := float64(completedItems) / float64(totalItems)
@@ -1524,9 +1466,10 @@ func GetCourseProgressFunc(c *gin.Context) {
 		return
 	}
 
-	// Kalkulasi progress (0.0 – 1.0)
+	// Kalkulasi progress (0.0 – 1.0). Semua tugas terbit dianggap selesai;
+	// progress hanya bertambah dari materi yang sudah dibaca.
 	totalItems := totalLessons + totalAssignments
-	completedItems := lessonsRead + assignmentsSubmitted
+	completedItems := lessonsRead + totalAssignments
 	progress := 0.0
 	if totalItems > 0 {
 		progress = float64(completedItems) / float64(totalItems)

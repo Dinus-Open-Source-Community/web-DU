@@ -34,7 +34,7 @@ export const richTextEnvelopeSchema = z
     contentHtml: z
       .string({ message: 'Konten materi wajib diisi' })
       .min(1, 'Konten materi wajib diisi')
-      .max(500_000, 'Konten terlalu panjang (maks. 500.000 karakter)')
+      .max(500_000, 'Konten materi terlalu panjang (maksimal 500.000 karakter)')
       .refine(hasMeaningfulHtml, 'Konten materi tidak boleh kosong'),
     contentType: richTextContentFormatSchema,
   })
