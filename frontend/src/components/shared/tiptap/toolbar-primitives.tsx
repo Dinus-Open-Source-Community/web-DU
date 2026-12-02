@@ -19,7 +19,15 @@ export function ToolbarShell({
     <div
       role="toolbar"
       aria-label="Toolbar editor"
-      className={cn('sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm', className)}
+      className={cn(
+        // 4.5rem = 4rem sticky navbar + 0.5rem breathing room; dialog scroll
+        // containers override the variable to 0 so the toolbar sticks to their
+        // own top edge. The pseudo-element fills that 0.5rem gap with the same
+        // surface, so scrolled content never peeks between navbar and toolbar.
+        'sticky top-[var(--tiptap-toolbar-top,4.5rem)] z-10 border-b border-border bg-card/95 backdrop-blur-sm',
+        'before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-2 before:bg-card/95 before:backdrop-blur-sm',
+        className,
+      )}
     >
       {children}
     </div>

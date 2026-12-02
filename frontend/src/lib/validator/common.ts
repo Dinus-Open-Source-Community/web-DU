@@ -66,7 +66,10 @@ export const paginationPerPageSchema = z
   .max(100, 'Jumlah per halaman maksimal 100')
 
 /** Cover/thumbnail kursus — BE `UploadFile` tidak membatasi MIME ketat di handler create course. */
-export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
+export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'] as const
+
+/** Ekstensi cadangan saat browser tidak melaporkan MIME (mis. .jfif dari Windows). */
+export const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.webp', '.gif'] as const
 
 /** Avatar — selaras `utils.allowedAvatarExts` + magic-byte check di BE. */
 export const ALLOWED_AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif'] as const
@@ -96,13 +99,29 @@ export const MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES = 10 * 1024 * 1024
 /** Selaras `entity.LessonAssignment.Title` — varchar(200). */
 export const MAX_ASSIGNMENT_TITLE_LENGTH = 200
 
+function isAllowedImageUpload(file: File) {
+  if (ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+    return true
+  }
+
+  // Sebagian browser/OS mengosongkan MIME untuk JPEG varian .jfif/.jpe.
+  // Frontend hanya memfilter UX; validasi isi berkas tetap di backend.
+  const mimeUnavailable = file.type === '' || file.type === 'application/octet-stream'
+  if (!mimeUnavailable) return false
+
+  const dotIndex = file.name.lastIndexOf('.')
+  if (dotIndex < 0) return false
+  const extension = file.name.slice(dotIndex).toLowerCase()
+  return ALLOWED_IMAGE_EXTENSIONS.includes(extension as (typeof ALLOWED_IMAGE_EXTENSIONS)[number])
+}
+
 export const imageUploadFileSchema = z
   .instanceof(File, { message: 'File gambar tidak valid' })
   .refine((file) => file.size > 0, 'File gambar tidak boleh kosong')
   .refine((file) => file.size <= MAX_IMAGE_UPLOAD_BYTES, 'Ukuran gambar maksimal 5 MB')
   .refine(
-    (file) => ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]),
-    'Format gambar harus JPEG, PNG, WebP, atau GIF',
+    isAllowedImageUpload,
+    'Format gambar harus JPEG (jpg/jpeg/jfif), PNG, WebP, atau GIF',
   )
 
 /** Selaras `utils.ValidateAndReencodeAvatar` — jpg/jpeg/png/gif, max 5 MiB. */

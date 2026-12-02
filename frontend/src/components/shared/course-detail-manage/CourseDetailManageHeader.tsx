@@ -26,7 +26,7 @@ export function CourseDetailManageHeader({
   onDeleteClick,
 }: CourseDetailManageHeaderProps) {
   return (
-    <section className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-start lg:justify-between">
+    <section className="flex flex-col gap-4 sm:gap-6 xl:flex-row xl:items-start xl:justify-between">
       <div className="min-w-0 space-y-2">
         <h1 className={manageDetailLayout.pageTitle}>{course.title}</h1>
         {course.subtitle ? (

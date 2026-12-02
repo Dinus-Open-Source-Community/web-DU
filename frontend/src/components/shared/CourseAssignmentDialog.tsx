@@ -285,7 +285,7 @@ export function CourseAssignmentDialog({
       <div
         className={
           variant === 'modal'
-            ? 'relative z-10 max-h-[92vh] w-full max-w-[min(96rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line-light bg-paper-white p-6'
+            ? 'relative z-10 max-h-[92vh] w-full max-w-[min(96rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line-light bg-paper-white p-6 [--tiptap-toolbar-top:0px]'
             : 'w-full rounded-xl border border-line-light bg-paper-white p-4 md:p-5'
         }>
         <div className="mb-6 flex items-start justify-between gap-3">

@@ -34,6 +34,55 @@ const DEFAULT_PLACEHOLDER =
 
 const lowlight = createLowlight(common)
 
+/** Blok kode dengan header judul + pilihan bahasa; dipakai editor lesson dan quiz. */
+export function createTiptapCodeBlockExtension() {
+  return CodeBlockLowlight.extend({
+    addAttributes() {
+      return {
+        ...this.parent?.(),
+        codeTitle: {
+          default: null,
+          parseHTML: (element) => element.getAttribute('data-code-title'),
+          renderHTML: (attributes) => {
+            if (!attributes.codeTitle) return {}
+            return { 'data-code-title': attributes.codeTitle }
+          },
+        },
+      }
+    },
+    addKeyboardShortcuts() {
+      return {
+        ...this.parent?.(),
+        // Ctrl/Cmd+A di dalam code block hanya menyeleksi isi blok itu,
+        // bukan seluruh dokumen lesson.
+        'Mod-a': () => {
+          const { state } = this.editor
+          const { $from } = state.selection
+
+          for (let depth = $from.depth; depth > 0; depth -= 1) {
+            if ($from.node(depth).type.name !== this.name) continue
+            return this.editor.commands.setTextSelection({
+              from: $from.start(depth),
+              to: $from.end(depth),
+            })
+          }
+
+          return false
+        },
+      }
+    },
+    addNodeView() {
+      return ReactNodeViewRenderer(CodeBlockView)
+    },
+  }).configure({
+    lowlight,
+    defaultLanguage: 'plaintext',
+    enableTabIndentation: true,
+    tabSize: 2,
+    HTMLAttributes: { class: 'tiptap-code-block' },
+  })
+}
+
 export const TIPTAP_FONT_FAMILIES = [
   { label: 'Default', value: '' },
   { label: 'Inter', value: 'Inter, sans-serif' },
@@ -72,30 +121,7 @@ export function createTiptapExtensions(placeholder = DEFAULT_PLACEHOLDER): Exten
       },
       underline: {},
     }),
-    CodeBlockLowlight.extend({
-      addAttributes() {
-      return {
-          ...this.parent?.(),
-          codeTitle: {
-            default: null,
-            parseHTML: (element) => element.getAttribute('data-code-title'),
-            renderHTML: (attributes) => {
-              if (!attributes.codeTitle) return {}
-              return { 'data-code-title': attributes.codeTitle }
-            },
-          },
-      }
-      },
-      addNodeView() {
-        return ReactNodeViewRenderer(CodeBlockView)
-      },
-    }).configure({
-      lowlight,
-      defaultLanguage: null,
-      enableTabIndentation: true,
-      tabSize: 2,
-      HTMLAttributes: { class: 'tiptap-code-block' },
-    }),
+    createTiptapCodeBlockExtension(),
     TiptapImage.configure({
       inline: false,
       allowBase64: true,

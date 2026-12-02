@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { COURSE_MASTER_LABELS, type CourseMasterKind } from '@/lib/course-master/types'
 import type { ICourseItem } from '@/lib/types/course'
 import { cn } from '@/lib/utils'
@@ -145,9 +146,10 @@ export function CourseMasterUsageDialog({
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border border-dashed border-line-light bg-paper-paper/50 px-4 py-6 text-center text-sm font-medium text-ink-500">
-              Tidak ada kursus yang memakai {labels.singular.toLowerCase()} ini.
-            </p>
+            <DataEmptyState
+              title={`Tidak ada kursus yang memakai ${labels.singular.toLowerCase()} ini.`}
+              className="rounded-xl border border-dashed border-line-light bg-paper-paper/50 py-6"
+            />
           )}
         </div>
 

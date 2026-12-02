@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Shield, UserRound, UsersRound } from 'lucide-react'
 
 import {
   buildUserManageColumns,
@@ -8,7 +7,7 @@ import {
 import { UserManageRoleDialog } from '@/components/admin/user-manage/UserManageRoleDialog'
 import { AdminDataTable } from '@/components/shared/AdminDataTable'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { SearchForm } from '@/components/shared/SearchForm'
 import { getUserManageConfig, type UserManageKind } from '@/lib/user-manage/page-config'
 import type { AssignableUserRole } from '@/lib/user-manage/types'
@@ -33,12 +32,6 @@ type UserManagePanelProps = {
 
 type RoleDialogState = ManagedUserRow | null
 type DeleteDialogState = ManagedUserRow | null
-
-const EMPTY_ICONS = {
-  student: UserRound,
-  mentor: UsersRound,
-  admin: Shield,
-} as const
 
 export function UserManagePanel({
   kind,
@@ -72,8 +65,6 @@ export function UserManagePanel({
       }),
     [kind, isMutating, setRoleTarget, setDeleteTarget],
   )
-
-  const EmptyIcon = EMPTY_ICONS[kind]
 
   const handleDelete = async () => {
     if (!deleteTarget) return
@@ -109,8 +100,7 @@ export function UserManagePanel({
           isLoading ? (
             <p className="text-sm text-ink-500">Memuat data...</p>
           ) : (
-            <EmptyState
-              icon={<EmptyIcon className="size-5" />}
+            <DataEmptyState
               title={config.emptyTitle}
               description={config.emptyDescription}
               action={

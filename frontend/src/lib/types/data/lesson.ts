@@ -64,12 +64,25 @@ export interface ILessonDetailAssignment {
   updated_at: string
 }
 
+/** Satu varian format konten yang dipertahankan saat tipe lesson berganti. */
+export interface ILessonContentVariant {
+  contentHtml: string
+  contentFormat: RichTextContentFormat
+  videoUrl?: string
+}
+
+export interface ILessonContentVariants {
+  text?: ILessonContentVariant
+  video?: ILessonContentVariant
+}
+
 /** Request body POST `/lessons`. */
 export interface ILessonCreateRequest {
   module_uid: string
   title: string
   content_type: LessonDeliveryType
   content: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url: string
   start_time?: string
   end_time?: string
@@ -82,6 +95,7 @@ export interface ILessonUpdateRequest {
   title?: string
   content_type?: LessonDeliveryType
   content?: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url?: string
   start_time?: string
   end_time?: string
@@ -95,6 +109,7 @@ export interface ILessonResponse {
   title: string
   content_type: LessonDeliveryType
   content: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url: string
   start_time: string
   end_time: string
@@ -154,6 +169,7 @@ export interface ILessonPayloadInput {
   deliveryType: LessonDeliveryType
   contentHtml?: string
   contentFormat?: RichTextContentFormat
+  contentVariants?: ILessonContentVariants
   videoUrl?: string
   start_time?: string
   end_time?: string
@@ -166,6 +182,8 @@ export type CourseDetailLesson = ILessonResponse
 export type LessonCreateRequest = ILessonCreateRequest
 export type LessonUpdateRequest = ILessonUpdateRequest
 export type LessonPayloadInput = ILessonPayloadInput
+export type LessonContentVariant = ILessonContentVariant
+export type LessonContentVariants = ILessonContentVariants
 export type LessonDetailListResponse = ILessonDetailListResponse
 export type LessonAssignmentInstructionAttachment = ILessonAssignmentInstructionAttachment
 export type HomeworkRulesDraft = IHomeworkRulesDraft

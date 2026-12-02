@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Input } from "@/components/ui/input";
+import { DataEmptyState } from "@/components/shared/DataEmptyState";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Initials } from "@/lib/func/func";
@@ -57,9 +58,7 @@ export function CourseAssignmentSubmissionStudentSidebar({
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-ink-500">
-            Tidak ada siswa yang cocok.
-          </p>
+          <DataEmptyState title="Tidak ada siswa yang cocok." className="py-6" />
         ) : (
           <ul className="divide-y divide-border">
             {rows.map((row) => {

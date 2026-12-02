@@ -1,7 +1,7 @@
 'use client'
 
 import type { Editor } from '@tiptap/core'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Tiptap, useEditor, useTiptapState } from '@tiptap/react'
 import '@/styles/tiptap-editor.css'
 import { cn } from '../../lib/utils'
@@ -61,6 +61,23 @@ export function TiptapEditor({
     },
   })
 
+  // Sinkronkan konten saat parent mengganti `initialContent` dari luar editor
+  // (mis. tombol "Buang & Lanjut"). Jangan lakukan saat editor fokus agar
+  // kursor/undo history pengguna tidak terganggu.
+  useEffect(() => {
+    if (!editor) return
+
+    // Editor yang sedang disembunyikan (mis. tab Tugas aktif) tetap harus
+    // menerima konten hasil discard meskipun fokus DOM belum berpindah.
+    const isHidden = editor.view.dom.offsetParent === null
+    if (editor.isFocused && !isHidden) return
+
+    const nextContent = initialContent?.trim() || '<p></p>'
+    if (editor.getHTML() === nextContent) return
+
+    editor.commands.setContent(nextContent, { emitUpdate: false })
+  }, [editor, initialContent])
+
   if (!editor) {
     return (
       <div
@@ -77,7 +94,9 @@ export function TiptapEditor({
   return (
     <div
       className={cn(
-        'tiptap-editor-root overflow-hidden rounded-xl border shadow-none',
+        // overflow-clip keeps the rounded corners without creating a scroll
+        // container, so the sticky toolbar can stick to the viewport.
+        'tiptap-editor-root overflow-clip rounded-xl border shadow-none',
         isDark && 'tiptap-editor-root--dark',
         'border-input bg-card',
         variant === 'compact' && 'tiptap-editor-root--compact',

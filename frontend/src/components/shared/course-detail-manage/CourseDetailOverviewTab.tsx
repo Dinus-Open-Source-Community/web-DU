@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import {
   ClipboardList,
   FileText,
@@ -8,6 +7,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { CourseDetailOverviewSection } from '@/components/shared/course-detail-manage/CourseDetailOverviewSection'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -69,8 +69,8 @@ function StatItem({ label, value, accentClassName }: StatItemProps) {
   )
 }
 
-function OverviewEmpty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-ink-500">{children}</p>
+function OverviewEmpty({ children }: { children: string }) {
+  return <DataEmptyState title={children} className="py-6" />
 }
 
 export function CourseDetailOverviewTab({

@@ -17,6 +17,7 @@ func StartLessonAssignmentRoutes(r *gin.Engine) {
 	lessonAssignmentGroup.Use(middleware.AuthMiddleware())
 	{
 		lessonAssignmentGroup.POST("/assignment/upload-image", service.UploadLessonAssignmentImageFunc)
+		lessonAssignmentGroup.POST("/assignment/upload-attachment", service.UploadLessonAssignmentAttachmentFunc)
 		lessonAssignmentGroup.POST("/:id/assignment", service.CreateLessonAssignmentFunc)
 		lessonAssignmentGroup.GET("/:id/assignment", service.GetLessonAssignmentFunc)
 		lessonAssignmentGroup.PUT("/:id/assignment", service.UpdateLessonAssignmentFunc)

@@ -1,6 +1,7 @@
 import type { TopCourse } from '@/services/admin-dashboard-analytics'
 import { GraduationCap } from 'lucide-react'
 import { TopCoursesCardSkeleton } from './DashboardSkeletons'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
 import { cn } from '@/lib/utils'
 
@@ -50,8 +51,8 @@ export function TopCoursesCard({ courses, isLoading }: TopCoursesProps) {
             <tbody className="[&_tr:last-child]:border-0">
               {!courses || courses.length === 0 ? (
                 <tr className="border-b border-line-light">
-                  <td colSpan={4} className="px-5 py-6 text-center text-xs font-medium text-ink-500">
-                    Tidak ada data kursus
+                  <td colSpan={4} className="px-5 py-6">
+                    <DataEmptyState title="Tidak ada data kursus" className="py-2" />
                   </td>
                 </tr>
               ) : (
@@ -82,8 +83,8 @@ export function TopCoursesCard({ courses, isLoading }: TopCoursesProps) {
       {/* Mobile view */}
       <ul className="flex flex-col divide-y divide-line-light md:hidden">
         {!courses || courses.length === 0 ? (
-          <li className="py-6 text-center text-xs font-medium text-ink-500">
-            Tidak ada data kursus
+          <li className="py-2">
+            <DataEmptyState title="Tidak ada data kursus" className="py-2" />
           </li>
         ) : (
           courses.map((course, idx) => (

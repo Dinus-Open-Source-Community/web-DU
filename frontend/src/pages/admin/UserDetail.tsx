@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom'
 
 import { UserDetailPageShell } from '@/components/admin/user-manage/UserDetailPageShell'
 import { UserDetailView } from '@/components/admin/user-manage/UserDetailView'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { Button } from '@/components/ui/button'
 import { useAdminUserDetailPage } from '@/hooks/use-admin-user-detail-page'
 import { resolveActionError } from '@/lib/Message'
@@ -21,7 +21,7 @@ export default function AdminUserDetailPage({ kind }: AdminUserDetailPageProps) 
   if (!userUid) {
     return (
       <UserDetailPageShell kind={kind} backHref={pageState.config.path}>
-        <EmptyState
+        <DataEmptyState
           title="User tidak ditemukan"
           description="ID user tidak valid atau tidak tersedia di URL."
         />
@@ -32,7 +32,7 @@ export default function AdminUserDetailPage({ kind }: AdminUserDetailPageProps) 
   if (pageState.isError && !pageState.viewModel) {
     return (
       <UserDetailPageShell kind={kind} backHref={pageState.config.path}>
-        <EmptyState
+        <DataEmptyState
           title="Gagal memuat detail pengguna"
           description={resolveActionError(
             pageState.error,

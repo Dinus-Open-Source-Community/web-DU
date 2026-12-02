@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { GraduationCap, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { GraduationCap, ShieldCheck, UserRound } from 'lucide-react'
 import type { ICourseMentorItem } from '@/lib/types/user'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import { AdminMetaLabel } from '@/lib/admin/status-label'
 import { Button } from '../ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DataEmptyState } from './DataEmptyState'
 import { TablePaginationFooter } from './TablePaginationFooter'
 import { CourseDetailTabSectionIntro } from '@/components/shared/course-detail-manage/CourseDetailTabSectionIntro'
 import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
@@ -135,17 +136,10 @@ export function CourseMentorTable({
           ))}
         </div>
       ) : displayedMentors.length === 0 ? (
-        <div className="px-4 py-10 text-center sm:px-5">
-          <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-              <UsersRound className="size-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Belum ada mentor</h3>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Tugaskan mentor agar peserta tahu siapa pengajar kursus ini.</p>
-            </div>
-          </div>
-        </div>
+        <DataEmptyState
+          title="Belum ada mentor"
+          description="Tugaskan mentor agar peserta tahu siapa pengajar kursus ini."
+        />
       ) : (
         <>
           <div className="hidden md:block">

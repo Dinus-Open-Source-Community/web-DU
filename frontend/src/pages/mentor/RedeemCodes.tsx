@@ -9,6 +9,7 @@ import { DashboardError } from '@/components/Admin/Dashboard/DashboardError'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { MentorAppPageShell } from '@/components/mentor/MentorAppPageShell'
 import { AdminDataTable } from '@/components/shared/AdminDataTable'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMentorCourses } from '@/hooks/mentor-courses/use-mentor-courses'
@@ -213,12 +214,14 @@ export default function MentorRedeemCodesPage() {
             emptyState={codesQuery.isLoading ? (
               <p role="status" className="text-center text-sm text-ink-700">Memuat kode redeem...</p>
             ) : (
-              <div className="space-y-2 text-center">
-                <p className="font-semibold text-ink-900">{query || courseUid || status ? 'Tidak ada kode yang cocok' : 'Belum ada kode redeem'}</p>
-                <p className="text-sm text-ink-600">{query || courseUid || status
-                  ? 'Ubah pencarian atau filter untuk melihat kode lainnya.'
-                  : 'Buat kode redeem untuk memberi siswa akses ke kursus Anda.'}</p>
-              </div>
+              <DataEmptyState
+                title={query || courseUid || status ? 'Tidak ada kode yang cocok' : 'Belum ada kode redeem'}
+                description={
+                  query || courseUid || status
+                    ? 'Ubah pencarian atau filter untuk melihat kode lainnya.'
+                    : 'Buat kode redeem untuk memberi siswa akses ke kursus Anda.'
+                }
+              />
             )}
           />
         )}

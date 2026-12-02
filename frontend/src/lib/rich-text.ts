@@ -96,18 +96,18 @@ export function toRichTextEnvelope(
 
 /**
  * Field `content` sesuai aturan BE:
- * - `text` → envelope wajib
- * - `video` → null (BE menghapus content pada update video lesson)
+ * - `text` → envelope wajib (placeholder `<p></p>` bila kosong)
+ * - `video` → envelope deskripsi, atau null bila deskripsi kosong
  */
 export function buildLessonContentField(
   deliveryType: LessonDeliveryType,
   contentHtml: string,
   contentFormat: RichTextContentFormat = 'tiptap',
 ): RichTextEnvelope | null {
-  if (deliveryType === 'video') return null
-
   const trimmed = contentHtml.trim()
-  if (!trimmed) return toRichTextEnvelope('<p></p>', contentFormat)
+  if (!trimmed) {
+    return deliveryType === 'video' ? null : toRichTextEnvelope('<p></p>', contentFormat)
+  }
 
   return toRichTextEnvelope(trimmed, contentFormat)
 }
@@ -122,6 +122,7 @@ export function buildLessonCreatePayload(input: LessonPayloadInput): LessonCreat
     title: input.title,
     content_type: deliveryType,
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
+    content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
     start_time: input.start_time,
     end_time: input.end_time,
@@ -139,6 +140,7 @@ export function buildLessonUpdatePayload(input: LessonPayloadInput): LessonUpdat
     title: input.title,
     content_type: deliveryType,
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
+    content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
     start_time: input.start_time,
     end_time: input.end_time,
