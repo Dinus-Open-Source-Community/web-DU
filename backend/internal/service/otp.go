@@ -10,6 +10,7 @@ import (
 	"log"
 	"math/big"
 	"net/http"
+	"strings"
 	"time"
 
 	"backend/internal/database"
@@ -269,11 +270,15 @@ func ResendOTPFunc(c *gin.Context) {
 	}
 
 	if err := GenerateAndSendOTP(&user, entity.PurposeVerifyAccount); err != nil {
+		message := "Gagal mengirim kode OTP. Coba lagi beberapa saat lagi."
+		if strings.HasPrefix(err.Error(), "Harap tunggu") {
+			message = err.Error()
+		}
 		c.JSON(http.StatusTooManyRequests, gin.H{
 			"success": false,
-			"message": err.Error(),
+			"message": message,
 			"data":    nil,
-			"error":   "Resend failed or cooldown active",
+			"error":   err.Error(),
 		})
 		return
 	}

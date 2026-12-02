@@ -41,7 +41,7 @@ func PostRegisterFunc(c *gin.Context) {
 	if err := utils.ValidatePasswordStrength(req.Password); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": err.Error(),
+			"message": validationErrorMessage(err),
 			"data":    nil,
 			"error":   nil,
 		})
