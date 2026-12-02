@@ -11,21 +11,21 @@ const MAX_FILE_DESCRIPTION_LENGTH = 5_000
 export const quizAnswersMapSchema = z
   .record(
     z
-      .string({ message: 'ID pertanyaan kuis tidak valid' })
+      .string({ message: 'Pertanyaan kuis tidak valid' })
       .trim()
-      .min(1, 'ID pertanyaan kuis tidak valid')
-      .max(64, 'ID pertanyaan kuis tidak valid'),
+      .min(1, 'Pertanyaan kuis tidak valid')
+      .max(64, 'Pertanyaan kuis tidak valid'),
     z
       .string({ message: 'Jawaban kuis wajib diisi' })
       .trim()
       .min(1, 'Jawaban kuis wajib diisi')
       .max(256, 'Jawaban kuis terlalu panjang'),
   )
-  .refine((answers) => Object.keys(answers).length > 0, 'quiz_answers tidak boleh kosong')
+  .refine((answers) => Object.keys(answers).length > 0, 'Jawab semua pertanyaan terlebih dahulu')
 
 export const assignmentSubmissionFileSchema = z
-  .instanceof(File, { message: 'File submission tidak valid' })
-  .refine((file) => file.size > 0, 'File submission tidak boleh kosong')
+  .instanceof(File, { message: 'File jawaban tidak valid' })
+  .refine((file) => file.size > 0, 'File jawaban tidak boleh kosong')
   .refine(
     (file) => file.size <= MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES,
     'Ukuran file maksimal 10 MB',
@@ -88,14 +88,14 @@ function validateSubmissionAgainstAssignment(
     if (hasPlain || hasRich) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Gunakan quiz_answers untuk kuis, bukan plain_text atau rich_text',
+        message: 'Tugas kuis hanya menerima jawaban pilihan',
         path: ['quizAnswers'],
       })
     }
     if (!data.quizAnswers) {
       ctx.addIssue({
         code: 'custom',
-        message: 'quiz_answers wajib diisi',
+        message: 'Jawaban kuis wajib diisi',
         path: ['quizAnswers'],
       })
       return
@@ -118,7 +118,7 @@ function validateSubmissionAgainstAssignment(
   if (data.quizAnswers && Object.keys(data.quizAnswers).length > 0) {
     ctx.addIssue({
       code: 'custom',
-      message: 'quiz_answers hanya valid untuk tugas kuis',
+      message: 'Tugas ini tidak menggunakan kuis',
       path: ['quizAnswers'],
     })
   }
@@ -134,7 +134,7 @@ function validateSubmissionAgainstAssignment(
   if (hasPlain && !assignment.allow_plain_text_submission) {
     ctx.addIssue({
       code: 'custom',
-      message: 'Jawaban plain_text tidak diizinkan untuk tugas ini',
+      message: 'Tugas ini tidak menerima jawaban teks biasa',
       path: ['plainText'],
     })
   }
@@ -142,7 +142,7 @@ function validateSubmissionAgainstAssignment(
   if (hasRich && !assignment.allow_rich_text_submission) {
     ctx.addIssue({
       code: 'custom',
-      message: 'Jawaban rich_text tidak diizinkan untuk tugas ini',
+      message: 'Tugas ini tidak menerima jawaban teks berformat',
       path: ['richText'],
     })
   }
@@ -151,7 +151,7 @@ function validateSubmissionAgainstAssignment(
   if (assignment.require_file_description && effectiveHasFile && !fileDescription) {
     ctx.addIssue({
       code: 'custom',
-      message: 'file_description wajib diisi saat mengirim file',
+      message: 'Deskripsi file wajib diisi',
       path: ['fileDescription'],
     })
   }
@@ -159,7 +159,7 @@ function validateSubmissionAgainstAssignment(
   if (!hasPlain && !hasRich && !hasNewFile && !hasStoredFileValue) {
     ctx.addIssue({
       code: 'custom',
-      message: 'Kirim minimal salah satu dari plain_text, rich_text, atau file sesuai metode yang diaktifkan',
+      message: 'Isi jawaban atau unggah file terlebih dahulu',
       path: ['plainText'],
     })
   }
@@ -172,7 +172,7 @@ const lessonAssignmentSubmissionInputBaseSchema = z
     file: assignmentSubmissionFileSchema.nullable().optional(),
     fileDescription: z
       .string()
-      .max(MAX_FILE_DESCRIPTION_LENGTH, 'file_description terlalu panjang')
+      .max(MAX_FILE_DESCRIPTION_LENGTH, 'Deskripsi file terlalu panjang')
       .optional(),
     quizAnswers: quizAnswersMapSchema.optional(),
     removeFile: z.boolean().optional(),
@@ -206,7 +206,7 @@ export const lessonAssignmentSubmissionJsonRequestSchema = z
     rich_text: richTextEnvelopeSchema.nullable().optional(),
     file_description: z
       .string()
-      .max(MAX_FILE_DESCRIPTION_LENGTH, 'file_description terlalu panjang')
+      .max(MAX_FILE_DESCRIPTION_LENGTH, 'Deskripsi file terlalu panjang')
       .optional(),
     quiz_answers: quizAnswersMapSchema.optional(),
     remove_file: z.boolean().optional().default(false),

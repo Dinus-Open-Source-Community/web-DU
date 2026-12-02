@@ -3,6 +3,7 @@ import { FileText, ImageIcon, Upload, Video, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import {
   createSubmissionFilePreviewUrl,
   formatSubmissionFileMeta,
@@ -160,6 +161,7 @@ export function AssignmentFileUploadField({
         <div className="space-y-2">
           <label htmlFor="assignment-file-description" className={cn('text-sm font-medium', isDark ? 'text-zinc-200' : 'text-foreground')}>
             Deskripsi file
+            <RequiredMark />
           </label>
           <Input
             id="assignment-file-description"

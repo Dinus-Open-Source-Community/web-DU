@@ -37,6 +37,7 @@ import type { CourseViewerPane } from '@/lib/lesson-assignment/types'
 import { shouldOpenAssignmentAfterLesson } from '@/lib/lesson-assignment/navigation'
 import { mapLessonDetailAssignment } from '@/lib/lesson-assignment/assignment-mapper'
 import { isAssignmentVisibleToStudent } from '@/lib/lesson-assignment/submission-status'
+import { resolveActionError } from '@/lib/Message'
 import type { SubmitLessonAssignmentPayload } from '@/lib/lesson-assignment/submission-draft'
 import { useOptionalNavbarSearch } from '@/providers/navbar-search-provider'
 import { useAppTheme } from '@/providers/theme-provider'
@@ -515,8 +516,7 @@ export function useCourseModuleViewer({
         onSubmitAssignmentSuccess?.()
         setViewerPane('assignment')
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Gagal mengumpulkan tugas.'
-        onSubmitAssignmentError?.(message)
+        onSubmitAssignmentError?.(resolveActionError(error, 'Gagal mengumpulkan tugas.'))
       }
     },
     [assignmentHookState, onSubmitAssignmentError, onSubmitAssignmentSuccess],

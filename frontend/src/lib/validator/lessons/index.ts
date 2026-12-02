@@ -21,14 +21,14 @@ export function parseLessonPayloadInput(
 
 export function parseLessonCreateRequest(
   payload: LessonCreateRequest,
-  fallback = 'Payload create lesson tidak valid',
+  fallback = 'Data materi tidak valid',
 ): LessonCreateRequestValidated {
   return parseWithValidationMessage(lessonCreateRequestSchema, payload, fallback)
 }
 
 export function parseLessonUpdateRequest(
   payload: LessonUpdateRequest,
-  fallback = 'Payload update lesson tidak valid',
+  fallback = 'Data materi tidak valid',
 ): LessonUpdateRequestValidated {
   return parseWithValidationMessage(lessonUpdateRequestSchema, payload, fallback)
 }

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { Message } from '@/lib/Message'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -181,6 +182,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-title" className={courseFormLayout.label}>
                     Judul
+                    <RequiredMark />
                   </label>
                   <input
                     id="course-form-title"
@@ -195,6 +197,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-subtitle" className={courseFormLayout.label}>
                     Subtitle
+                    <RequiredMark />
                   </label>
                   <input
                     id="course-form-subtitle"
@@ -209,6 +212,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-description" className={courseFormLayout.label}>
                     Deskripsi
+                    <RequiredMark />
                   </label>
                   <textarea
                     id="course-form-description"
@@ -224,6 +228,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-category" className={courseFormLayout.label}>
                     Kategori
+                    <RequiredMark />
                   </label>
                   <Select
                     value={values.categoryUid}
@@ -256,6 +261,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-type" className={courseFormLayout.label}>
                     Tipe Kursus
+                    <RequiredMark />
                   </label>
                   <Select
                     value={values.courseTypeUid}
@@ -288,6 +294,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-level" className={courseFormLayout.label}>
                     Level
+                    <RequiredMark />
                   </label>
                   <Select
                     value={uiLevel}
@@ -345,6 +352,7 @@ export function CourseFormDialog({
                 placeholder="Contoh: Memahami arsitektur REST API"
                 draft={listDraft}
                 setDraft={setListDraft}
+                required
               />
             </section>
           </DialogScrollArea>

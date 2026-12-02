@@ -3,6 +3,7 @@ import { FileText, ListChecks } from 'lucide-react'
 import { LessonQuizEditor } from '@/components/shared/LessonQuizEditor'
 import { TiptapEditor } from '@/components/shared/TipTapEditor'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import type { EditableLesson } from '@/lib/course-edit/types'
 import type {
   HomeworkTaskType,
@@ -61,6 +62,7 @@ export function HomeworkInstructionSection({
       <div className="space-y-2">
         <label htmlFor="homework-title" className={editLayout.fieldLabel}>
           Judul tugas
+          <RequiredMark />
         </label>
         <Input
           id="homework-title"
@@ -88,6 +90,7 @@ export function HomeworkInstructionSection({
         <div className="space-y-2">
           <p className={editLayout.fieldLabel}>
             {homeworkType === 'text' ? 'Instruksi tugas' : 'Soal quiz'}
+            <RequiredMark />
           </p>
           {homeworkType === 'text' ? (
             <TiptapEditor

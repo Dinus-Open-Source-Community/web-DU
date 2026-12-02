@@ -3,7 +3,6 @@ import type { EnrollmentStatus } from '@/lib/types/common/domain'
 export type ManagedUserDetailApiCourseRef = {
   uid: string
   title: string
-  slug: string
 }
 
 export type ManagedUserDetailApiMentorRef = {
@@ -44,7 +43,6 @@ export type ManagedUserDetailApiJoinedCourse = {
   uid: string
   title: string
   subtitle?: string
-  slug: string
   thumbnail_url?: string
   cover_url?: string
   level: string
@@ -61,7 +59,6 @@ export type ManagedUserDetailApiMentoredCourse = {
   uid: string
   title: string
   subtitle?: string
-  slug: string
   level: string
   status: string
   is_published: boolean

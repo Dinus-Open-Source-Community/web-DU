@@ -7,18 +7,18 @@ import { richTextEnvelopeSchema } from '../lessons/rich-text.schema'
 
 /** Selaras `entity.LessonAssignmentTaskType`. */
 export const lessonAssignmentTaskTypeSchema = z.enum(['text', 'quiz'], {
-  message: 'task_type harus text atau quiz',
+  message: 'Tipe tugas tidak valid',
 })
 
 /** Selaras `entity.LessonAssignmentStatus` — BE menormalisasi ke uppercase. */
 export const lessonAssignmentStatusSchema = z
-  .string({ message: 'status wajib diisi' })
+  .string({ message: 'Status tugas wajib diisi' })
   .trim()
-  .min(1, 'status wajib diisi')
+  .min(1, 'Status tugas wajib diisi')
   .transform((value) => value.toUpperCase())
   .pipe(
     z.enum(['DRAFT', 'TERBIT', 'DITUTUP'], {
-      message: 'status harus DRAFT, TERBIT, atau DITUTUP',
+      message: 'Status tugas tidak valid',
     }),
   )
 
@@ -40,7 +40,7 @@ export const instructionAttachmentSchema = z
       .trim()
       .min(1, 'URL lampiran wajib diisi')
       .max(2048, 'URL lampiran terlalu panjang')
-      .refine(isValidInstructionAttachmentUrl, 'URL lampiran harus http(s) atau path /files/...'),
+      .refine(isValidInstructionAttachmentUrl, 'Tautan lampiran tidak valid'),
   })
   .strict()
 
@@ -56,10 +56,10 @@ const quizPromptSchema = z.union([
 export const quizOptionSchema = z
   .object({
     id: z
-      .string({ message: 'ID opsi kuis wajib diisi' })
+      .string({ message: 'Opsi kuis wajib diisi' })
       .trim()
-      .min(1, 'ID opsi kuis wajib diisi')
-      .max(64, 'ID opsi kuis terlalu panjang'),
+      .min(1, 'Opsi kuis wajib diisi')
+      .max(64, 'Opsi kuis terlalu panjang'),
     label: z
       .string({ message: 'Label opsi kuis wajib diisi' })
       .trim()
@@ -71,10 +71,10 @@ export const quizOptionSchema = z
 export const quizQuestionSchema = z
   .object({
     id: z
-      .string({ message: 'ID pertanyaan kuis wajib diisi' })
+      .string({ message: 'Pertanyaan kuis wajib diisi' })
       .trim()
-      .min(1, 'ID pertanyaan kuis wajib diisi')
-      .max(64, 'ID pertanyaan kuis terlalu panjang'),
+      .min(1, 'Pertanyaan kuis wajib diisi')
+      .max(64, 'Pertanyaan kuis tidak valid'),
     prompt: quizPromptSchema,
     options: z
       .array(quizOptionSchema)
@@ -84,7 +84,7 @@ export const quizQuestionSchema = z
       .string({ message: 'Jawaban benar wajib dipilih' })
       .trim()
       .min(1, 'Jawaban benar wajib dipilih')
-      .max(64, 'ID jawaban benar tidak valid'),
+      .max(64, 'Jawaban benar tidak valid'),
     explanation: z.string().trim().max(5_000, 'Penjelasan terlalu panjang').optional(),
   })
   .strict()
@@ -93,7 +93,7 @@ export const quizQuestionSchema = z
     if (!optionIds.has(question.correctOptionId)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'correctOptionId harus cocok dengan salah satu opsi pertanyaan',
+        message: 'Jawaban benar harus salah satu opsi pertanyaan',
         path: ['correctOptionId'],
       })
     }
@@ -101,7 +101,7 @@ export const quizQuestionSchema = z
     if (optionIds.size !== question.options.length) {
       ctx.addIssue({
         code: 'custom',
-        message: 'ID opsi dalam satu pertanyaan tidak boleh duplikat',
+        message: 'Opsi jawaban tidak boleh duplikat',
         path: ['options'],
       })
     }
@@ -114,9 +114,9 @@ export const quizPayloadSchema = z
       .min(1, 'Quiz wajib memiliki minimal 1 pertanyaan')
       .max(100, 'Quiz maksimal 100 pertanyaan'),
     passingScore: z
-      .number({ message: 'Passing score harus berupa angka' })
-      .min(0, 'Passing score minimal 0')
-      .max(100, 'Passing score maksimal 100')
+      .number({ message: 'Nilai kelulusan harus berupa angka' })
+      .min(0, 'Nilai kelulusan minimal 0')
+      .max(100, 'Nilai kelulusan maksimal 100')
       .optional(),
   })
   .strict()
@@ -126,7 +126,7 @@ export const quizPayloadSchema = z
     if (uniqueIds.size !== questionIds.length) {
       ctx.addIssue({
         code: 'custom',
-        message: 'ID pertanyaan kuis tidak boleh duplikat',
+        message: 'Pertanyaan kuis tidak boleh duplikat',
         path: ['questions'],
       })
     }
@@ -166,7 +166,7 @@ function validateAssignmentBusinessRules(data: AssignmentUpsertShape, ctx: z.Ref
     if (data.require_file_description && !data.allow_file_submission) {
       ctx.addIssue({
         code: 'custom',
-        message: 'require_file_description hanya boleh true jika allow_file_submission true',
+        message: 'Deskripsi file wajib hanya bisa diaktifkan jika unggah file diizinkan',
         path: ['require_file_description'],
       })
     }
@@ -176,7 +176,7 @@ function validateAssignmentBusinessRules(data: AssignmentUpsertShape, ctx: z.Ref
     if (data.max_resubmit_count == null || data.max_resubmit_count < 1) {
       ctx.addIssue({
         code: 'custom',
-        message: 'max_resubmit_count wajib diisi dan minimal 1 jika allow_resubmit true',
+        message: 'Jumlah pengumpulan ulang wajib diisi minimal 1',
         path: ['max_resubmit_count'],
       })
     }
@@ -186,14 +186,14 @@ function validateAssignmentBusinessRules(data: AssignmentUpsertShape, ctx: z.Ref
     if (!data.task_description) {
       ctx.addIssue({
         code: 'custom',
-        message: 'task_description wajib diisi untuk tugas teks',
+        message: 'Deskripsi tugas wajib diisi',
         path: ['task_description'],
       })
     }
     if (data.quiz != null) {
       ctx.addIssue({
         code: 'custom',
-        message: 'quiz harus null untuk tugas teks',
+        message: 'Tugas teks tidak boleh memiliki kuis',
         path: ['quiz'],
       })
     }
@@ -203,14 +203,14 @@ function validateAssignmentBusinessRules(data: AssignmentUpsertShape, ctx: z.Ref
     if (!data.quiz) {
       ctx.addIssue({
         code: 'custom',
-        message: 'quiz wajib diisi untuk tugas kuis',
+        message: 'Soal kuis wajib diisi',
         path: ['quiz'],
       })
     }
     if (data.task_description != null) {
       ctx.addIssue({
         code: 'custom',
-        message: 'task_description harus null untuk tugas kuis',
+        message: 'Tugas kuis tidak boleh memiliki deskripsi teks',
         path: ['task_description'],
       })
     }
@@ -234,10 +234,10 @@ export const lessonAssignmentUpsertRequestSchema = z
     auto_close_after_deadline: z.boolean(),
     allow_resubmit: z.boolean(),
     max_resubmit_count: z
-      .number({ message: 'max_resubmit_count harus berupa angka' })
-      .int('max_resubmit_count harus bilangan bulat')
-      .min(1, 'max_resubmit_count minimal 1')
-      .max(99, 'max_resubmit_count maksimal 99')
+      .number({ message: 'Jumlah pengumpulan ulang harus berupa angka' })
+      .int('Jumlah pengumpulan ulang harus bilangan bulat')
+      .min(1, 'Jumlah pengumpulan ulang minimal 1')
+      .max(99, 'Jumlah pengumpulan ulang maksimal 99')
       .nullable(),
   })
   .strict()

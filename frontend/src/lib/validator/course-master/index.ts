@@ -18,14 +18,14 @@ export * from '../course-master.schema'
 
 export function parseCreateCourseMasterPayload(
   payload: CreateCourseMasterPayload,
-  fallback = 'Payload pembuatan data master tidak valid',
+  fallback = 'Data tidak valid',
 ): CreateCourseMasterPayloadValidated {
   return parseWithValidationMessage(createCourseMasterPayloadSchema, payload, fallback)
 }
 
 export function parseUpdateCourseMasterPayload(
   payload: UpdateCourseMasterPayload,
-  fallback = 'Payload pembaruan data master tidak valid',
+  fallback = 'Data pembaruan tidak valid',
 ): UpdateCourseMasterPayloadValidated {
   return parseWithValidationMessage(updateCourseMasterPayloadSchema, payload, fallback)
 }
@@ -37,7 +37,7 @@ export function parseCourseMasterFormValues(
   return parseWithValidationMessage(courseMasterFormValuesSchema, values, fallback)
 }
 
-export function parseCourseMasterUidParam(uid: string, fallback = 'UID data master tidak valid'): string {
+export function parseCourseMasterUidParam(uid: string, fallback = 'Data tidak valid'): string {
   return parseWithValidationMessage(courseMasterUidParamSchema, uid, fallback)
 }
 

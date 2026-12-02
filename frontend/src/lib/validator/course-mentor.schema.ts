@@ -16,7 +16,7 @@ export const assignMentorsToCoursePayloadSchema = z
       if (seen.has(uid)) {
         ctx.addIssue({
           code: 'custom',
-          message: 'UID mentor tidak boleh duplikat',
+          message: 'Mentor yang dipilih tidak boleh duplikat',
           path: ['mentor_uids', index],
         })
       }

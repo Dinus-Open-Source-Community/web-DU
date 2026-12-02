@@ -1,12 +1,11 @@
 import { API_ROUTES, type IQueryParamsPayload } from './api-path'
 import { api } from './axios'
-import { unwrapApiResponse, withApiErrorHandling } from './api-error'
+import { sanitizeApiMessage, unwrapApiResponse, withApiErrorHandling } from './api-error'
 import type { IResponse } from '@/lib/types/api'
 
 export interface IRedeemCourseData {
   uid: string
   title: string
-  slug: string
   description: string
   cover_url: string
   level: string
@@ -116,7 +115,7 @@ export async function deleteRedeemCode(uid: string): Promise<void> {
   return withApiErrorHandling(async () => {
     const response = await api.delete<IResponse<null>>(API_ROUTES.redeemCodes.deleteByUid(uid))
     if (response.data.success === false) {
-      throw new Error(response.data.message || response.data.error || 'Gagal menghapus kode redeem')
+      throw new Error(sanitizeApiMessage(response.data.message, 'Gagal menghapus kode redeem'))
     }
   }, 'Gagal menghapus kode redeem')
 }

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Label, RequiredMark } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -144,7 +144,7 @@ function validate(
   values: AssignmentFormValues,
   mode: AssignmentFormDialogMode,
 ): string | null {
-  if (mode === 'create' && !values.lessonUid) return 'Pilih lesson terlebih dahulu.'
+  if (mode === 'create' && !values.lessonUid) return 'Pilih materi terlebih dahulu.'
   if (!values.title.trim()) return Message.assignment.titleRequired
   if (!values.deadlineAt) return Message.assignment.deadlineRequired
   if (Number.isNaN(new Date(values.deadlineAt).getTime())) {
@@ -266,7 +266,7 @@ export function AssignmentFormDialog({
           <div className="space-y-5 px-6 py-5">
             {mode === 'create' ? (
               <div className="space-y-1.5">
-                <Label htmlFor="assignment-lesson">Lesson</Label>
+                <Label htmlFor="assignment-lesson" required>Lesson</Label>
                 <Select
                   value={values.lessonUid}
                   onValueChange={(value) => patch({ lessonUid: value })}
@@ -307,7 +307,7 @@ export function AssignmentFormDialog({
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="assignment-title">Judul tugas</Label>
+              <Label htmlFor="assignment-title" required>Judul tugas</Label>
               <Input
                 id="assignment-title"
                 value={values.title}
@@ -348,7 +348,7 @@ export function AssignmentFormDialog({
 
             {values.taskType === 'text' ? (
               <div className="space-y-1.5">
-                <Label htmlFor="assignment-description">Deskripsi / instruksi</Label>
+                <Label htmlFor="assignment-description" required>Deskripsi / instruksi</Label>
                 <Textarea
                   id="assignment-description"
                   value={values.description}
@@ -362,7 +362,7 @@ export function AssignmentFormDialog({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="assignment-deadline">Batas waktu</Label>
+                <Label htmlFor="assignment-deadline" required>Batas waktu</Label>
                 <Input
                   id="assignment-deadline"
                   type="datetime-local"
@@ -393,7 +393,10 @@ export function AssignmentFormDialog({
 
             {values.taskType === 'text' ? (
               <div className="space-y-3">
-                <p className="text-sm font-semibold text-ink-900">Metode pengumpulan</p>
+                <p className="text-sm font-semibold text-ink-900">
+                  Metode pengumpulan
+                  <RequiredMark />
+                </p>
                 <label className="flex items-center gap-2 text-sm text-ink-700">
                   <Checkbox
                     checked={values.allowPlainText}
@@ -447,7 +450,7 @@ export function AssignmentFormDialog({
               </label>
               {values.allowResubmit ? (
                 <div className="space-y-1.5 pl-6">
-                  <Label htmlFor="assignment-max-resubmit">
+                  <Label htmlFor="assignment-max-resubmit" required>
                     Jumlah pengumpulan ulang (min. 1)
                   </Label>
                   <Input

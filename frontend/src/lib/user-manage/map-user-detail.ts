@@ -125,7 +125,6 @@ function mapJoinedCourses(
       uid: course.uid,
       title: course.title,
       subtitle: course.subtitle ?? '',
-      slug: course.slug,
       thumbnailUrl: course.thumbnail_url || course.cover_url || '',
       level: course.level,
       levelLabel: mapCourseLevelLabel(course.level),
@@ -149,7 +148,6 @@ function mapMentoredCourses(
     uid: course.uid,
     title: course.title,
     subtitle: course.subtitle ?? '',
-    slug: course.slug,
     level: course.level,
     levelLabel: mapCourseLevelLabel(course.level),
     status: course.status,
@@ -167,7 +165,6 @@ function mapReviews(reviews: ManagedUserDetailApiResponse['course_reviews']): Ma
     comment: review.comment,
     createdAtLabel: formatDate(review.created_at),
     courseTitle: review.course?.title ?? 'Kursus tidak diketahui',
-    courseSlug: review.course?.slug ?? null,
   }))
 }
 

@@ -1441,10 +1441,6 @@ paths:
         in: formData
         name: header
         type: string
-      - description: Course slug (auto-generated from title when empty)
-        in: formData
-        name: slug
-        type: string
       - description: Dynamic category uid
         in: formData
         name: category_uid
@@ -1618,10 +1614,6 @@ paths:
       - description: Alias for subtitle
         in: formData
         name: header
-        type: string
-      - description: Course slug
-        in: formData
-        name: slug
         type: string
       - description: Dynamic category uid
         in: formData

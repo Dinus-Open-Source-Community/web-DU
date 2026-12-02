@@ -30,7 +30,7 @@ export const updateCourseMasterPayloadSchema = z
   .strict()
   .refine(
     (data) => data.name !== undefined || data.description !== undefined || data.is_active !== undefined,
-    { message: 'Minimal satu field harus diisi untuk pembaruan' },
+    { message: 'Minimal satu data harus diubah untuk pembaruan' },
   )
   .superRefine((data, ctx) => {
     if (data.name !== undefined && data.name.trim() === '') {

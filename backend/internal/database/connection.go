@@ -75,7 +75,27 @@ func ConnectDB() {
 		&entity.RedeemCode{},
 		&entity.RedeemCodeUsage{},
 	)
+	dropLegacyCourseSlugColumn(DB)
 	log.Println("[Success] Berhasil terhubung ke database")
+}
+
+// dropLegacyCourseSlugColumn menghapus kolom slug lama yang sudah tidak dipakai.
+func dropLegacyCourseSlugColumn(db *gorm.DB) {
+	var exists bool
+	err := db.Raw(`
+		SELECT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'courses' AND column_name = 'slug'
+		)`).Scan(&exists).Error
+	if err != nil || !exists {
+		return
+	}
+
+	if err := db.Exec("ALTER TABLE courses DROP COLUMN slug").Error; err != nil {
+		log.Printf("[Warning] Gagal menghapus kolom courses.slug: %v", err)
+		return
+	}
+	log.Println("[Info] Kolom courses.slug dihapus karena fitur slug sudah tidak dipakai")
 }
 
 // createDatabase digunakan untuk membuat database PostgreSQL baru jika belum ada.

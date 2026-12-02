@@ -21,14 +21,14 @@ export * from '../course-form.schema'
 
 export function parseCreateCoursePayload(
   payload: CreateCoursePayload,
-  fallback = 'Payload pembuatan kursus tidak valid',
+  fallback = 'Data kursus tidak valid',
 ): CreateCoursePayloadValidated {
   return parseWithValidationMessage(createCoursePayloadSchema, payload, fallback)
 }
 
 export function parseUpdateCoursePayload(
   payload: UpdateCoursePayload,
-  fallback = 'Payload pembaruan kursus tidak valid',
+  fallback = 'Data pembaruan kursus tidak valid',
 ): UpdateCoursePayloadValidated {
   return parseWithValidationMessage(updateCoursePayloadSchema, payload, fallback)
 }
@@ -47,7 +47,7 @@ export function parseCourseFormValues(
   return parseWithValidationMessage(courseFormValuesSchema, values, fallback)
 }
 
-export function parseCourseUidParam(uid: string, fallback = 'UID kursus tidak valid'): string {
+export function parseCourseUidParam(uid: string, fallback = 'Data kursus tidak valid'): string {
   return parseWithValidationMessage(courseUidParamSchema, uid, fallback)
 }
 

@@ -44,5 +44,5 @@ export async function fetchAdminDashboardAnalytics(days: number = 30) {
   const response = await api.get<IResponse<AdminDashboardAnalytics>>(
     API_ROUTES.admin.dashboard.analytics({ days }),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil data analytics dashboard')
+  return unwrapApiResponse(response.data, 'Gagal mengambil data analitik dasbor')
 }

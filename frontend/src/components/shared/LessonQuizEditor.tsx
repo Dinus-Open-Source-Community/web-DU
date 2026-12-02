@@ -5,6 +5,7 @@ import { Plus, Trash2, GripVertical, CheckCircle2 } from 'lucide-react'
 import type { IQuiz, IQuizOption, IQuizQuestion } from '../../lib/types/course'
 import { QuizQuestionTiptapEditor } from './QuizQuestionTiptapEditor'
 import { Button } from '../ui/button'
+import { RequiredMark } from '../ui/label'
 
 type LessonQuizEditorProps = {
   quiz: IQuiz
@@ -67,7 +68,10 @@ export function LessonQuizEditor({ quiz, onChange }: LessonQuizEditorProps) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <label className="text-xs font-semibold text-ink-600">Passing score (%)</label>
+        <label className="text-xs font-semibold text-ink-600">
+          Passing score (%)
+          <RequiredMark />
+        </label>
         <input
           type="number"
           min={0}
@@ -85,7 +89,10 @@ export function LessonQuizEditor({ quiz, onChange }: LessonQuizEditorProps) {
             <GripVertical className="mt-2 size-3.5 shrink-0 text-ink-400" />
             <div className="flex-1 space-y-2">
               <div className="flex items-start gap-2">
-                <span className="shrink-0 pt-2 text-xs font-bold text-ink-500">Q{qi + 1}</span>
+                <span className="flex shrink-0 items-center pt-2 text-xs font-bold text-ink-500">
+                  Q{qi + 1}
+                  <RequiredMark />
+                </span>
                 <QuizQuestionTiptapEditor
                   key={q.id}
                   value={q.prompt}
@@ -126,7 +133,8 @@ export function LessonQuizEditor({ quiz, onChange }: LessonQuizEditorProps) {
                             options: x.options.map((o) => (o.id === opt.id ? { ...o, label: e.target.value } : o)),
                           }))
                         }
-                        placeholder={`Opsi ${optionLabels[oi]}`}
+                        placeholder={`Opsi ${optionLabels[oi]} *`}
+                        aria-required="true"
                         className="flex-1 rounded-lg border border-line-light bg-paper-white px-2.5 py-1.5 text-sm text-ink-700 placeholder:text-ink-400 focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring/30"
                       />
                       {q.options.length > 2 && (

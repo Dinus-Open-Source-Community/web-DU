@@ -16,14 +16,14 @@ export * from '../module.schema'
 
 export function parseModuleCreateRequest(
   payload: ModuleCreateRequest,
-  fallback = 'Payload modul tidak valid',
+  fallback = 'Data modul tidak valid',
 ): ModuleCreateRequestValidated {
   return parseWithValidationMessage(moduleCreateRequestSchema, payload, fallback)
 }
 
 export function parseModuleUpdateRequest(
   payload: ModuleUpdateRequest,
-  fallback = 'Payload pembaruan modul tidak valid',
+  fallback = 'Data pembaruan modul tidak valid',
 ): ModuleUpdateRequestValidated {
   return parseWithValidationMessage(moduleUpdateRequestSchema, payload, fallback)
 }
@@ -40,10 +40,10 @@ export function parseModuleListParams(
   )
 }
 
-export function parseModuleUidParam(uid: string, fallback = 'UID modul tidak valid'): string {
+export function parseModuleUidParam(uid: string, fallback = 'Data modul tidak valid'): string {
   return parseWithValidationMessage(moduleUidParamSchema, uid, fallback)
 }
 
-export function parseModuleCourseUidParam(uid: string, fallback = 'UID kursus tidak valid'): string {
+export function parseModuleCourseUidParam(uid: string, fallback = 'Data kursus tidak valid'): string {
   return parseWithValidationMessage(moduleCourseUidParamSchema, uid, fallback)
 }

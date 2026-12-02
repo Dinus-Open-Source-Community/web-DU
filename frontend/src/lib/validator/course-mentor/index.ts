@@ -10,14 +10,14 @@ export * from '../course-mentor.schema'
 
 export function parseAssignMentorsToCoursePayload(
   payload: AssignMentorsToCoursePayload,
-  fallback = 'Payload penugasan mentor tidak valid',
+  fallback = 'Data penugasan mentor tidak valid',
 ): AssignMentorsToCoursePayloadValidated {
   return parseWithValidationMessage(assignMentorsToCoursePayloadSchema, payload, fallback)
 }
 
 export function parseAssignMentorsCourseUidParam(
   courseUid: string,
-  fallback = 'UID kursus tidak valid',
+  fallback = 'Data kursus tidak valid',
 ): string {
   return parseWithValidationMessage(assignMentorsCourseUidParamSchema, courseUid, fallback)
 }

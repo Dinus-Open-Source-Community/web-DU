@@ -63,8 +63,8 @@ export async function fetchMentorDashboardKpis(): Promise<IMentorStats> {
     const response = await api.get<IResponse<MentorDashboardKpisApi>>(
       API_ROUTES.mentor.dashboard.kpis,
     )
-    return mapMentorStats(unwrapApiResponse(response.data, 'Gagal mengambil KPI dashboard mentor'))
-  }, 'Gagal mengambil KPI dashboard mentor')
+    return mapMentorStats(unwrapApiResponse(response.data, 'Gagal mengambil statistik dasbor mentor'))
+  }, 'Gagal mengambil statistik dasbor mentor')
 }
 
 export async function fetchMentorDashboardSchedules(

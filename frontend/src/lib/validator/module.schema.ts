@@ -33,7 +33,7 @@ export const moduleUpdateRequestSchema = z
   })
   .strict()
   .refine((data) => data.title !== undefined || data.order_index !== undefined, {
-    message: 'Minimal satu field harus diisi untuk pembaruan modul',
+    message: 'Minimal satu data harus diubah untuk pembaruan modul',
   })
   .superRefine((data, ctx) => {
     if (data.title !== undefined && data.title.trim() === '') {

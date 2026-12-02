@@ -9,6 +9,7 @@ import type { IMentorCourseAssignment, IQuiz, MentorAssignmentInput, MentorAssig
 import { TiptapEditor } from './TipTapEditor'
 import { Checkbox } from '../ui/checkbox'
 import { Button } from '../ui/button'
+import { RequiredMark } from '../ui/label'
 import { ConfirmDialog } from './ConfirmDialog'
 import { LessonQuizEditor } from './LessonQuizEditor'
 import { createMentorAssignment, updateMentorAssignment } from '@/lib/func/fungsi'
@@ -322,6 +323,7 @@ export function CourseAssignmentDialog({
           <div className="flex flex-col gap-2">
             <label htmlFor="asg-title" className="text-xs font-semibold uppercase tracking-wide text-ink-500">
               Judul
+              <RequiredMark />
             </label>
             <input
               id="asg-title"
@@ -348,7 +350,10 @@ export function CourseAssignmentDialog({
 
           {taskType === 'text' ? (
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Deskripsi</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Deskripsi
+                <RequiredMark />
+              </span>
               <TiptapEditor
                 key={editorResetKey}
                 variant="compact"
@@ -359,13 +364,19 @@ export function CourseAssignmentDialog({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Form quiz</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Form quiz
+                <RequiredMark />
+              </span>
               <LessonQuizEditor quiz={quiz} onChange={setQuiz} />
             </div>
           )}
 
           <div className="rounded-xl border border-line-light bg-paper-paper/60 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Opsi submit student</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+              Opsi submit student
+              <RequiredMark />
+            </p>
             <div className="mt-3 space-y-3">
               <label className="flex items-center gap-2 text-sm text-ink-700">
                 <Checkbox checked={allowFileSubmit} onCheckedChange={(checked) => setAllowFileSubmit(checked === true)} />
@@ -412,7 +423,8 @@ export function CourseAssignmentDialog({
 
           <div className="flex flex-col gap-2">
             <label htmlFor="asg-deadline" className="text-xs font-semibold uppercase tracking-wide text-ink-500">
-              Tenggat (wajib)
+              Tenggat
+              <RequiredMark />
             </label>
             <input
               id="asg-deadline"

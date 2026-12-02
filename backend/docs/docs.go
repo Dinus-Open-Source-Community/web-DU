@@ -1646,12 +1646,6 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Course slug (auto-generated from title when empty)",
-                        "name": "slug",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
                         "description": "Dynamic category uid",
                         "name": "category_uid",
                         "in": "formData",
@@ -1837,12 +1831,6 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Alias for subtitle",
                         "name": "header",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Course slug",
-                        "name": "slug",
                         "in": "formData"
                     },
                     {

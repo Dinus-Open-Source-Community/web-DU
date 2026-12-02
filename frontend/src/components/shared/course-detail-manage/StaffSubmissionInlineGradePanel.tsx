@@ -50,7 +50,7 @@ export function StaffSubmissionInlineGradePanel({
     <SubmissionDetailSection title="Penilaian">
       <div className={manageDetailLayout.submissionDetailFormGrid}>
         <div className="space-y-2">
-          <Label htmlFor="inline-grade-score">Nilai (0-100)</Label>
+          <Label htmlFor="inline-grade-score" required>Nilai (0-100)</Label>
           <Input
             id="inline-grade-score"
             type="number"

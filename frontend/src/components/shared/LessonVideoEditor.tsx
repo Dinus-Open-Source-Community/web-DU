@@ -3,6 +3,7 @@ import { Film } from 'lucide-react'
 
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { TiptapEditor } from '@/components/shared/TipTapEditor'
+import { RequiredMark } from '@/components/ui/label'
 import { resolveSafeEmbedUrl } from '@/lib/security/safe-external-url'
 
 type LessonVideoEditorProps = {
@@ -49,7 +50,10 @@ export function LessonVideoEditor({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <label className="text-xs font-semibold text-ink-600">URL Video (YouTube / Vimeo)</label>
+        <label className="text-xs font-semibold text-ink-600">
+          URL Video (YouTube / Vimeo)
+          <RequiredMark />
+        </label>
         <input
           type="url"
           value={localUrl}

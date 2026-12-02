@@ -18,7 +18,7 @@ export const userNameSchema = requiredStringSchema('Nama')
 /** Selaras `entity.Module.Title` / `entity.Lesson.Title` — varchar(200). */
 export const moduleTitleSchema = requiredStringSchema('Judul modul').max(200, 'Judul modul maksimal 200 karakter')
 
-export const lessonTitleSchema = requiredStringSchema('Judul lesson').max(200, 'Judul lesson maksimal 200 karakter')
+export const lessonTitleSchema = requiredStringSchema('Judul lesson').max(200, 'Judul materi maksimal 200 karakter')
 
 export const passwordSchema = z
   .string()
@@ -46,12 +46,12 @@ export const HEX_UID_PREFIX_REGEX = /^[0-9a-fA-F]{4,32}$/
  * Selaras `backend/internal/database/uid.go` — `ResolveUID`.
  */
 export const beResolvableUidSchema = z
-  .string({ message: 'UID wajib diisi' })
+  .string({ message: 'Referensi data wajib diisi' })
   .trim()
-  .min(1, 'UID wajib diisi')
+  .min(1, 'Referensi data wajib diisi')
   .refine(
     (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
-    'Format UID tidak valid (full UUID atau prefix hex minimal 4 karakter)',
+    'Referensi data tidak valid',
   )
 
 export const paginationPageSchema = z

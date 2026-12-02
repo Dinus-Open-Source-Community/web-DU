@@ -7,7 +7,7 @@ import {
   mapLessonReadingHistory,
   mapLessonReadingStatus,
 } from '@/lib/lesson-reading/mappers'
-import { unwrapApiResponse } from './api-error'
+import { unwrapApiResponse, sanitizeApiMessage } from './api-error'
 import { API_ROUTES, type IQueryParamsPayload } from './api-path'
 import { api } from './axios'
 import type { IResponse } from '@/lib/types/api'
@@ -16,7 +16,7 @@ export async function fetchLessonReadingStatus(lessonUid: string): Promise<Lesso
   const response = await api.get<IResponse<LessonReadingStatusApi>>(
     API_ROUTES.lessons.read.getStatusByLessonUid(lessonUid),
   )
-  const data = unwrapApiResponse(response.data, 'Gagal mengambil status baca lesson')
+  const data = unwrapApiResponse(response.data, 'Gagal mengambil status baca materi')
   return mapLessonReadingStatus(data)
 }
 
@@ -27,7 +27,7 @@ export async function fetchMyLessonReadingHistory(
   const response = await api.get<IResponse<LessonReadingRecordApi[]>>(
     API_ROUTES.lessons.readings.getMyHistory(params),
   )
-  const data = unwrapApiResponse(response.data, 'Gagal mengambil riwayat baca lesson')
+  const data = unwrapApiResponse(response.data, 'Gagal mengambil riwayat baca materi')
   return mapLessonReadingHistory(data)
 }
 
@@ -37,7 +37,7 @@ export async function markLessonAsRead(lessonUid: string): Promise<LessonReading
   )
 
   if (response.data.success === false) {
-    throw new Error(response.data.message || response.data.error || 'Gagal menandai lesson sebagai sudah dibaca')
+    throw new Error(sanitizeApiMessage(response.data.message, 'Gagal menandai materi sebagai sudah dibaca'))
   }
 
   const records = mapLessonReadingHistory(

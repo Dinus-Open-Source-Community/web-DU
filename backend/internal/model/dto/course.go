@@ -5,7 +5,6 @@ package dto
 type AdminCourseRequest struct {
 	Title        string   `form:"title" binding:"required" example:"Introduction to Go"`
 	Subtitle     string   `form:"subtitle" example:"Belajar dari dasar hingga implementasi"`
-	Slug         string   `form:"slug" example:"introduction-to-go"`
 	CategoryUid  string   `form:"category_uid" binding:"required"`
 	ClassTypeUid string   `form:"class_type_uid" binding:"required"`
 	Level        string   `form:"level" binding:"required" example:"PEMULA"`
@@ -31,4 +30,3 @@ type AddCourseParticipantsResponse struct {
 	SkippedCount int      `json:"skipped_count" example:"0"`
 	AddedUids    []string `json:"added_uids" example:"[\"f47ac10b\",\"550e8400-e29b-41d4-a716-446655440000\"]"`
 }
-

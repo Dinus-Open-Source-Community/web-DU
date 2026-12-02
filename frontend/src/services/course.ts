@@ -196,7 +196,7 @@ export async function fetchCourseProgress(courseUid: string) {
   const response = await api.get<IResponse<CourseReadingProgress>>(
     API_ROUTES.courses.getProgressByUid(validatedUid),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil progress kursus')
+  return unwrapApiResponse(response.data, 'Gagal mengambil kemajuan kursus')
 }
 
 export async function replyToCourseReview(
@@ -210,7 +210,7 @@ export async function replyToCourseReview(
     API_ROUTES.courses.replyReviewByUid(validatedParams.courseUid, validatedParams.reviewUid),
     validatedPayload,
   )
-  return unwrapApiResponse(response.data, 'Gagal mengirim balasan review')
+  return unwrapApiResponse(response.data, 'Gagal mengirim balasan ulasan')
 }
 
 export async function assignMentorsToCourse(

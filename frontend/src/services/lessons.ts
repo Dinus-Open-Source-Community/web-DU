@@ -66,7 +66,7 @@ export async function fetchLessonsByModuleUid(
       ...params,
     }),
   )
-  const data = unwrapApiResponse(response.data, 'Gagal mengambil daftar lesson')
+  const data = unwrapApiResponse(response.data, 'Gagal mengambil daftar materi')
 
   return {
     ...data,
@@ -78,7 +78,7 @@ export async function fetchLessonByUid(uid: string): Promise<LessonDetailItem> {
   const response = await api.get<IResponse<LessonDetailItem>>(
     API_ROUTES.lessons.getByUid(uid),
   )
-  const lesson = unwrapApiResponse(response.data, 'Gagal mengambil detail lesson')
+  const lesson = unwrapApiResponse(response.data, 'Gagal mengambil detail materi')
 
   return {
     ...lesson,
@@ -98,8 +98,8 @@ export async function createLesson(
       API_ROUTES.lessons.create,
       payload,
     )
-    return unwrapApiResponse(response.data, 'Gagal membuat lesson')
-  }, 'Gagal membuat lesson')
+    return unwrapApiResponse(response.data, 'Gagal membuat materi')
+  }, 'Gagal membuat materi')
 }
 
 export async function updateLesson(
@@ -113,8 +113,8 @@ export async function updateLesson(
       API_ROUTES.lessons.updateByUid(uid),
       payload,
     )
-    return unwrapApiResponse(response.data, 'Gagal memperbarui lesson')
-  }, 'Gagal memperbarui lesson')
+    return unwrapApiResponse(response.data, 'Gagal memperbarui materi')
+  }, 'Gagal memperbarui materi')
 }
 
 export async function deleteLesson(uid: string): Promise<void> {
@@ -122,9 +122,9 @@ export async function deleteLesson(uid: string): Promise<void> {
     await api.delete<IResponse<null>>(API_ROUTES.lessons.deleteByUid(uid))
   } catch (error) {
     if (error instanceof Error) {
-      throw new Error(getApiErrorMessage(error, 'Gagal menghapus lesson'), { cause: error })
+      throw new Error(getApiErrorMessage(error, 'Gagal menghapus materi'), { cause: error })
     }
-    throw new Error('Gagal menghapus lesson', { cause: error })
+    throw new Error('Gagal menghapus materi', { cause: error })
   }
 }
 

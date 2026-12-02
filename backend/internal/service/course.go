@@ -8,7 +8,6 @@ import (
 	"backend/internal/utils"
 	"encoding/json"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -17,19 +16,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
-
-var slugInvalidChars = regexp.MustCompile(`[^a-z0-9-]+`)
-
-func buildSlug(raw string) string {
-	raw = strings.TrimSpace(strings.ToLower(raw))
-	raw = strings.ReplaceAll(raw, " ", "-")
-	raw = slugInvalidChars.ReplaceAllString(raw, "")
-	raw = strings.Trim(raw, "-")
-	if raw == "" {
-		return "course"
-	}
-	return raw
-}
 
 func parseFormBool(v string) bool {
 	v = strings.TrimSpace(strings.ToLower(v))
@@ -78,7 +64,6 @@ func parseWhatYouLearn(c *gin.Context) (json.RawMessage, error) {
 // @Param        title            formData  string  true   "Course title"
 // @Param        subtitle         formData  string  false  "Course subtitle/header"
 // @Param        header           formData  string  false  "Alias for subtitle"
-// @Param        slug             formData  string  false  "Course slug (auto-generated from title when empty)"
 // @Param        category_uid     formData  string  true   "Dynamic category uid"
 // @Param        course_type_uid  formData  string  true   "Dynamic course type uid"
 // @Param        level            formData  string  true   "Course level: PEMULA | MENENGAH | LANJUTAN"
@@ -142,13 +127,6 @@ func PostAdminCourseFunc(c *gin.Context) {
 	subtitle := strings.TrimSpace(c.PostForm("subtitle"))
 	if subtitle == "" {
 		subtitle = strings.TrimSpace(c.PostForm("header"))
-	}
-
-	slug := strings.TrimSpace(c.PostForm("slug"))
-	if slug == "" {
-		slug = buildSlug(title)
-	} else {
-		slug = buildSlug(slug)
 	}
 
 	learningPointsRaw, err := parseWhatYouLearn(c)
@@ -272,7 +250,6 @@ func PostAdminCourseFunc(c *gin.Context) {
 		CreatedByUid: &creatorUID,
 		Title:        titleEnc,
 		Subtitle:     subtitleEnc,
-		Slug:         slug,
 		CategoryUid:  &categoryUID,
 		ClassTypeUid: &classTypeUID,
 		Level:        level,
@@ -334,7 +311,6 @@ func multipartFormHas(c *gin.Context, key string) bool {
 // @Param        title            formData  string  false  "Course title"
 // @Param        subtitle         formData  string  false  "Course subtitle/header"
 // @Param        header           formData  string  false  "Alias for subtitle"
-// @Param        slug             formData  string  false  "Course slug"
 // @Param        category_uid     formData  string  false  "Dynamic category uid"
 // @Param        course_type_uid  formData  string  false  "Dynamic course type uid"
 // @Param        level            formData  string  false  "Course level: PEMULA | MENENGAH | LANJUTAN"
@@ -422,32 +398,6 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 			return
 		}
 		course.Description = description
-	}
-
-	if multipartFormHas(c, "slug") {
-		slug := buildSlug(strings.TrimSpace(c.PostForm("slug")))
-		if slug != course.Slug {
-			var existingCount int64
-			if err := database.DB.Model(&entity.Course{}).Where("slug = ? AND uid != ?", slug, course.Uid).Count(&existingCount).Error; err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"success": false,
-					"message": "Failed to validate course slug",
-					"data":    nil,
-					"error":   err.Error(),
-				})
-				return
-			}
-			if existingCount > 0 {
-				c.JSON(http.StatusBadRequest, gin.H{
-					"success": false,
-					"message": "slug is already taken",
-					"data":    nil,
-					"error":   nil,
-				})
-				return
-			}
-		}
-		course.Slug = slug
 	}
 
 	if multipartFormHas(c, "what_you_learn") || len(c.PostFormArray("what_you_learn[]")) > 0 || len(c.PostFormArray("what_you_learn")) > 0 {

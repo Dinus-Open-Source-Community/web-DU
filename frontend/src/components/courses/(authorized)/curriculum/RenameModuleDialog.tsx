@@ -68,7 +68,7 @@ export function RenameModuleDialog({
         </div>
 
         <div className="space-y-2 px-5 py-4 sm:px-6">
-          <Label htmlFor="rename-module-title" className={editLayout.fieldLabel}>
+          <Label htmlFor="rename-module-title" className={editLayout.fieldLabel} required>
             Nama modul
           </Label>
           <Input

@@ -39,7 +39,7 @@ curl --request GET 'http://localhost:8080/courses/?page=1&per_page=100'
 
 ### Successful response
 
-The response envelope contains `data.courses` and pagination metadata in `data.meta`. Each course includes public details such as `uid`, `title`, `slug`, `status`, `is_published`, `description`, `level`, and `mentors`.
+The response envelope contains `data.courses` and pagination metadata in `data.meta`. Each course includes public details such as `uid`, `title`, `status`, `is_published`, `description`, `level`, and `mentors`.
 
 ```json
 {
@@ -50,7 +50,6 @@ The response envelope contains `data.courses` and pagination metadata in `data.m
       {
         "uid": "e61b7f94-9128-4444-a4f6-7b830d12e431",
         "title": "Dasar Pemrograman Golang",
-        "slug": "dasar-pemrograman-golang",
         "status": "ACTIVE",
         "is_published": true
       }

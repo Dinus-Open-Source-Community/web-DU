@@ -4,6 +4,7 @@ import {
   validateHomeworkForSave,
 } from '@/lib/course-edit/homework-rules'
 import type { EditableLesson } from '@/lib/course-edit/types'
+import { isConflictFromError } from '@/services/api-error'
 import {
   createLessonAssignment,
   deleteLessonAssignment,
@@ -44,8 +45,7 @@ export async function persistAssignment(
     const created = await createLessonAssignment(lessonUid, payload)
     return { assignmentUid: created.uid }
   } catch (error) {
-    const message = error instanceof Error ? error.message.toLowerCase() : ''
-    if (message.includes('already has an assignment')) {
+    if (isConflictFromError(error)) {
       const updated = await updateLessonAssignment(lessonUid, payload)
       return { assignmentUid: updated.uid }
     }

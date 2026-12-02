@@ -3,7 +3,7 @@ import { beResolvableUidSchema, paginationPageSchema, paginationPerPageSchema, s
 import { courseApiLevelSchema } from './course-form.schema'
 
 export const courseListSortOrderSchema = z.enum(['asc', 'desc'], {
-  message: 'Sort order harus asc atau desc',
+  message: 'Urutan data tidak valid',
 })
 
 /** Query GET `/courses` — selaras filter yang dipakai FE + BE handler. */

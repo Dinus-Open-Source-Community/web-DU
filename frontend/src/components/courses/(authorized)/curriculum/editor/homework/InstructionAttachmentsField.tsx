@@ -3,6 +3,7 @@ import { ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import { isValidInstructionAttachmentUrl } from '@/lib/course-edit/instruction-attachments'
 import type { LessonAssignmentInstructionAttachment } from '@/lib/types/lesson'
 
@@ -85,6 +86,7 @@ export function InstructionAttachmentsField({
                       className={editLayout.fieldLabel}
                     >
                       Nama file
+                      <RequiredMark />
                     </label>
                     <Input
                       id={`instruction-attachment-name-${index}`}
@@ -103,6 +105,7 @@ export function InstructionAttachmentsField({
                       className={editLayout.fieldLabel}
                     >
                       URL file
+                      <RequiredMark />
                     </label>
                     <Input
                       id={`instruction-attachment-url-${index}`}

@@ -5,6 +5,7 @@ import { UserDetailView } from '@/components/admin/user-manage/UserDetailView'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Button } from '@/components/ui/button'
 import { useAdminUserDetailPage } from '@/hooks/use-admin-user-detail-page'
+import { resolveActionError } from '@/lib/Message'
 import type { UserManageKind } from '@/lib/user-manage/page-config'
 
 type AdminUserDetailPageProps = {
@@ -32,12 +33,11 @@ export default function AdminUserDetailPage({ kind }: AdminUserDetailPageProps) 
     return (
       <UserDetailPageShell kind={kind} backHref={pageState.config.path}>
         <EmptyState
-          title="Gagal memuat detail user"
-          description={
-            pageState.error instanceof Error
-              ? pageState.error.message
-              : 'Terjadi kesalahan saat mengambil data.'
-          }
+          title="Gagal memuat detail pengguna"
+          description={resolveActionError(
+            pageState.error,
+            'Terjadi kesalahan saat mengambil data.',
+          )}
           action={
             <Button type="button" size="sm" onClick={() => void pageState.refetch()}>
               Coba lagi

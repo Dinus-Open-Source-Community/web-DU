@@ -1,9 +1,16 @@
-import { getApiErrorMessage, type AppErrorSource } from '@/services/api-error'
+import { DEFAULT_ERROR_MESSAGES, getApiErrorMessage } from '@/services/api-error'
 
 /** Pesan tampilan untuk pengguna — plain language, tanpa istilah teknis. */
 export const Message = {
   common: {
     genericError: 'Terjadi kesalahan. Silakan coba lagi.',
+    networkError: DEFAULT_ERROR_MESSAGES.networkError,
+    serverError: DEFAULT_ERROR_MESSAGES.serverError,
+    requestTimeout: DEFAULT_ERROR_MESSAGES.requestTimeout,
+    sessionExpired: DEFAULT_ERROR_MESSAGES.sessionExpired,
+    forbidden: DEFAULT_ERROR_MESSAGES.forbidden,
+    notFound: DEFAULT_ERROR_MESSAGES.notFound,
+    tooManyRequests: DEFAULT_ERROR_MESSAGES.tooManyRequests,
     validationFailed: 'Data belum lengkap atau tidak valid.',
     loginRequired: 'Anda perlu masuk terlebih dahulu.',
   },
@@ -207,11 +214,8 @@ export function messageCourseMasterDeleteFailed(label: string): string {
   return `${label} gagal dihapus. Silakan coba lagi.`
 }
 
-export function resolveActionError(error: Error | null | undefined, fallback: string): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message
-  }
-  return fallback
+export function resolveActionError(error: unknown, fallback: string): string {
+  return getApiErrorMessage(error, fallback)
 }
 
 export function messageInstructionAttachmentNameRequired(index: number): string {
@@ -226,6 +230,6 @@ export function messageInstructionAttachmentLinkInvalid(index: number): string {
   return `Link lampiran instruksi #${index} tidak valid.`
 }
 
-export function resolveApiActionError(error: AppErrorSource, fallback: string): string {
+export function resolveApiActionError(error: unknown, fallback: string): string {
   return getApiErrorMessage(error, fallback)
 }

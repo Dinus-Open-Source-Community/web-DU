@@ -8,7 +8,7 @@ import { courseQaBodySchema } from './course-qa.schema'
 import { courseReviewCommentSchema } from './course-review.schema'
 
 export const adminModerationQnaStatusFilterSchema = z.enum(['answered', 'unanswered'], {
-  message: 'Status Q&A harus answered atau unanswered',
+  message: 'Status tanya jawab tidak valid',
 })
 
 export const adminModerationListParamsSchema = z

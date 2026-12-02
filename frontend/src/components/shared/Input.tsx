@@ -1,6 +1,7 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 import { Input, type inputVariants } from '../ui/input'
+import { RequiredMark } from '../ui/label'
 import type { VariantProps } from 'class-variance-authority'
 
 export interface GlobalInputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -15,7 +16,9 @@ export const GlobalInput = ({ label, subLabel, rightIcon, className, variant = '
     <div className="flex w-full flex-col gap-2">
       {label && (
         <label className="text-sm leading-[1.4] font-normal tracking-tight text-foreground">
-          {label} {subLabel && <span className="text-xs font-normal text-muted-foreground">{subLabel}</span>}
+          {label}
+          {props.required ? <RequiredMark /> : null}{subLabel ? ' ' : null}
+          {subLabel && <span className="text-xs font-normal text-muted-foreground">{subLabel}</span>}
         </label>
       )}
       <div className="relative">

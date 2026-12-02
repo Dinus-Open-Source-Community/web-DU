@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import { api } from './axios'
-import { unwrapApiResponse } from './api-error'
+import { sanitizeApiMessage, assertApiSuccess, unwrapApiResponse } from './api-error'
 import { API_ROUTES } from './api-path'
 import type { IResponse } from '@/lib/types/api'
 import type { ICategoryItem, ICourseItem, ICourseTypeItem } from '@/lib/types/course'
@@ -37,10 +37,17 @@ export async function deleteCourseCategory(uid: string) {
   const validatedUid = parseCourseMasterUidParam(uid)
   try {
     const response = await api.delete<IResponse<null>>(API_ROUTES.courseCategories.deleteByUid(validatedUid))
-    return unwrapApiResponse(response.data, 'Gagal menghapus kategori kursus')
+    assertApiSuccess(response.data, 'Gagal menghapus kategori kursus')
+    return null
   } catch (error) {
     if (isAxiosError<IResponse<{ courses?: ICourseItem[] }>>(error) && error.response?.status === 409) {
-      const wrapped = new Error(error.response?.data?.message || error.message, { cause: error })
+      const wrapped = new Error(
+        sanitizeApiMessage(
+          error.response?.data?.message,
+          'Kategori kursus masih digunakan oleh kursus lain.',
+        ),
+        { cause: error },
+      )
       Object.assign(wrapped, { details: error.response?.data?.data })
       throw wrapped
     }
@@ -79,10 +86,17 @@ export async function deleteCourseType(uid: string) {
   const validatedUid = parseCourseMasterUidParam(uid)
   try {
     const response = await api.delete<IResponse<null>>(API_ROUTES.courseTypes.deleteByUid(validatedUid))
-    return unwrapApiResponse(response.data, 'Gagal menghapus tipe kursus')
+    assertApiSuccess(response.data, 'Gagal menghapus tipe kursus')
+    return null
   } catch (error) {
     if (isAxiosError<IResponse<{ courses?: ICourseItem[] }>>(error) && error.response?.status === 409) {
-      const wrapped = new Error(error.response?.data?.message || error.message, { cause: error })
+      const wrapped = new Error(
+        sanitizeApiMessage(
+          error.response?.data?.message,
+          'Tipe kursus masih digunakan oleh kursus lain.',
+        ),
+        { cause: error },
+      )
       Object.assign(wrapped, { details: error.response?.data?.data })
       throw wrapped
     }

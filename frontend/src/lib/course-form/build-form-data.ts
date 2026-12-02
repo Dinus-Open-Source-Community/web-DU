@@ -1,4 +1,3 @@
-import { CreateSlug } from '@/lib/func/func'
 import {
   COURSE_CREATE_AS_DRAFT,
   type CourseFormFields,
@@ -18,7 +17,6 @@ function appendCourseFields(formData: FormData, payload: Partial<CourseFormField
   appendScalar(formData, 'title', payload.title)
   appendScalar(formData, 'subtitle', payload.subtitle)
   appendScalar(formData, 'description', payload.description)
-  appendScalar(formData, 'slug', payload.slug)
   appendScalar(formData, 'category_uid', payload.category_uid)
   appendScalar(formData, 'course_type_uid', payload.course_type_uid)
   appendScalar(formData, 'level', payload.level)
@@ -31,9 +29,7 @@ function appendCourseFields(formData: FormData, payload: Partial<CourseFormField
 
 export function buildCreateCourseFormData(payload: CreateCoursePayload): FormData {
   const formData = new FormData()
-  const slug = payload.slug ?? CreateSlug(payload.title)
-
-  appendCourseFields(formData, { ...payload, slug })
+  appendCourseFields(formData, payload)
   appendScalar(formData, 'is_published', COURSE_CREATE_AS_DRAFT)
 
   return formData

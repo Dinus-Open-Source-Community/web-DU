@@ -10,6 +10,7 @@ import { AdminMetaLabel, AdminQaStatusLabel } from '@/lib/admin/status-label'
 import { appCardClassName, appSoftCardClassName } from '@/lib/design/app-shell-tokens'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { RequiredMark } from '@/components/ui/label'
 import { useReplyAdminQnaThread } from '@/hooks/use-admin-moderation'
 import type { AdminQaThread } from '@/lib/types/course'
 import { cn } from '@/lib/utils'
@@ -206,7 +207,10 @@ function QaThreadView({ thread, onBack }: { thread: AdminQaThread; onBack: () =>
       </section>
 
       <section className={cn(appSoftCardClassName, 'flex flex-col gap-3 p-5')}>
-        <h3 className="text-sm font-semibold text-ink-900">Tulis balasan Anda</h3>
+        <h3 className="text-sm font-semibold text-ink-900">
+          Tulis balasan Anda
+          <RequiredMark />
+        </h3>
         <Textarea
           value={reply}
           onChange={(event) => setReply(event.target.value)}

@@ -11,6 +11,7 @@ import type { ProfileSectionShellProps } from '@/lib/profile/profile-section-vie
 import { settingsLayout } from '@/lib/profile/settings-layout'
 import { cn } from '@/lib/utils'
 import { Input } from '../ui/input'
+import { RequiredMark } from '../ui/label'
 
 function initialsFromName(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -40,16 +41,21 @@ function FormActions({ children }: { children: ReactNode }) {
 function PersonalRow({
   label,
   hint,
+  required = false,
   children,
 }: {
   label: string
   hint?: string
+  required?: boolean
   children: ReactNode
 }) {
   return (
     <div className={settingsLayout.personalRow}>
       <div className={settingsLayout.personalRowCopy}>
-        <p className={settingsLayout.personalRowLabel}>{label}</p>
+        <p className={settingsLayout.personalRowLabel}>
+          {label}
+          {required ? <RequiredMark /> : null}
+        </p>
         {hint ? <p className={settingsLayout.personalRowHint}>{hint}</p> : null}
       </div>
       <div className={settingsLayout.personalRowControl}>{children}</div>
@@ -151,6 +157,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
             <PersonalRow
               label="Nama tampilan"
               hint="Digunakan di navbar, sertifikat, dan interaksi dengan pengguna lain."
+              required
             >
               <Input
                 id="settings-display-name"
@@ -217,6 +224,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
               <div className={settingsLayout.fieldStack}>
                 <label className={settingsLayout.fieldLabelMd} htmlFor="settings-new-email">
                   Alamat email baru
+                  <RequiredMark />
                 </label>
                 <Input
                   id="settings-new-email"
@@ -231,6 +239,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
               <div className={settingsLayout.fieldStack}>
                 <label className={settingsLayout.fieldLabelMd} htmlFor="settings-email-pw">
                   Password saat ini
+                  <RequiredMark />
                 </label>
                 <Input
                   id="settings-email-pw"
@@ -277,6 +286,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
               <div className={settingsLayout.fieldStack}>
                 <label className={settingsLayout.fieldLabelMd} htmlFor="settings-current-pw">
                   Password saat ini
+                  <RequiredMark />
                 </label>
                 <Input
                   id="settings-current-pw"
@@ -291,6 +301,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
               <div className={settingsLayout.fieldStack}>
                 <label className={settingsLayout.fieldLabelMd} htmlFor="settings-new-pw">
                   Password baru
+                  <RequiredMark />
                 </label>
                 <Input
                   id="settings-new-pw"
@@ -306,6 +317,7 @@ export default function ProfileSection({ view }: ProfileSectionShellProps) {
               <div className={settingsLayout.fieldStack}>
                 <label className={settingsLayout.fieldLabelMd} htmlFor="settings-confirm-pw">
                   Konfirmasi password baru
+                  <RequiredMark />
                 </label>
                 <Input
                   id="settings-confirm-pw"

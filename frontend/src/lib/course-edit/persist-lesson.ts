@@ -34,7 +34,7 @@ export async function persistLesson({
 }: PersistLessonContext): Promise<PersistLessonResult> {
   let moduleUid = module.uid
   if (!moduleUid) {
-    throw new Error('Modul lesson belum memiliki uid.')
+    throw new Error('Data modul belum lengkap. Muat ulang halaman ini.')
   }
 
   const previousLessonId = lesson.uid ?? lesson.id
@@ -63,7 +63,7 @@ export async function persistLesson({
 
   const payload = parseLessonPayloadInput(
     editableLessonToPayloadInput(lesson, moduleUid),
-    'Data lesson tidak valid',
+    'Data materi tidak valid',
   )
 
   let savedLesson: EditableLesson
