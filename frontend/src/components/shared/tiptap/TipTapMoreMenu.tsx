@@ -8,6 +8,7 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  ChevronDown,
   Eraser,
   MoreHorizontal,
   RemoveFormatting,
@@ -16,6 +17,14 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { TIPTAP_FONT_FAMILIES, TIPTAP_HIGHLIGHT_COLORS } from '@/lib/tiptap-extensions'
 import {
@@ -97,22 +106,49 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
 
           <section className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Font</p>
-            <select
-              className="h-9 w-full rounded-xl border border-input bg-card px-2.5 text-sm text-foreground shadow-none outline-none transition-[color,box-shadow,background-color] hover:border-line-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
-              aria-label="Jenis font"
-              value={toolbar.fontFamily}
-              onChange={(event) => {
-                const value = event.target.value
-                if (!value) editor.chain().focus().unsetFontFamily().run()
-                else editor.chain().focus().setFontFamily(value).run()
-              }}
-            >
-              {TIPTAP_FONT_FAMILIES.map((font) => (
-                <option key={font.label} value={font.value}>
-                  {font.label}
-                </option>
-              ))}
-            </select>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onMouseDown={(event) => event.preventDefault()}
+                  className="w-full justify-between gap-2 rounded-sm border font-medium shadow-none border-input bg-card text-foreground hover:bg-muted data-[state=open]:bg-muted h-9 min-w-[9rem] max-w-[11rem] px-3.5 text-sm"
+                >
+                  <span className="truncate">
+                    {TIPTAP_FONT_FAMILIES.find((font) => font.value === toolbar.fontFamily)?.label ??
+                      'Default'}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 opacity-50" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-[10.5rem]">
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                  Jenis font
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={toolbar.fontFamily}
+                  onValueChange={(value) =>
+                    runWithSavedSelection(() =>
+                      value
+                        ? editor.chain().focus().setFontFamily(value).run()
+                        : editor.chain().focus().unsetFontFamily().run(),
+                    )
+                  }
+                >
+                  {TIPTAP_FONT_FAMILIES.map((font) => (
+                    <DropdownMenuRadioItem
+                      key={font.label}
+                      value={font.value}
+                      className="text-sm"
+                      onMouseDown={(event) => event.preventDefault()}
+                    >
+                      {font.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </section>
 
           <section className="space-y-2">
@@ -120,7 +156,7 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="color"
-                className="size-9 cursor-pointer rounded-xl border border-input bg-card p-1 outline-none transition-[color,box-shadow,background-color] hover:border-line-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                className="size-9 cursor-pointer overflow-hidden rounded-full border border-input bg-card p-0 outline-none transition-[color,box-shadow,background-color] hover:border-line-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
                 aria-label="Warna teks"
                 onMouseDown={rememberSelection}
                 onChange={(event) =>

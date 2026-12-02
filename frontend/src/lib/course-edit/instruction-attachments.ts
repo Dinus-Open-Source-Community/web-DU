@@ -48,6 +48,40 @@ export function isValidInstructionAttachmentUrl(url: string): boolean {
   return resolveSafeExternalHref(url.trim()) !== null
 }
 
+export const MAX_INSTRUCTION_ATTACHMENT_BYTES = 10 * 1024 * 1024
+
+export const INSTRUCTION_ATTACHMENT_ACCEPT = [
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.txt',
+  '.csv',
+  '.md',
+  '.zip',
+  '.rar',
+  '.7z',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+].join(',')
+
+const ALLOWED_INSTRUCTION_ATTACHMENT_EXTENSIONS = new Set(
+  INSTRUCTION_ATTACHMENT_ACCEPT.split(','),
+)
+
+export function isAllowedInstructionAttachmentFile(file: File): boolean {
+  const dotIndex = file.name.lastIndexOf('.')
+  if (dotIndex < 0) return false
+  const extension = file.name.slice(dotIndex).toLowerCase()
+  return ALLOWED_INSTRUCTION_ATTACHMENT_EXTENSIONS.has(extension)
+}
+
 export function validateInstructionAttachments(
   attachments: LessonAssignmentInstructionAttachment[],
 ): string | null {

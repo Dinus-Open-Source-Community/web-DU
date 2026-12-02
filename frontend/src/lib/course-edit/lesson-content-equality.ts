@@ -1,9 +1,13 @@
+import type { RichTextContentFormat } from '@/lib/types/rich-text'
 import type { EditableLesson } from './types'
 
 export type LessonContentBaseline = {
   contentType: string
-  contentHtml?: string
-  videoUrl?: string
+  textHtml: string
+  textFormat: RichTextContentFormat
+  videoHtml: string
+  videoFormat: RichTextContentFormat
+  videoUrl: string
 }
 
 export type AssignmentBaseline = {
@@ -85,11 +89,29 @@ export function normalizeRichText(html?: string | null): string {
   )
 }
 
-export function getLessonVideoUrl(lesson: EditableLesson): string {
-  if (lesson.contentType === 'video') {
-    return lesson.videoUrl ?? ''
+type LessonContentVariantSnapshot = Omit<LessonContentBaseline, 'contentType'>
+
+function lessonContentVariantSnapshot(
+  lesson: EditableLesson,
+): LessonContentVariantSnapshot {
+  const isText = lesson.contentType === 'text'
+  const drafts = lesson.contentDrafts
+
+  return {
+    textHtml: normalizeRichText(
+      isText ? lesson.contentHtml : drafts?.textContentHtml,
+    ),
+    textFormat: isText
+      ? lesson.contentFormat ?? 'tiptap'
+      : drafts?.textContentFormat ?? 'tiptap',
+    videoHtml: normalizeRichText(
+      isText ? drafts?.videoDescriptionHtml : lesson.contentHtml,
+    ),
+    videoFormat: isText
+      ? drafts?.videoDescriptionFormat ?? 'tiptap'
+      : lesson.contentFormat ?? 'tiptap',
+    videoUrl: (isText ? drafts?.videoUrl : lesson.videoUrl) ?? '',
   }
-  return ''
 }
 
 export function createLessonContentBaseline(
@@ -97,8 +119,7 @@ export function createLessonContentBaseline(
 ): LessonContentBaseline {
   return {
     contentType: lesson.contentType,
-    contentHtml: lesson.contentHtml ?? '',
-    videoUrl: getLessonVideoUrl(lesson),
+    ...lessonContentVariantSnapshot(lesson),
   }
 }
 
@@ -109,15 +130,16 @@ export function isLessonContentEqual(
   if (a === b) return true
   if (a.contentType !== b.contentType) return false
 
-  if (a.contentType === 'video') {
-    const urlA = getLessonVideoUrl(a).trim()
-    const urlB = getLessonVideoUrl(b).trim()
-    if (urlA !== urlB) return false
-  }
+  const snapshotA = lessonContentVariantSnapshot(a)
+  const snapshotB = lessonContentVariantSnapshot(b)
 
-  const htmlA = normalizeRichText(a.contentHtml)
-  const htmlB = normalizeRichText(b.contentHtml)
-  return htmlA === htmlB
+  return (
+    snapshotA.textHtml === snapshotB.textHtml &&
+    snapshotA.textFormat === snapshotB.textFormat &&
+    snapshotA.videoHtml === snapshotB.videoHtml &&
+    snapshotA.videoFormat === snapshotB.videoFormat &&
+    snapshotA.videoUrl.trim() === snapshotB.videoUrl.trim()
+  )
 }
 
 export function isLessonContentChanged(
@@ -125,18 +147,17 @@ export function isLessonContentChanged(
   baseline?: LessonContentBaseline | null,
 ): boolean {
   if (!baseline) return false
-
   if (current.contentType !== baseline.contentType) return true
 
-  if (current.contentType === 'video') {
-    const currentUrl = getLessonVideoUrl(current).trim()
-    const baselineUrl = (baseline.videoUrl ?? '').trim()
-    if (currentUrl !== baselineUrl) return true
-  }
+  const snapshot = lessonContentVariantSnapshot(current)
 
-  const currentHtml = normalizeRichText(current.contentHtml)
-  const baselineHtml = normalizeRichText(baseline.contentHtml)
-  return currentHtml !== baselineHtml
+  return (
+    snapshot.textHtml !== baseline.textHtml ||
+    snapshot.textFormat !== baseline.textFormat ||
+    snapshot.videoHtml !== baseline.videoHtml ||
+    snapshot.videoFormat !== baseline.videoFormat ||
+    snapshot.videoUrl.trim() !== baseline.videoUrl.trim()
+  )
 }
 
 export function normalizeHomeworkRules(rules?: EditableLesson['homeworkRules'] | null): string {
@@ -165,10 +186,10 @@ export function normalizeQuiz(quiz?: EditableLesson['homeworkQuiz'] | null): str
     questions: quiz.questions.map((q) => ({
       id: q.id,
       prompt: normalizeRichText(typeof q.prompt === 'string' ? q.prompt : q.prompt?.contentHtml),
-      explanation: (q.explanation ?? '').trim(),
+      explanation: q.explanation ?? '',
       options: (q.options ?? []).map((o) => ({
         id: o.id,
-        label: (o.label ?? '').trim(),
+        label: o.label ?? '',
       })),
       correctOptionId: q.correctOptionId,
     })),

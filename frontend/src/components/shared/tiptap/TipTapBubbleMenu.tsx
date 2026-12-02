@@ -4,7 +4,6 @@ import { useTiptap, useTiptapState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import {
   Bold,
-  Code,
   Highlighter,
   Italic,
   Link2,
@@ -81,14 +80,6 @@ export function TipTapBubbleMenu() {
               onClick={() => editor.chain().focus().toggleStrike().run()}
             >
               <Strikethrough className="size-3.5" />
-            </ToolbarIconButton>
-            <ToolbarIconButton
-              label="Kode inline"
-              size="bubble"
-              active={toolbar.isCode}
-              onClick={() => editor.chain().focus().toggleCode().run()}
-            >
-              <Code className="size-3.5" />
             </ToolbarIconButton>
           </ToolbarGroup>
 

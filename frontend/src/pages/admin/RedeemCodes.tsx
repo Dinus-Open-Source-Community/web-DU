@@ -5,7 +5,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Ticket,
   ChevronDown,
   Trash2,
 } from 'lucide-react'
@@ -15,6 +14,7 @@ import { AppSidebarProvider } from '@/components/shared/Sidebar'
 import { AdminPageShell } from '@/components/admin/AdminPageShell'
 import { AdminDataTable } from '@/components/shared/AdminDataTable'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { GenerateRedeemCodeDialog } from '@/components/admin/redeem/GenerateRedeemCodeDialog'
 import { RedeemCodesPageSkeleton } from '@/components/admin/redeem/RedeemCodesSkeleton'
 import { UserIdentityCell } from '@/components/admin/user-manage/UserIdentityCell'
@@ -451,27 +451,24 @@ export default function AdminRedeemCodesPage() {
                 Memuat data kode redeem...
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <Ticket className="size-7" />
-                </div>
-                <div>
-                  <p className="text-base font-bold text-ink-900">Belum Ada Kode Redeem</p>
-                  <p className="text-xs text-ink-500 max-w-sm mt-1">
-                    {selectedCourseFilter || statusFilter || searchInput
-                      ? 'Tidak ada kode redeem yang cocok dengan filter yang dipilih.'
-                      : 'Belum ada kode redeem yang dibuat. Buat kode redeem pertama untuk mengundang siswa.'}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => setIsGenerateOpen(true)}
-                  className="rounded-xl bg-primary font-semibold text-white shadow-paper hover:bg-primary/90 mt-2"
-                >
-                  <Plus className="size-4 mr-1.5" />
-                  Buat Kode Redeem
-                </Button>
-              </div>
+              <DataEmptyState
+                title="Belum ada kode redeem"
+                description={
+                  selectedCourseFilter || statusFilter || searchInput
+                    ? 'Tidak ada kode redeem yang cocok dengan filter yang dipilih.'
+                    : 'Belum ada kode redeem yang dibuat. Buat kode redeem pertama untuk mengundang siswa.'
+                }
+                action={
+                  <Button
+                    type="button"
+                    onClick={() => setIsGenerateOpen(true)}
+                    className="rounded-xl bg-primary font-semibold text-white shadow-paper hover:bg-primary/90"
+                  >
+                    <Plus className="size-4 mr-1.5" />
+                    Buat Kode Redeem
+                  </Button>
+                }
+              />
             )
           }
         />

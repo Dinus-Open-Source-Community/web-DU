@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { DialogScrollArea } from '../ui/dialog-scroll-area'
+import { DataEmptyState } from './DataEmptyState'
 import { cn } from '../../lib/utils'
 import type { PersonSelectionItem } from '../../lib/types/utils'
 
@@ -122,10 +123,11 @@ export function PersonSelectionDialog<T extends PersonSelectionItem>({
               {isLoading ? (
                 <div className="flex min-h-[320px] items-center justify-center px-6 text-center"><p className="text-sm text-muted-foreground">Memuat data...</p></div>
               ) : filteredItems.length === 0 ? (
-                <div className="flex min-h-[320px] flex-col items-center justify-center gap-2 px-6 text-center">
-                  <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
-                  <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{emptyDescription}</p>
-                </div>
+                <DataEmptyState
+                  title={emptyTitle}
+                  description={emptyDescription}
+                  className="min-h-[320px] px-6"
+                />
               ) : (
                 filteredItems.map((item) => {
                   const selected = item.uid === selectedId

@@ -1,6 +1,7 @@
 import type { RecentEnrollment } from '@/services/admin-dashboard-analytics'
 import { UserPlus } from 'lucide-react'
 import { RecentEnrollmentsCardSkeleton } from './DashboardSkeletons'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { format, parseISO, isValid } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
@@ -60,8 +61,8 @@ export function RecentEnrollmentsCard({ enrollments, isLoading }: RecentEnrollme
             <tbody className="[&_tr:last-child]:border-0">
               {!enrollments || enrollments.length === 0 ? (
                 <tr className="border-b border-line-light">
-                  <td colSpan={3} className="px-5 py-6 text-center text-xs font-medium text-ink-500">
-                    Tidak ada pendaftaran terbaru
+                  <td colSpan={3} className="px-5 py-6">
+                    <DataEmptyState title="Tidak ada pendaftaran terbaru" className="py-2" />
                   </td>
                 </tr>
               ) : (
@@ -87,8 +88,8 @@ export function RecentEnrollmentsCard({ enrollments, isLoading }: RecentEnrollme
       {/* Mobile view */}
       <ul className="flex flex-col divide-y divide-line-light md:hidden">
         {!enrollments || enrollments.length === 0 ? (
-          <li className="py-6 text-center text-xs font-medium text-ink-500">
-            Tidak ada pendaftaran terbaru
+          <li className="py-2">
+            <DataEmptyState title="Tidak ada pendaftaran terbaru" className="py-2" />
           </li>
         ) : (
           enrollments.map((enroll, idx) => (

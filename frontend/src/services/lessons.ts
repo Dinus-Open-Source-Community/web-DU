@@ -117,6 +117,16 @@ export async function updateLesson(
   }, 'Gagal memperbarui materi')
 }
 
+export async function validateYoutubeLessonUrl(url: string): Promise<void> {
+  return withApiErrorHandling(async () => {
+    const response = await api.post<IResponse<{ video_id: string; live: boolean }>>(
+      API_ROUTES.lessons.validateYoutube,
+      { url },
+    )
+    unwrapApiResponse(response.data, 'URL YouTube tidak valid')
+  }, 'URL YouTube tidak valid')
+}
+
 export async function deleteLesson(uid: string): Promise<void> {
   try {
     await api.delete<IResponse<null>>(API_ROUTES.lessons.deleteByUid(uid))

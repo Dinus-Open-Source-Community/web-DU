@@ -5,13 +5,15 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TiptapImage from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
-import { Bold, Italic, Code, ImageIcon } from 'lucide-react'
+import { Bold, Italic, FileCode2, ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { toRichTextEnvelope } from '@/lib/rich-text'
 import type { IRichTextEnvelope } from '@/lib/types/rich-text'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
+import { createTiptapCodeBlockExtension } from '@/lib/tiptap-extensions'
 import { cn } from '@/lib/utils'
+import '@/styles/tiptap-editor.css'
 
 type QuizQuestionTiptapEditorProps = {
   value: string | IRichTextEnvelope
@@ -21,6 +23,15 @@ type QuizQuestionTiptapEditorProps = {
 }
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
 
 export function QuizQuestionTiptapEditor({
   value,
@@ -46,6 +57,7 @@ export function QuizQuestionTiptapEditor({
         codeBlock: false,
         horizontalRule: false,
       }),
+      createTiptapCodeBlockExtension(),
       TiptapImage.configure({
         inline: true,
         allowBase64: true,
@@ -76,30 +88,43 @@ export function QuizQuestionTiptapEditor({
   }, [editor, value])
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file || !editor) return
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (!files.length || !editor) return
 
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      toast.error('Ukuran gambar maksimal 5MB')
-      e.target.value = ''
-      return
-    }
+    const acceptedFiles = files.filter((file) => {
+      if (file.size <= MAX_IMAGE_SIZE_BYTES) return true
+      toast.error(`${file.name} melebihi 5MB`)
+      return false
+    })
+    if (!acceptedFiles.length) return
 
-    try {
-      const url = await uploadLessonAssignmentImage(file)
-      editor.chain().focus().setImage({ src: url }).run()
-      toast.success('Gambar berhasil diunggah')
-    } catch {
-      // Fallback ke data URL base64 jika service upload storage tidak tersedia
-      const reader = new FileReader()
-      reader.onload = () => {
-        const dataUrl = reader.result as string
-        editor.chain().focus().setImage({ src: dataUrl }).run()
-      }
-      reader.readAsDataURL(file)
-    } finally {
-      e.target.value = ''
-    }
+    const insertAt = editor.state.selection.to
+    const urls = await Promise.all(
+      acceptedFiles.map(async (file) => {
+        try {
+          return await uploadLessonAssignmentImage(file)
+        } catch {
+          // Fallback ke data URL base64 jika service upload storage tidak tersedia
+          return readFileAsDataUrl(file)
+        }
+      }),
+    )
+
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(
+        insertAt,
+        urls.map((src) => ({ type: 'image', attrs: { src } })),
+      )
+      .run()
+
+    toast.success(
+      urls.length > 1
+        ? `${urls.length} gambar berhasil diunggah`
+        : 'Gambar berhasil diunggah',
+    )
   }
 
   return (
@@ -114,6 +139,7 @@ export function QuizQuestionTiptapEditor({
         ref={fileInputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif"
+        multiple
         className="hidden"
         onChange={handleFileChange}
       />
@@ -123,6 +149,7 @@ export function QuizQuestionTiptapEditor({
         <div className="flex items-center gap-1">
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleBold().run()}
             className={cn(
               'rounded p-1 text-ink-500 transition-colors hover:bg-paper-paper hover:text-ink-800',
@@ -134,6 +161,7 @@ export function QuizQuestionTiptapEditor({
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             className={cn(
               'rounded p-1 text-ink-500 transition-colors hover:bg-paper-paper hover:text-ink-800',
@@ -145,14 +173,15 @@ export function QuizQuestionTiptapEditor({
           </button>
           <button
             type="button"
-            onClick={() => editor?.chain().focus().toggleCode().run()}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
             className={cn(
               'rounded p-1 text-ink-500 transition-colors hover:bg-paper-paper hover:text-ink-800',
-              editor?.isActive('code') && 'bg-paper-paper font-mono text-primary',
+              editor?.isActive('codeBlock') && 'bg-paper-paper text-primary',
             )}
-            title="Kode (Ctrl+E)"
+            title="Blok kode"
           >
-            <Code className="size-3.5" />
+            <FileCode2 className="size-3.5" />
           </button>
 
           <div className="mx-1 h-3.5 w-px bg-line-light" />
@@ -161,7 +190,7 @@ export function QuizQuestionTiptapEditor({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-ink-600 transition-colors hover:bg-paper-paper hover:text-primary"
-            title="Pilih gambar dari komputer"
+            title="Pilih satu atau beberapa gambar dari komputer"
           >
             <ImageIcon className="size-3.5 text-primary" />
             <span>Gambar</span>

@@ -36,6 +36,10 @@ function resolveBlockType(editor: Editor): TiptapToolbarState['blockType'] {
 }
 
 export function selectTiptapToolbarState({ editor }: { editor: Editor }): TiptapToolbarState {
+  const isAlignCenter = editor.isActive({ textAlign: 'center' })
+  const isAlignRight = editor.isActive({ textAlign: 'right' })
+  const isAlignJustify = editor.isActive({ textAlign: 'justify' })
+
   return {
     blockType: resolveBlockType(editor),
     isBold: editor.isActive('bold'),
@@ -50,10 +54,14 @@ export function selectTiptapToolbarState({ editor }: { editor: Editor }): Tiptap
     isTaskList: editor.isActive('taskList'),
     isBlockquote: editor.isActive('blockquote'),
     isCodeBlock: editor.isActive('codeBlock'),
-    isAlignLeft: editor.isActive({ textAlign: 'left' }),
-    isAlignCenter: editor.isActive({ textAlign: 'center' }),
-    isAlignRight: editor.isActive({ textAlign: 'right' }),
-    isAlignJustify: editor.isActive({ textAlign: 'justify' }),
+    // Tanpa atribut textAlign, paragraf efektif rata kiri. Tanpa fallback ini
+    // tombol Perataan tidak menandai pilihan apa pun pada konten default.
+    isAlignLeft:
+      editor.isActive({ textAlign: 'left' }) ||
+      (!isAlignCenter && !isAlignRight && !isAlignJustify),
+    isAlignCenter,
+    isAlignRight,
+    isAlignJustify,
     isHighlight: editor.isActive('highlight'),
     isLink: editor.isActive('link'),
     isTable: editor.isActive('table'),

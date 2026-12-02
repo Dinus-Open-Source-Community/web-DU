@@ -1,6 +1,7 @@
 import type { MentorActivity } from '@/services/admin-dashboard-analytics'
 import { UserCheck } from 'lucide-react'
 import { MentorActivityCardSkeleton } from './DashboardSkeletons'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +31,7 @@ export function MentorActivityCard({ mentors, isLoading }: MentorActivityProps) 
 
       <div className="divide-y divide-line-light">
         {!mentors || mentors.length === 0 ? (
-          <p className="text-center py-6 text-xs font-medium text-ink-500">Tidak ada data mentor</p>
+          <DataEmptyState title="Tidak ada data mentor" className="py-2" />
         ) : (
           mentors.map((mentor, idx) => (
             <div

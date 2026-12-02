@@ -6,6 +6,7 @@ function snapshotCurrentContent(lesson: EditableLesson) {
     return {
       ...lesson.contentDrafts,
       textContentHtml: lesson.contentHtml,
+      textContentFormat: lesson.contentFormat ?? 'tiptap',
     }
   }
 
@@ -13,6 +14,7 @@ function snapshotCurrentContent(lesson: EditableLesson) {
     ...lesson.contentDrafts,
     videoUrl: lesson.videoUrl,
     videoDescriptionHtml: lesson.contentHtml ?? '',
+    videoDescriptionFormat: lesson.contentFormat ?? 'tiptap',
   }
 }
 
@@ -24,7 +26,7 @@ function buildTextLesson(
     ...lesson,
     contentType: 'text',
     contentHtml: drafts.textContentHtml ?? '',
-    contentFormat: lesson.contentFormat ?? 'tiptap',
+    contentFormat: drafts.textContentFormat ?? 'tiptap',
     contentDrafts: drafts,
   }
 }
@@ -38,7 +40,7 @@ function buildVideoLesson(
     contentType: 'video',
     videoUrl: drafts.videoUrl ?? '',
     contentHtml: drafts.videoDescriptionHtml ?? '',
-    contentFormat: lesson.contentFormat ?? 'tiptap',
+    contentFormat: drafts.videoDescriptionFormat ?? 'tiptap',
     contentDrafts: drafts,
   }
 }

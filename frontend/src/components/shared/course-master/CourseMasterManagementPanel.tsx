@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { FolderTree, Layers3, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 
 import { AdminDataTable } from '@/components/shared/AdminDataTable'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { PageHeader } from '@/components/shared/Header'
 import { SearchForm } from '@/components/shared/SearchForm'
 import { CourseMasterPageSkeleton } from '@/components/shared/course-master/CourseMasterSkeletons'
@@ -245,8 +245,7 @@ export function CourseMasterManagementPanel({ kind }: { kind: CourseMasterKind }
           isLoading ? (
             <p className={appKpiLabelClassName}>Memuat data...</p>
           ) : (
-            <EmptyState
-              icon={kind === 'category' ? <FolderTree className="size-5" /> : <Layers3 className="size-5" />}
+            <DataEmptyState
               title={labels.emptyTitle}
               description={labels.emptyDescription}
               action={

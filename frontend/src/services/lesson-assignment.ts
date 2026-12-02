@@ -140,6 +140,33 @@ export async function submitLessonAssignment(
   }, 'Gagal mengumpulkan tugas')
 }
 
+export type UploadedInstructionAttachment = {
+  url: string
+  name: string
+  mime: string
+  size: number
+}
+
+export async function uploadLessonAssignmentAttachment(
+  file: File,
+): Promise<UploadedInstructionAttachment> {
+  return withApiErrorHandling(async () => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await api.post<IResponse<UploadedInstructionAttachment>>(
+      API_ROUTES.lessons.assignment.uploadAttachment,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    )
+    return unwrapApiResponse(response.data, 'Gagal mengunggah lampiran')
+  }, 'Gagal mengunggah lampiran')
+}
+
 export async function uploadLessonAssignmentImage(file: File): Promise<string> {
   return withApiErrorHandling(async () => {
     const formData = new FormData()

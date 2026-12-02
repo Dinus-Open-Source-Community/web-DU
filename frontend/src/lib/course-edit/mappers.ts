@@ -5,6 +5,7 @@ import type { ICourseDetailItem, ICourseDetailModule } from '@/lib/types/course'
 import type {
   CourseDetailLesson,
   IQuiz,
+  LessonContentVariants,
   LessonDetailAssignment,
   LessonPayloadInput,
 } from '@/lib/types/lesson'
@@ -101,7 +102,21 @@ export function toMentorCourse(course: ICourseDetailItem): Partial<ICourseDetail
 export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLesson {
   const parsedContent = parseLessonContent(item.content)
   const lessonContentType =
-    item.content_type === 'video' || Boolean(item.video_url) ? 'video' : 'text'
+    item.content_type === 'video' ? 'video' : 'text'
+  const variants = item.content_variants
+  const normalizeFormat = (value?: string): RichTextContentFormat =>
+    value === 'html' ? 'html' : 'tiptap'
+  const contentDrafts = {
+    textContentHtml: variants?.text?.contentHtml,
+    textContentFormat: variants?.text
+      ? normalizeFormat(variants.text.contentFormat)
+      : undefined,
+    videoUrl: variants?.video?.videoUrl ?? item.video_url ?? '',
+    videoDescriptionHtml: variants?.video?.contentHtml,
+    videoDescriptionFormat: variants?.video
+      ? normalizeFormat(variants.video.contentFormat)
+      : undefined,
+  }
 
   const assignment = item.assignment
   const hasAssignment = Boolean(assignment?.uid)
@@ -136,6 +151,7 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
       videoUrl: item.video_url ?? '',
       contentHtml,
       contentFormat,
+      contentDrafts,
     }
   }
 
@@ -144,6 +160,7 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     contentType: 'text',
     contentHtml,
     contentFormat,
+    contentDrafts,
   }
 }
 
@@ -163,6 +180,22 @@ export function mergeLessonDetailFromApi(
     homeworkDescriptionHtml: existing.homeworkDescriptionHtml ?? hydrated.homeworkDescriptionHtml,
     homeworkQuiz: existing.homeworkQuiz ?? hydrated.homeworkQuiz,
     homeworkRules: existing.homeworkRules ?? hydrated.homeworkRules,
+    contentDrafts: {
+      textContentHtml:
+        hydrated.contentDrafts?.textContentHtml ??
+        existing.contentDrafts?.textContentHtml,
+      textContentFormat:
+        hydrated.contentDrafts?.textContentFormat ??
+        existing.contentDrafts?.textContentFormat,
+      videoUrl:
+        hydrated.contentDrafts?.videoUrl ?? existing.contentDrafts?.videoUrl,
+      videoDescriptionHtml:
+        hydrated.contentDrafts?.videoDescriptionHtml ??
+        existing.contentDrafts?.videoDescriptionHtml,
+      videoDescriptionFormat:
+        hydrated.contentDrafts?.videoDescriptionFormat ??
+        existing.contentDrafts?.videoDescriptionFormat,
+    },
   }
 }
 
@@ -181,6 +214,31 @@ export function toModule(
   }
 }
 
+/** Kumpulkan kedua varian konten agar backend tidak menghapus format yang tidak aktif. */
+export function editableLessonContentVariants(
+  lesson: EditableLesson,
+): LessonContentVariants {
+  const isText = lesson.contentType === 'text'
+  const drafts = lesson.contentDrafts
+  const activeVideoUrl = lesson.contentType === 'video' ? lesson.videoUrl : ''
+
+  return {
+    text: {
+      contentHtml: isText ? lesson.contentHtml : drafts?.textContentHtml ?? '',
+      contentFormat: isText
+        ? lesson.contentFormat ?? 'tiptap'
+        : drafts?.textContentFormat ?? 'tiptap',
+    },
+    video: {
+      contentHtml: isText ? drafts?.videoDescriptionHtml ?? '' : lesson.contentHtml ?? '',
+      contentFormat: isText
+        ? drafts?.videoDescriptionFormat ?? 'tiptap'
+        : lesson.contentFormat ?? 'tiptap',
+      videoUrl: isText ? drafts?.videoUrl ?? '' : activeVideoUrl,
+    },
+  }
+}
+
 export function editableLessonToPayloadInput(
   lesson: EditableLesson,
   moduleUid: string,
@@ -192,11 +250,9 @@ export function editableLessonToPayloadInput(
     title: lesson.title.trim(),
     order_index: lesson.order,
     deliveryType,
-    contentHtml:
-      deliveryType === 'text' && lesson.contentType === 'text'
-        ? lesson.contentHtml
-        : undefined,
+    contentHtml: lesson.contentHtml ?? '',
     contentFormat: lesson.contentFormat ?? 'tiptap',
+    contentVariants: editableLessonContentVariants(lesson),
     videoUrl:
       deliveryType === 'video' && lesson.contentType === 'video'
         ? lesson.videoUrl

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { normalizeYoutubeWatchUrl } from '@/lib/tiptap-media'
+import { isYoutubeLiveUrl, normalizeYoutubeWatchUrl } from '@/lib/tiptap-media'
 import { beResolvableUidSchema, lessonTitleSchema } from '../common'
 import { richTextContentFormatSchema, richTextEnvelopeSchema } from './rich-text.schema'
 
@@ -30,9 +30,28 @@ export const youtubeUrlSchema = z
   .min(1, 'URL video YouTube wajib diisi')
   .max(2048, 'URL video terlalu panjang')
   .transform((value) => normalizeYoutubeWatchUrl(value) ?? value)
+  .refine(
+    (value) => !isYoutubeLiveUrl(value),
+    'Video live YouTube tidak didukung. Gunakan rekaman video biasa.',
+  )
   .refine((value) => YOUTUBE_URL_REGEX.test(value), 'Tautan video harus URL YouTube yang valid')
 
 const optionalRfc3339Schema = z.union([rfc3339DateTimeSchema, z.literal('')]).optional()
+
+export const lessonContentVariantSchema = z
+  .object({
+    contentHtml: z.string().max(500_000, 'Konten terlalu panjang').default(''),
+    contentFormat: richTextContentFormatSchema,
+    videoUrl: z.string().max(2048).optional(),
+  })
+  .strict()
+
+export const lessonContentVariantsSchema = z
+  .object({
+    text: lessonContentVariantSchema.optional(),
+    video: lessonContentVariantSchema.optional(),
+  })
+  .strict()
 
 type LessonPayloadShape = {
   content_type?: 'text' | 'video'
@@ -87,7 +106,17 @@ function validateLessonDeliveryRules(
       return
     }
 
-    if (!YOUTUBE_URL_REGEX.test(videoUrl)) {
+    if (isYoutubeLiveUrl(videoUrl)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Video live YouTube tidak didukung. Gunakan rekaman video biasa.',
+        path: ['video_url'],
+      })
+      return
+    }
+
+    const normalizedVideoUrl = normalizeYoutubeWatchUrl(videoUrl)
+    if (!normalizedVideoUrl || !YOUTUBE_URL_REGEX.test(normalizedVideoUrl)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Tautan video harus URL YouTube yang valid',
@@ -106,6 +135,7 @@ export const lessonPayloadInputSchema = z
     deliveryType: lessonDeliveryTypeSchema,
     contentHtml: z.string().max(500_000, 'Konten terlalu panjang').optional(),
     contentFormat: richTextContentFormatSchema.optional(),
+    contentVariants: lessonContentVariantsSchema.optional(),
     videoUrl: z.string().max(2048).optional(),
     start_time: optionalRfc3339Schema,
     end_time: optionalRfc3339Schema,
@@ -144,6 +174,15 @@ export const lessonPayloadInputSchema = z
       return
     }
 
+    if (isYoutubeLiveUrl(data.videoUrl ?? '')) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Video live YouTube tidak didukung. Gunakan rekaman video biasa.',
+        path: ['videoUrl'],
+      })
+      return
+    }
+
     const normalized = normalizeYoutubeWatchUrl(data.videoUrl ?? '')
     if (!normalized || !YOUTUBE_URL_REGEX.test(normalized)) {
       ctx.addIssue({
@@ -153,6 +192,11 @@ export const lessonPayloadInputSchema = z
       })
     }
   })
+  .transform((data) => {
+    if (data.deliveryType !== 'video') return data
+    const normalized = normalizeYoutubeWatchUrl(data.videoUrl ?? '')
+    return normalized ? { ...data, videoUrl: normalized } : data
+  })
 
 /** Payload POST `/lessons` — selaras `dto.LessonCreateRequest` + `validateLessonPayload`. */
 export const lessonCreateRequestSchema = z
@@ -161,6 +205,7 @@ export const lessonCreateRequestSchema = z
     title: lessonTitleSchema,
     content_type: lessonDeliveryTypeSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
+    content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional().default(''),
     start_time: optionalRfc3339Schema,
     end_time: optionalRfc3339Schema,
@@ -190,7 +235,7 @@ export const lessonCreateRequestSchema = z
       ...data,
       content_type: contentType,
       video_url: contentType === 'video' ? (normalizeYoutubeWatchUrl(data.video_url) ?? data.video_url.trim()) : '',
-      content: contentType === 'text' ? data.content ?? null : null,
+      content: data.content ?? null,
     }
   })
 
@@ -201,6 +246,7 @@ export const lessonUpdateRequestSchema = z
     title: lessonTitleSchema.optional(),
     content_type: lessonDeliveryTypeSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
+    content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional(),
     start_time: optionalRfc3339Schema,
     end_time: optionalRfc3339Schema,
@@ -233,7 +279,6 @@ export const lessonUpdateRequestSchema = z
         contentType === 'video'
           ? normalizeYoutubeWatchUrl(data.video_url ?? '') ?? (data.video_url ?? '').trim()
           : '',
-      content: contentType === 'video' ? null : data.content,
     }
   })
 

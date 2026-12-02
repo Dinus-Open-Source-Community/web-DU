@@ -3,6 +3,7 @@ import { BarChart3, CheckCircle, Users } from 'lucide-react'
 import type { IMentorCourseStudent } from '../../lib/types/course'
 import { Initials } from '../../lib/func/func'
 import { TablePaginationFooter } from './TablePaginationFooter'
+import { DataEmptyState } from './DataEmptyState'
 import { ProgressBar } from '../ui/bar'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { AdminParticipantStatusLabel } from '@/lib/admin/status-label'
@@ -87,9 +88,7 @@ export function CourseParticipantsSection({
           ))}
         </div>
       ) : studentsList.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-ink-900/10 bg-paper-paper/80 px-6 py-12 text-center text-sm text-ink-600">
-          Belum ada peserta terdaftar untuk kursus ini.
-        </div>
+        <DataEmptyState title="Belum ada peserta terdaftar untuk kursus ini." />
       ) : (
         <>
           <div className={cn(manageDetailLayout.tableSurface, 'hidden md:block')}>

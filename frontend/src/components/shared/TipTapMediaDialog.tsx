@@ -8,15 +8,17 @@ import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { useProtectedFile } from '@/hooks/files/use-protected-file'
 import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
 import {
+  getYoutubeEmbedUrl,
   normalizeTiptapMediaUrl,
   type TiptapMediaKind,
   validateMediaUrl,
 } from '@/lib/tiptap-media'
-import { resolveSafeEmbedUrl, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
+import { resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import { cn } from '@/lib/utils'
 import { getValidationMessage, imageUploadFileSchema } from '@/lib/validator'
 import { resolveActionError } from '@/lib/Message'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
+import { validateYoutubeLessonUrl } from '@/services/lessons'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -76,6 +78,7 @@ export function TipTapMediaDialog({
   const [error, setError] = useState<string | null>(null)
   const [imageStatus, setImageStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
   const [isUploading, setIsUploading] = useState(false)
+  const [isCheckingYoutube, setIsCheckingYoutube] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const meta = DIALOG_META[kind]
@@ -93,7 +96,7 @@ export function TipTapMediaDialog({
   const publicPreviewSrc = kind === 'image' ? resolveSafeImageSrc(trimmedUrl) : null
   const previewImageSrc = protectedFile.displayUrl ?? publicPreviewSrc
   const youtubeEmbed = useMemo(
-    () => (kind === 'youtube' ? resolveSafeEmbedUrl(trimmedUrl) : null),
+    () => (kind === 'youtube' ? getYoutubeEmbedUrl(trimmedUrl) : null),
     [kind, trimmedUrl],
   )
   const canPreviewImage = Boolean(
@@ -131,12 +134,25 @@ export function TipTapMediaDialog({
     }
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
     const validationError = validateMediaUrl(kind, url)
     if (validationError) {
       setError(validationError)
       return
     }
+
+    if (kind === 'youtube') {
+      setIsCheckingYoutube(true)
+      try {
+        await validateYoutubeLessonUrl(trimmedUrl)
+      } catch (err) {
+        setError(resolveActionError(err, 'URL YouTube tidak valid'))
+        return
+      } finally {
+        setIsCheckingYoutube(false)
+      }
+    }
+
     const inserted = onConfirm(trimmedUrl)
     if (inserted === false) {
       setError('Gagal menyisipkan ke editor. Pastikan kursor aktif di area teks.')
@@ -173,7 +189,7 @@ export function TipTapMediaDialog({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
-                  handleConfirm()
+                  void handleConfirm()
                 }
               }}
             />
@@ -282,8 +298,13 @@ export function TipTapMediaDialog({
             <Button type="button" variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>
               Batal
             </Button>
-            <Button type="button" className="rounded-full" onClick={handleConfirm}>
-              Sisipkan
+            <Button
+              type="button"
+              className="rounded-full"
+              onClick={() => void handleConfirm()}
+              disabled={isCheckingYoutube || isUploading}
+            >
+              {isCheckingYoutube ? 'Memeriksa...' : 'Sisipkan'}
             </Button>
           </div>
         </DialogFooter>

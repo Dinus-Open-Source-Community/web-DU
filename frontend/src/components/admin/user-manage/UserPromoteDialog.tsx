@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { DialogScrollArea } from '@/components/ui/dialog-scroll-area'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { Input } from '@/components/ui/input'
 import type { PromoteCandidate } from '@/lib/user-manage/view-models'
 import { appToolbarPrimaryButtonClassName } from '@/lib/design/app-shell-tokens'
@@ -265,12 +266,11 @@ export function UserPromoteDialog({
                   <p className="text-sm font-medium text-ink-500">Memuat kandidat siswa...</p>
                 </div>
               ) : filteredCandidates.length === 0 ? (
-                <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-medium bg-paper-white px-6 text-center">
-                  <p className="text-sm font-bold text-ink-800">{emptyTitle}</p>
-                  <p className="max-w-sm text-xs font-medium leading-relaxed text-ink-500">
-                    {emptyDescription}
-                  </p>
-                </div>
+                <DataEmptyState
+                  title={emptyTitle}
+                  description={emptyDescription}
+                  className="min-h-[260px] px-6 py-6"
+                />
               ) : (
                 filteredCandidates.map((candidate) => {
                   const selected = selectedSet.has(candidate.uid)

@@ -21,6 +21,7 @@ import { ROUTES } from '@/lib/routes'
 
 import { CardPanel } from '../ui/card'
 import { CourseAssignmentDialog } from './CourseAssignmentDialog'
+import { DataEmptyState } from './DataEmptyState'
 import { PageHeader } from './Header'
 import { ReviewSubmissionDateRange } from './ReviewSubmissionDate'
 import { StatCard } from './StatCard'
@@ -199,8 +200,8 @@ export function MentorCourseAssignmentsSection({ view }: MentorCourseAssignments
             <tbody>
               {assignmentData.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-8 text-center text-sm text-ink-500">
-                    Belum ada tugas. Klik Buat tugas.
+                  <td colSpan={6} className="px-3 py-4">
+                    <DataEmptyState title="Belum ada tugas" className="py-4" />
                   </td>
                 </tr>
               )}
@@ -328,7 +329,7 @@ export function MentorCourseAssignmentsSection({ view }: MentorCourseAssignments
             </tbody>
           </table>
           {filteredSubmissions.length === 0 && (
-            <p className="py-8 text-center text-sm text-ink-500">Tidak ada kiriman untuk filter ini.</p>
+            <DataEmptyState title="Tidak ada kiriman untuk filter ini." className="py-4" />
           )}
         </div>
       </CardPanel>

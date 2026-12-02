@@ -87,6 +87,30 @@ type PendingNavigation =
   | { type: "lesson"; lessonId: string; label: string }
   | { type: "module"; moduleId: string; label: string };
 
+function applyLessonContentBaseline(
+  lesson: EditableLesson,
+  baseline: LessonContentBaseline,
+): EditableLesson {
+  const contentType = baseline.contentType === "video" ? "video" : "text";
+
+  return {
+    ...lesson,
+    contentType,
+    contentHtml:
+      contentType === "text" ? baseline.textHtml : baseline.videoHtml,
+    contentFormat:
+      contentType === "text" ? baseline.textFormat : baseline.videoFormat,
+    videoUrl: baseline.videoUrl,
+    contentDrafts: {
+      textContentHtml: baseline.textHtml,
+      textContentFormat: baseline.textFormat,
+      videoUrl: baseline.videoUrl,
+      videoDescriptionHtml: baseline.videoHtml,
+      videoDescriptionFormat: baseline.videoFormat,
+    },
+  };
+}
+
 export function useCourseEditController({
   initialModuleId,
   courseData,
@@ -906,12 +930,12 @@ export function useCourseEditController({
       const cached = queryClient.getQueryData<LessonApiItem>(
         lessonKeys.detail(lessonId),
       );
-      if (!cached?.uid) return;
+      const baseline = lessonBaselinesRef.current.get(lessonId) ?? null;
+      if (!cached?.uid && !baseline) return;
 
-      const hydrated = toLesson(
-        cached,
-        Number(cached.order_index ?? 1) || 1,
-      );
+      const hydrated = cached?.uid
+        ? toLesson(cached, Number(cached.order_index ?? 1) || 1)
+        : null;
 
       setModules((previous) =>
         previous.map((courseModule) => ({
@@ -919,15 +943,25 @@ export function useCourseEditController({
           lessons: courseModule.lessons.map((lesson) => {
             const lessonKey = getLessonKey(lesson);
             if (lessonKey !== lessonId) return lesson;
-            return mergeLessonDetailFromApi(lesson, hydrated, cached.uid);
+            if (hydrated && cached?.uid) {
+              return mergeLessonDetailFromApi(lesson, hydrated, cached.uid);
+            }
+            return baseline
+              ? applyLessonContentBaseline(lesson, baseline)
+              : lesson;
           }),
         })),
       );
-      lastHydratedLessonRef.current = lessonId;
-      lessonBaselinesRef.current.set(
-        lessonId,
-        createLessonContentBaseline(hydrated),
-      );
+
+      // Tanpa cache, biarkan query detail menghidrasi konten server saat
+      // tersedia. Dengan cache, konten sudah final.
+      if (hydrated && cached?.uid) {
+        lastHydratedLessonRef.current = lessonId;
+        lessonBaselinesRef.current.set(
+          lessonId,
+          createLessonContentBaseline(hydrated),
+        );
+      }
     },
     [queryClient],
   );
@@ -1042,6 +1076,9 @@ export function useCourseEditController({
     const cachedLesson = shouldRestoreContent
       ? queryClient.getQueryData<LessonApiItem>(lessonKeys.detail(lessonId))
       : null;
+    const contentBaseline = shouldRestoreContent
+      ? lessonBaselinesRef.current.get(lessonId) ?? null
+      : null;
     const lessonForAssignment = findLesson(modules, lessonId);
     const assignment =
       shouldRestoreAssignment && lessonForAssignment?.uid
@@ -1079,6 +1116,11 @@ export function useCourseEditController({
               hydrated,
               cachedLesson.uid,
             );
+          } else if (shouldRestoreContent && contentBaseline) {
+            nextLesson = applyLessonContentBaseline(
+              nextLesson,
+              contentBaseline,
+            );
           }
           if (shouldRestoreAssignment) {
             nextLesson = applyHomeworkFromAssignment(nextLesson, assignment);
@@ -1088,7 +1130,7 @@ export function useCourseEditController({
       })),
     );
 
-    if (shouldRestoreContent) {
+    if (shouldRestoreContent && cachedLesson?.uid) {
       lastHydratedLessonRef.current = lessonId;
     }
     if (shouldRestoreAssignment) {

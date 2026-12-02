@@ -24,12 +24,15 @@ type Lesson struct {
 	Title       string            `gorm:"type:varchar(200);not null" json:"title"`
 	ContentType LessonContentType `gorm:"type:varchar(20);default:'text';not null" json:"content_type"`
 	Content     json.RawMessage   `gorm:"type:jsonb" json:"content"` // JSONB stored as json.RawMessage
-	VideoURL    string            `gorm:"type:varchar(255)" json:"video_url"`
-	StartTime   time.Time         `json:"start_time"`
-	EndTime     time.Time         `json:"end_time"`
-	OrderIndex  int               `json:"order_index"`
-	CreatedAt   time.Time         `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt   time.Time         `gorm:"autoUpdateTime" json:"updated_at"`
+	// ContentVariants keeps the inactive delivery format (text body and video
+	// description) so switching text/video does not destroy the other variant.
+	ContentVariants json.RawMessage `gorm:"type:jsonb" json:"content_variants,omitempty"`
+	VideoURL        string          `gorm:"type:varchar(255)" json:"video_url"`
+	StartTime       time.Time       `json:"start_time"`
+	EndTime         time.Time       `json:"end_time"`
+	OrderIndex      int             `json:"order_index"`
+	CreatedAt       time.Time       `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt       time.Time       `gorm:"autoUpdateTime" json:"updated_at"`
 
 	// Relations
 	Module     *Module           `gorm:"foreignKey:ModuleUid" json:"-"`

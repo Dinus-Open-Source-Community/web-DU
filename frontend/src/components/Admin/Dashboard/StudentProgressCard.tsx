@@ -1,6 +1,7 @@
 import type { StudentProgressDistribution } from '@/services/admin-dashboard-analytics'
 import { ChartBarIncreasing } from 'lucide-react'
 import { StudentProgressCardSkeleton } from './DashboardSkeletons'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
 import { cn } from '@/lib/utils'
 
@@ -54,7 +55,7 @@ export function StudentProgressCard({ data, isLoading }: StudentProgressProps) {
 
       <div className="space-y-4">
         {!data || data.length === 0 ? (
-          <p className="text-center py-6 text-xs font-medium text-ink-500">Tidak ada data</p>
+          <DataEmptyState title="Tidak ada data" className="py-2" />
         ) : (
           data.map((item, idx) => {
             const percentage = total > 0 ? (item.count / total) * 100 : 0

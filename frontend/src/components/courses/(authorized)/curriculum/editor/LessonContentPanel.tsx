@@ -10,6 +10,11 @@ import type { LessonDeliveryType } from "@/lib/types/lesson";
 
 import { editLayout } from '@/lib/course-edit/edit-layout'
 import { normalizeRichText } from '@/lib/course-edit/lesson-content-equality'
+import {
+  resolveTextContentHtml,
+  resolveVideoFields,
+} from '@/lib/course-edit/switch-lesson-delivery-type'
+import { cn } from '@/lib/utils'
 import { SegmentedControl } from "./SegmentedControl";
 
 const DELIVERY_OPTIONS = [
@@ -57,6 +62,8 @@ export function LessonContentPanel({
   onPatchLesson,
 }: LessonContentPanelProps) {
   const lessonKey = getLessonKey(lesson);
+  const textContent = resolveTextContentHtml(lesson);
+  const videoFields = resolveVideoFields(lesson);
 
   return (
     <section aria-label="Konten lesson" className="space-y-4 py-4 sm:py-5">
@@ -84,26 +91,40 @@ export function LessonContentPanel({
       {isLoadingDetail && <LessonEditorSkeleton />}
 
       {(showEditor || !isLoadingDetail) && (
-        <div key={`${lessonKey}-${lesson.contentType}`} className="min-w-0">
-          {showEditor && lesson.contentType === "text" && (
-            <div className="space-y-2">
+        <div className="min-w-0">
+          {showEditor && (
+            <div
+              className={cn(
+                "space-y-2",
+                lesson.contentType !== "text" && "hidden",
+              )}
+            >
               <p className={editLayout.fieldLabel}>
                 Konten materi
                 <RequiredMark />
               </p>
               <TiptapEditor
                 key={`${lessonKey}-text`}
-                initialContent={lesson.contentHtml || "<p></p>"}
+                initialContent={textContent || "<p></p>"}
                 onChange={(html: string) => {
                   onPatchLesson(lessonKey, (current) => {
-                    if (current.contentType !== "text") return current;
-                    if (normalizeRichText(current.contentHtml) === normalizeRichText(html)) {
-                      return current;
+                    if (current.contentType === "text") {
+                      if (normalizeRichText(current.contentHtml) === normalizeRichText(html)) {
+                        return current;
+                      }
+                      return {
+                        ...current,
+                        contentHtml: html,
+                        contentFormat: "tiptap",
+                      };
                     }
                     return {
                       ...current,
-                      contentHtml: html,
-                      contentFormat: "tiptap",
+                      contentDrafts: {
+                        ...current.contentDrafts,
+                        textContentHtml: html,
+                        textContentFormat: "tiptap",
+                      },
                     };
                   });
                 }}
@@ -111,32 +132,56 @@ export function LessonContentPanel({
             </div>
           )}
 
-          {showEditor && lesson.contentType === "video" && (
-            <LessonVideoEditor
-              key={`${lessonKey}-video`}
-              videoUrl={lesson.videoUrl}
-              description={lesson.contentHtml ?? ""}
-              onVideoUrlChange={(url: string) => {
-                onPatchLesson(lessonKey, (current) => {
-                  if (current.contentType !== "video") return current;
-                  if ((current.videoUrl ?? "").trim() === url.trim()) return current;
-                  return { ...current, videoUrl: url };
-                });
-              }}
-              onDescriptionChange={(html: string) => {
-                onPatchLesson(lessonKey, (current) => {
-                  if (current.contentType !== "video") return current;
-                  if (normalizeRichText(current.contentHtml) === normalizeRichText(html)) {
-                    return current;
-                  }
-                  return {
-                    ...current,
-                    contentHtml: html,
-                    contentFormat: "tiptap",
-                  };
-                });
-              }}
-            />
+          {showEditor && (
+            <div
+              className={cn(
+                "min-w-0",
+                lesson.contentType !== "video" && "hidden",
+              )}
+            >
+              <LessonVideoEditor
+                key={`${lessonKey}-video`}
+                videoUrl={videoFields.videoUrl}
+                description={videoFields.descriptionHtml}
+                onVideoUrlChange={(url: string) => {
+                  onPatchLesson(lessonKey, (current) => {
+                    if (current.contentType === "video") {
+                      if ((current.videoUrl ?? "").trim() === url.trim()) return current;
+                      return { ...current, videoUrl: url };
+                    }
+                    return {
+                      ...current,
+                      contentDrafts: {
+                        ...current.contentDrafts,
+                        videoUrl: url,
+                      },
+                    };
+                  });
+                }}
+                onDescriptionChange={(html: string) => {
+                  onPatchLesson(lessonKey, (current) => {
+                    if (current.contentType === "video") {
+                      if (normalizeRichText(current.contentHtml ?? "") === normalizeRichText(html)) {
+                        return current;
+                      }
+                      return {
+                        ...current,
+                        contentHtml: html,
+                        contentFormat: "tiptap",
+                      };
+                    }
+                    return {
+                      ...current,
+                      contentDrafts: {
+                        ...current.contentDrafts,
+                        videoDescriptionHtml: html,
+                        videoDescriptionFormat: "tiptap",
+                      },
+                    };
+                  });
+                }}
+              />
+            </div>
           )}
         </div>
       )}

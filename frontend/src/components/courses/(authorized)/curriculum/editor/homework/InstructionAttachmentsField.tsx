@@ -1,19 +1,44 @@
-import { ExternalLink, Plus, Trash2 } from 'lucide-react'
+import { useState, type ChangeEvent } from 'react'
+import { ExternalLink, Link2, Loader2, Plus, Trash2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RequiredMark } from '@/components/ui/label'
-import { isValidInstructionAttachmentUrl } from '@/lib/course-edit/instruction-attachments'
+import {
+  INSTRUCTION_ATTACHMENT_ACCEPT,
+  MAX_INSTRUCTION_ATTACHMENT_BYTES,
+  isAllowedInstructionAttachmentFile,
+  isValidInstructionAttachmentUrl,
+} from '@/lib/course-edit/instruction-attachments'
+import { resolveActionError } from '@/lib/Message'
 import type { LessonAssignmentInstructionAttachment } from '@/lib/types/lesson'
+import { uploadLessonAssignmentAttachment } from '@/services/lesson-assignment'
 
 import { editLayout } from '@/lib/course-edit/edit-layout'
 import { cn } from '@/lib/utils'
+import { SegmentedControl } from '../SegmentedControl'
 
 type InstructionAttachmentsFieldProps = {
   attachments: LessonAssignmentInstructionAttachment[]
   onChange: (attachments: LessonAssignmentInstructionAttachment[]) => void
 }
+
+type AttachmentSource = 'file' | 'url'
+
+const SOURCE_OPTIONS = [
+  {
+    value: 'file' as const,
+    label: 'File',
+    icon: <Upload className="size-3.5" aria-hidden />,
+  },
+  {
+    value: 'url' as const,
+    label: 'URL',
+    icon: <Link2 className="size-3.5" aria-hidden />,
+  },
+]
 
 function createEmptyAttachment(): LessonAssignmentInstructionAttachment {
   return { name: '', url: '' }
@@ -23,6 +48,9 @@ export function InstructionAttachmentsField({
   attachments,
   onChange,
 }: InstructionAttachmentsFieldProps) {
+  const [sources, setSources] = useState<Record<number, AttachmentSource>>({})
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null)
+
   const addAttachment = () => {
     onChange([...attachments, createEmptyAttachment()])
   }
@@ -40,6 +68,41 @@ export function InstructionAttachmentsField({
 
   const removeAttachment = (index: number) => {
     onChange(attachments.filter((_, itemIndex) => itemIndex !== index))
+    setSources({})
+    setUploadingIndex(null)
+  }
+
+  const handleFileChange = async (
+    index: number,
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (!isAllowedInstructionAttachmentFile(file)) {
+      toast.error('Format file tidak didukung. Gunakan PDF, dokumen Office, teks, arsip, atau gambar.')
+      return
+    }
+    if (file.size > MAX_INSTRUCTION_ATTACHMENT_BYTES) {
+      toast.error('Ukuran file maksimal 10MB.')
+      return
+    }
+
+    setUploadingIndex(index)
+    try {
+      const uploaded = await uploadLessonAssignmentAttachment(file)
+      updateAttachment(index, {
+        name: attachments[index]?.name.trim() || uploaded.name,
+        url: uploaded.url,
+      })
+      setSources((current) => ({ ...current, [index]: 'file' }))
+      toast.success('Lampiran berhasil diunggah.')
+    } catch (error) {
+      toast.error(resolveActionError(error, 'Gagal mengunggah lampiran.'))
+    } finally {
+      setUploadingIndex((current) => (current === index ? null : current))
+    }
   }
 
   return (
@@ -47,8 +110,7 @@ export function InstructionAttachmentsField({
       <div className="space-y-1">
         <h4 className={editLayout.panelTitle}>Lampiran instruksi</h4>
         <p className={editLayout.meta}>
-          Opsional. File pendukung seperti PDF atau ZIP diakses peserta lewat URL
-          publik atau path `/files/...`.
+          Opsional. Unggah file (maks 10MB) atau tempel URL publik.
         </p>
       </div>
 
@@ -57,6 +119,8 @@ export function InstructionAttachmentsField({
       ) : (
         <ul className="divide-y divide-line-light">
           {attachments.map((attachment, index) => {
+            const source = sources[index] ?? 'url'
+            const isUploading = uploadingIndex === index
             const urlIsValid = isValidInstructionAttachmentUrl(attachment.url)
             const previewHref = urlIsValid ? attachment.url.trim() : null
 
@@ -100,23 +164,75 @@ export function InstructionAttachmentsField({
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      htmlFor={`instruction-attachment-url-${index}`}
-                      className={editLayout.fieldLabel}
-                    >
-                      URL file
-                      <RequiredMark />
-                    </label>
-                    <Input
-                      id={`instruction-attachment-url-${index}`}
-                      value={attachment.url}
-                      onChange={(event) =>
-                        updateAttachment(index, { url: event.target.value })
+                    <p className={editLayout.fieldLabel}>Sumber lampiran</p>
+                    <SegmentedControl<AttachmentSource>
+                      value={source}
+                      options={SOURCE_OPTIONS}
+                      onChange={(value) =>
+                        setSources((current) => ({ ...current, [index]: value }))
                       }
-                      placeholder="https://... atau /files/bucket/object"
-                      className="rounded-lg"
+                      ariaLabel={`Sumber lampiran ${index + 1}`}
                     />
                   </div>
+
+                  {source === 'file' ? (
+                    <div className="space-y-2">
+                      <input
+                        id={`instruction-attachment-file-${index}`}
+                        type="file"
+                        accept={INSTRUCTION_ATTACHMENT_ACCEPT}
+                        className="sr-only"
+                        disabled={isUploading}
+                        onChange={(event) => void handleFileChange(index, event)}
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className={`${editLayout.control} gap-1.5`}
+                        >
+                          <label
+                            htmlFor={`instruction-attachment-file-${index}`}
+                            className={cn(isUploading && 'pointer-events-none opacity-60')}
+                          >
+                            {isUploading ? (
+                              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                            ) : (
+                              <Upload className="size-3.5" aria-hidden />
+                            )}
+                            {isUploading
+                              ? 'Mengunggah...'
+                              : attachment.url
+                                ? 'Ganti file'
+                                : 'Pilih file'}
+                          </label>
+                        </Button>
+                        <span className="text-xs font-medium text-ink-500">
+                          Maks 10MB · PDF, Office, teks, arsip, gambar
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <label
+                        htmlFor={`instruction-attachment-url-${index}`}
+                        className={editLayout.fieldLabel}
+                      >
+                        URL file
+                        <RequiredMark />
+                      </label>
+                      <Input
+                        id={`instruction-attachment-url-${index}`}
+                        value={attachment.url}
+                        onChange={(event) =>
+                          updateAttachment(index, { url: event.target.value })
+                        }
+                        placeholder="https://... atau /files/bucket/object"
+                        className="rounded-lg"
+                      />
+                    </div>
+                  )}
 
                   {previewHref ? (
                     <SafeExternalLink

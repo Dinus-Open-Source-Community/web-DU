@@ -144,8 +144,23 @@
   border-radius: 0.5rem;
 }
 
+/* Node media terpilih (gambar/YouTube) butuh outline agar terlihat bisa
+   dihapus dengan Backspace/Delete. */
+.tiptap-editor-root .ProseMirror img.ProseMirror-selectednode,
+.tiptap-editor-root .ProseMirror div[data-youtube-video].ProseMirror-selectednode,
+.quiz-prompt-editor .ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--ring, #0a84dc);
+  outline-offset: 3px;
+}
+
 .tiptap-editor-root .ProseMirror div[data-youtube-video] {
   margin: 1rem 0;
+}
+
+/* Di mode edit iframe tidak boleh menangkap klik; kalau menangkap, fokus
+   pindah ke iframe dan Backspace tidak sampai ke ProseMirror. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror div[data-youtube-video] iframe {
+  pointer-events: none;
 }
 
 .tiptap-editor-root .ProseMirror ul[data-type='taskList'] {

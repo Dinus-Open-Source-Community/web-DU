@@ -165,6 +165,7 @@ export const API_ROUTES = {
     getByUid: (uid: Uid) => `/lessons/${uid}`,
     updateByUid: (uid: Uid) => `/lessons/${uid}`,
     deleteByUid: (uid: Uid) => `/lessons/${uid}`,
+    validateYoutube: `/lessons/youtube/validate`,
     read: {
       getStatusByLessonUid: (lessonUid: Uid, params?: IQueryParamsPayload) =>
         withQuery(`/lessons/${lessonUid}/read`, params),
@@ -182,6 +183,7 @@ export const API_ROUTES = {
       updateByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       deleteByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       uploadImage: `/lessons/assignment/upload-image`,
+      uploadAttachment: `/lessons/assignment/upload-attachment`,
       submission: {
         getByLessonUid: (lessonUid: Uid) =>
           `/lessons/${lessonUid}/assignment/submission`,

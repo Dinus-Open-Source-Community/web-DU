@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Loader2, MessageSquare, Send } from 'lucide-react'
 
 import { UserAvatarImage } from '@/components/shared/UserAvatarImage'
-import { EmptyState } from '@/components/shared/EmptyState'
-import { QaLottieIllustration } from '@/components/playful/QaLottieIllustration'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { TablePaginationFooter } from '@/components/shared/TablePaginationFooter'
 import { QaForumSkeleton } from '@/components/Admin/QA/ModerationSkeletons'
 import { AdminMetaLabel, AdminQaStatusLabel } from '@/lib/admin/status-label'
@@ -50,11 +49,9 @@ export function QaForum({
 
   if (threads.length === 0) {
     return (
-      <div className={cn(appCardClassName, 'flex flex-col items-center px-6 py-10 text-center')}>
-        <QaLottieIllustration className="mb-2 max-w-[14rem]" height="200px" />
-        <EmptyState
-          hideIcon
-          className="border-0 bg-transparent px-0 py-0"
+      <div className={cn(appCardClassName)}>
+        <DataEmptyState
+          variant="qa"
           title="Belum ada pertanyaan"
           description="Q&A akan muncul di sini ketika siswa memulai diskusi."
         />
