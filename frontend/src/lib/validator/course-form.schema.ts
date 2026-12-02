@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { COURSE_CREATE_AS_DRAFT } from '@/lib/course-form/types'
-import { beResolvableUidSchema, imageUploadFileSchema } from './common'
+import { beResolvableUidSchema, FULL_UUID_REGEX, HEX_UID_PREFIX_REGEX, imageUploadFileSchema } from './common'
 
 /** Selaras `entity.CourseLevel` — PEMULA | MENENGAH | LANJUTAN. */
 export const courseApiLevelSchema = z.enum(['PEMULA', 'MENENGAH', 'LANJUTAN'], {
@@ -26,13 +26,7 @@ export const courseDescriptionSchema = z
   .min(1, 'Deskripsi wajib diisi')
   .max(20000, 'Deskripsi maksimal 20000 karakter')
 
-/** Selaras `entity.Course.Slug` — varchar(255). */
-export const courseSlugSchema = z
-  .string()
-  .trim()
-  .max(255, 'Slug maksimal 255 karakter')
-  .regex(/^[a-z0-9-]*$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung')
-
+/** Selaras `entity.Course.Slot`. */
 export const courseSlotSchema = z
   .number({ message: 'Slot harus berupa angka' })
   .int('Slot harus bilangan bulat')
@@ -50,13 +44,26 @@ export const whatYouLearnSchema = z
   .min(1, 'Minimal satu poin pembelajaran harus diisi')
   .max(50, 'Maksimal 50 poin pembelajaran')
 
+/** UID pilihan wajib di form; pesan dibuat spesifik agar tidak menampilkan istilah "UID". */
+const requiredSelectionUidSchema = (label: string) =>
+  z
+    .string({ message: `${label} wajib dipilih` })
+    .trim()
+    .min(1, `${label} wajib dipilih`)
+    .refine(
+      (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
+      `${label} yang dipilih tidak valid. Pilih ulang dari daftar.`,
+    )
+
+export const courseCategoryUidSchema = requiredSelectionUidSchema('Kategori kursus')
+export const courseTypeUidSchema = requiredSelectionUidSchema('Tipe kursus')
+
 const courseFormFieldsSchema = z.object({
   title: courseTitleSchema,
   subtitle: courseSubtitleSchema,
-  slug: courseSlugSchema.optional(),
   description: courseDescriptionSchema,
-  category_uid: beResolvableUidSchema,
-  course_type_uid: beResolvableUidSchema,
+  category_uid: courseCategoryUidSchema,
+  course_type_uid: courseTypeUidSchema,
   level: courseApiLevelSchema,
   what_you_learn: whatYouLearnSchema,
   slot: courseSlotSchema.optional(),
@@ -73,7 +80,7 @@ export const updateCoursePayloadSchema = courseFormFieldsSchema
   .partial()
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
-    message: 'Minimal satu field harus diisi untuk pembaruan kursus',
+    message: 'Minimal satu data harus diubah untuk pembaruan kursus',
   })
   .superRefine((data, ctx) => {
     if (data.title !== undefined && data.title.trim() === '') {
@@ -109,8 +116,8 @@ export const courseFormValuesSchema = z
     title: courseTitleSchema,
     subtitle: courseSubtitleSchema,
     description: courseDescriptionSchema,
-    categoryUid: beResolvableUidSchema,
-    courseTypeUid: beResolvableUidSchema,
+    categoryUid: courseCategoryUidSchema,
+    courseTypeUid: courseTypeUidSchema,
     level: courseApiLevelSchema,
     whatYouLearn: whatYouLearnSchema,
     slot: optionalNonNegativeNumber,

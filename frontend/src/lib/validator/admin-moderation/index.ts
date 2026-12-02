@@ -27,22 +27,22 @@ export function parseAdminModerationListParams(
 
 export function parseAdminModerationReviewReplyPayload(
   payload: z.input<typeof adminModerationReviewReplyPayloadSchema>,
-  fallback = 'Balasan review tidak valid',
+  fallback = 'Balasan ulasan tidak valid',
 ): AdminModerationReviewReplyPayloadValidated {
   return parseWithValidationMessage(adminModerationReviewReplyPayloadSchema, payload, fallback)
 }
 
 export function parseAdminModerationQnaReplyPayload(
   payload: z.input<typeof adminModerationQnaReplyPayloadSchema>,
-  fallback = 'Balasan Q&A tidak valid',
+  fallback = 'Balasan tanya jawab tidak valid',
 ): AdminModerationQnaReplyPayloadValidated {
   return parseWithValidationMessage(adminModerationQnaReplyPayloadSchema, payload, fallback)
 }
 
-export function parseAdminModerationReviewUidParam(uid: string, fallback = 'UID review tidak valid'): string {
+export function parseAdminModerationReviewUidParam(uid: string, fallback = 'Data ulasan tidak valid'): string {
   return parseWithValidationMessage(adminModerationReviewUidParamSchema, uid, fallback)
 }
 
-export function parseAdminModerationThreadUidParam(uid: string, fallback = 'UID thread tidak valid'): string {
+export function parseAdminModerationThreadUidParam(uid: string, fallback = 'Data diskusi tidak valid'): string {
   return parseWithValidationMessage(adminModerationThreadUidParamSchema, uid, fallback)
 }

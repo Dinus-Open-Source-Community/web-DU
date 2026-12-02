@@ -14,14 +14,14 @@ export * from '../course-review.schema'
 
 export function parseCreateCourseReviewPayload(
   payload: z.input<typeof createCourseReviewPayloadSchema>,
-  fallback = 'Data review tidak valid',
+  fallback = 'Data ulasan tidak valid',
 ): CreateCourseReviewPayloadValidated {
   return parseWithValidationMessage(createCourseReviewPayloadSchema, payload, fallback)
 }
 
 export function parseCreateCourseReviewReplyPayload(
   payload: CreateCourseReviewReplyPayload,
-  fallback = 'Payload balasan review tidak valid',
+  fallback = 'Data balasan ulasan tidak valid',
 ): CreateCourseReviewReplyPayloadValidated {
   return parseWithValidationMessage(createCourseReviewReplyPayloadSchema, payload, fallback)
 }
@@ -29,7 +29,7 @@ export function parseCreateCourseReviewReplyPayload(
 export function parseCourseReviewReplyParams(
   courseUid: string,
   reviewUid: string,
-  fallback = 'Parameter balasan review tidak valid',
+  fallback = 'Parameter balasan ulasan tidak valid',
 ): CourseReviewReplyParamsValidated {
   return parseWithValidationMessage(
     courseReviewReplyParamsSchema,

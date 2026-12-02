@@ -7,22 +7,22 @@ import { richTextContentFormatSchema, richTextEnvelopeSchema } from './rich-text
 export const YOUTUBE_URL_REGEX = /^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]+$/
 
 export const lessonDeliveryTypeSchema = z.enum(['text', 'video'], {
-  message: 'content_type harus text atau video',
+  message: 'Tipe materi tidak valid',
 })
 
 export const uidSchema = beResolvableUidSchema
 
 export const orderIndexSchema = z
-  .number({ message: 'Urutan lesson wajib diisi' })
-  .int('Urutan lesson harus bilangan bulat')
-  .min(1, 'Urutan lesson minimal 1')
-  .max(9999, 'Urutan lesson maksimal 9999')
+  .number({ message: 'Urutan materi wajib diisi' })
+  .int('Urutan materi harus bilangan bulat')
+  .min(1, 'Urutan materi minimal 1')
+  .max(9999, 'Urutan materi maksimal 9999')
 
 export const rfc3339DateTimeSchema = z
   .string()
   .trim()
   .min(1)
-  .refine((value) => !Number.isNaN(Date.parse(value)), 'Format waktu harus RFC3339 yang valid')
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'Format waktu tidak valid')
 
 export const youtubeUrlSchema = z
   .string({ message: 'URL video YouTube wajib diisi' })
@@ -30,7 +30,7 @@ export const youtubeUrlSchema = z
   .min(1, 'URL video YouTube wajib diisi')
   .max(2048, 'URL video terlalu panjang')
   .transform((value) => normalizeYoutubeWatchUrl(value) ?? value)
-  .refine((value) => YOUTUBE_URL_REGEX.test(value), 'video_url harus URL YouTube yang valid (youtube.com/watch?v= atau youtu.be/)')
+  .refine((value) => YOUTUBE_URL_REGEX.test(value), 'Tautan video harus URL YouTube yang valid')
 
 const optionalRfc3339Schema = z.union([rfc3339DateTimeSchema, z.literal('')]).optional()
 
@@ -52,7 +52,7 @@ function validateLessonDeliveryRules(
     if (options?.requireContent && (data.content == null || data.content === undefined)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'content is required for text lessons',
+        message: 'Konten materi wajib diisi',
         path: ['content'],
       })
       return
@@ -70,7 +70,7 @@ function validateLessonDeliveryRules(
     if (videoUrl) {
       ctx.addIssue({
         code: 'custom',
-        message: 'video_url must be empty for text lessons',
+        message: 'Materi teks tidak boleh memiliki tautan video',
         path: ['video_url'],
       })
     }
@@ -81,7 +81,7 @@ function validateLessonDeliveryRules(
     if (!videoUrl) {
       ctx.addIssue({
         code: 'custom',
-        message: 'video_url is required for video lessons',
+        message: 'Tautan video wajib diisi',
         path: ['video_url'],
       })
       return
@@ -90,7 +90,7 @@ function validateLessonDeliveryRules(
     if (!YOUTUBE_URL_REGEX.test(videoUrl)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'video_url must be a valid YouTube URL',
+        message: 'Tautan video harus URL YouTube yang valid',
         path: ['video_url'],
       })
     }
@@ -116,7 +116,7 @@ export const lessonPayloadInputSchema = z
       if (!html) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Konten teks lesson wajib diisi',
+          message: 'Konten materi wajib diisi',
           path: ['contentHtml'],
         })
         return
@@ -137,7 +137,7 @@ export const lessonPayloadInputSchema = z
       if ((data.videoUrl ?? '').trim()) {
         ctx.addIssue({
           code: 'custom',
-          message: 'video_url must be empty for text lessons',
+          message: 'Materi teks tidak boleh memiliki tautan video',
           path: ['videoUrl'],
         })
       }
@@ -148,7 +148,7 @@ export const lessonPayloadInputSchema = z
     if (!normalized || !YOUTUBE_URL_REGEX.test(normalized)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'video_url must be a valid YouTube URL',
+        message: 'Tautan video harus URL YouTube yang valid',
         path: ['videoUrl'],
       })
     }

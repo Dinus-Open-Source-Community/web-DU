@@ -23,7 +23,6 @@ export interface ICourseItem {
   mentors?: ICourseMentorItem[]
   rating?: number
   slot?: number
-  slug: string
   status: string
   subtitle?: string
   thumbnail_url: string
@@ -111,7 +110,6 @@ export interface ICourseDetailItem {
   rating: number
   reviews: ICourseDetailReview[]
   slot: number
-  slug: string
   status: string
   subtitle: string
   thumbnail_url: string

@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
+import { RequiredMark } from '../ui/label'
 
 interface DynamicFieldProps {
   label: string
@@ -11,9 +12,10 @@ interface DynamicFieldProps {
   inputClass?: string
   draft: string
   setDraft: (value: string) => void
+  required?: boolean
 }
 
-export function DynamicListField({ label, items, onChange, placeholder, labelClass, inputClass, draft, setDraft }: DynamicFieldProps) {
+export function DynamicListField({ label, items, onChange, placeholder, labelClass, inputClass, draft, setDraft, required = false }: DynamicFieldProps) {
   const add = () => {
     const v = draft.trim()
     if (!v) return
@@ -23,7 +25,10 @@ export function DynamicListField({ label, items, onChange, placeholder, labelCla
 
   return (
     <div className="flex flex-col gap-2">
-      <span className={labelClass}>{label}</span>
+      <span className={labelClass}>
+        {label}
+        {required ? <RequiredMark /> : null}
+      </span>
       {items.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {items.map((item, i) => (

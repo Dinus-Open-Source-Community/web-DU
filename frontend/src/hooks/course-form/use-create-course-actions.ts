@@ -16,7 +16,7 @@ export function useCreateCourseActions() {
     async (values: CourseFormValues) => {
       const created = await createCourse.mutateAsync(formValuesToCreatePayload(values))
       if (!created.uid) {
-        throw new Error('Backend tidak mengembalikan uid kursus')
+        throw new Error('Kursus berhasil dibuat, tetapi halaman edit tidak dapat dibuka. Muat ulang daftar kursus.')
       }
 
       navigate(dashboardMenu.courseEdit(created.uid), {

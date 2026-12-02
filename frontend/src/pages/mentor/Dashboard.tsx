@@ -13,6 +13,7 @@ import { useCallback } from 'react'
 import { useMentorDashboard } from '@/hooks/use-mentor-dashboard'
 import { useSidebarUser } from '@/hooks/use-sidebar-user'
 import { mentorDashboardLayout } from '@/lib/layout/mentor-dashboard-layout'
+import { resolveActionError } from '@/lib/Message'
 import type { TimelineSeries } from '@/lib/types/utils'
 
 const SCHEDULE_CHART_SERIES: TimelineSeries[] = [
@@ -43,7 +44,7 @@ export default function MentorDashboardPage() {
 
       {kpis.isError ? (
         <DashboardError
-          message={kpis.error?.message ?? 'Terjadi kesalahan saat memuat statistik'}
+          message={resolveActionError(kpis.error, 'Terjadi kesalahan saat memuat statistik')}
           onRetry={() => kpis.refetch()}
         />
       ) : (
@@ -53,7 +54,7 @@ export default function MentorDashboardPage() {
       <ChartCard title="Beban Jadwal Mentor" subtitle="Jumlah sesi dan peserta terjadwal per hari">
         {schedules.isError ? (
           <DashboardError
-            message={schedules.error?.message ?? 'Terjadi kesalahan saat memuat chart jadwal'}
+            message={resolveActionError(schedules.error, 'Terjadi kesalahan saat memuat grafik jadwal')}
             onRetry={() => schedules.refetch()}
           />
         ) : schedules.isLoading ? (
@@ -71,7 +72,7 @@ export default function MentorDashboardPage() {
       >
         {schedules.isError && !schedules.data ? (
           <DashboardError
-            message={schedules.error?.message ?? 'Terjadi kesalahan saat memuat jadwal'}
+            message={resolveActionError(schedules.error, 'Terjadi kesalahan saat memuat jadwal')}
             onRetry={() => schedules.refetch()}
           />
         ) : (

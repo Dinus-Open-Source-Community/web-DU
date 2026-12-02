@@ -8,6 +8,7 @@ import { AuthPageHeader } from '@/components/auth/AuthPageHeader'
 import { authSubmitButtonClassName } from '@/components/auth/constants'
 import { GlobalInput } from '@/components/shared/Input'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import AuthLayout from '@/components/layouts/AuthLayouts'
 import { ROUTES } from '@/lib/routes'
 import { resolveSafeRedirectPath } from '@/lib/security/safe-redirect'
@@ -176,7 +177,10 @@ export default function VerifyOtpPage() {
           <div className="rounded-xl border border-line-light bg-paper-paper p-3.5">
             {isEditingEmail ? (
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-ink-600">Alamat Email</label>
+                <label className="text-xs font-semibold text-ink-600">
+                  Alamat Email
+                  <RequiredMark />
+                </label>
                 <div className="flex items-center gap-2">
                   <GlobalInput
                     type="email"
@@ -226,6 +230,7 @@ export default function VerifyOtpPage() {
           <div className="space-y-3">
             <label className="block text-center text-xs font-bold uppercase tracking-wider text-ink-500">
               Kode OTP 6 Digit
+              <RequiredMark />
             </label>
             <div className="flex items-center justify-center gap-2 sm:gap-3" onPaste={handlePaste}>
               {digits.map((digit, index) => (

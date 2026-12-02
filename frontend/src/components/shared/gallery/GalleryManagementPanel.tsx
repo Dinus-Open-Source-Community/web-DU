@@ -45,6 +45,7 @@ import {
   type DummyGalleryFormValues,
   type DummyGalleryItem,
 } from '@/lib/gallery/dummy-gallery'
+import { resolveActionError } from '@/lib/Message'
 import { cn } from '@/lib/utils'
 
 type DialogState =
@@ -458,8 +459,7 @@ export function GalleryManagementPanel() {
             await remove(uid)
             toast.success('Foto dokumentasi berhasil dihapus.')
           } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Gagal menghapus foto dokumentasi.'
-            toast.error(msg)
+            toast.error(resolveActionError(err, 'Gagal menghapus foto dokumentasi.'))
           }
         }}
       />

@@ -147,7 +147,7 @@ export function StaffSubmissionFeedbackSection({
       )}
 
       <div className="mt-5 space-y-2">
-        <Label htmlFor={composeLabelId} className="text-xs font-semibold text-slate-600">
+        <Label htmlFor={composeLabelId} className="text-xs font-semibold text-slate-600" required>
           {hasFeedback ? 'Perbarui feedback' : 'Tulis feedback'}
         </Label>
         <Textarea

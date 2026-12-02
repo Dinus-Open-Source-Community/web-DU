@@ -15,6 +15,7 @@ import {
 import { resolveSafeEmbedUrl, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import { cn } from '@/lib/utils'
 import { getValidationMessage, imageUploadFileSchema } from '@/lib/validator'
+import { resolveActionError } from '@/lib/Message'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const DIALOG_META: Record<
   TiptapMediaKind,
@@ -123,7 +125,7 @@ export function TipTapMediaDialog({
       const uploadedUrl = await uploadLessonAssignmentImage(validation.data)
       setUrl(uploadedUrl)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengunggah gambar')
+      setError(resolveActionError(err, 'Gagal mengunggah gambar'))
     } finally {
       setIsUploading(false)
     }
@@ -157,21 +159,25 @@ export function TipTapMediaDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <Input
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value)
-              setError(null)
-            }}
-            placeholder={meta.placeholder}
-            aria-label="URL"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleConfirm()
-              }
-            }}
-          />
+          <div className="space-y-2">
+            <Label htmlFor="tiptap-media-url" required>URL</Label>
+            <Input
+              id="tiptap-media-url"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value)
+                setError(null)
+              }}
+              placeholder={meta.placeholder}
+              aria-label="URL"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleConfirm()
+                }
+              }}
+            />
+          </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

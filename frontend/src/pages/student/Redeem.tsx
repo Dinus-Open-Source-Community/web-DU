@@ -8,6 +8,7 @@ import { StudentAppPageShell } from '@/components/student/StudentAppPageShell'
 import { PageHeader } from '@/components/shared/Header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
 import { studentDashboardLayout } from '@/lib/layout/student-dashboard-layout'
 import { useSidebarUser } from '@/hooks/use-sidebar-user'
@@ -114,6 +115,7 @@ export default function StudentRedeemPage() {
               <div className="flex flex-col gap-2">
                 <label htmlFor="redeem-code" className="text-xs font-bold uppercase tracking-wider text-ink-600">
                   Kode Voucher / Token
+                  <RequiredMark />
                 </label>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Input

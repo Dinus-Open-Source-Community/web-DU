@@ -404,7 +404,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		CreatedAt   time.Time  `gorm:"column:created_at"`
 		CourseUID   *uuid.UUID `gorm:"column:course_uid"`
 		CourseTitle *string    `gorm:"column:course_title"`
-		CourseSlug  *string    `gorm:"column:course_slug"`
 	}
 
 	var reviewRows []reviewRow
@@ -415,8 +414,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			cr.comment AS comment,
 			cr.created_at AS created_at,
 			c.uid AS course_uid,
-			c.title AS course_title,
-			c.slug AS course_slug`).
+			c.title AS course_title`).
 		Joins("LEFT JOIN courses AS c ON c.uid = cr.course_uid").
 		Where("cr.user_uid = ?", targetUID).
 		Order("cr.created_at DESC").
@@ -447,15 +445,9 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 				courseTitle = utils.DecryptOrSelf(*review.CourseTitle)
 			}
 
-			courseSlug := ""
-			if review.CourseSlug != nil {
-				courseSlug = *review.CourseSlug
-			}
-
 			courseData = gin.H{
 				"uid":   *review.CourseUID,
 				"title": courseTitle,
-				"slug":  courseSlug,
 			}
 		}
 
@@ -477,7 +469,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		CourseUID   uuid.UUID           `gorm:"column:course_uid"`
 		Title       string              `gorm:"column:title"`
 		Subtitle    string              `gorm:"column:subtitle"`
-		Slug        string              `gorm:"column:slug"`
 		Level       entity.CourseLevel  `gorm:"column:level"`
 		Status      entity.CourseStatus `gorm:"column:status"`
 		IsPublished bool                `gorm:"column:is_published"`
@@ -490,7 +481,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			c.uid AS course_uid,
 			c.title,
 			c.subtitle,
-			c.slug,
 			c.level,
 			c.status,
 			c.is_published,
@@ -515,7 +505,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			"uid":          course.CourseUID,
 			"title":        utils.DecryptOrSelf(course.Title),
 			"subtitle":     utils.DecryptOrSelf(course.Subtitle),
-			"slug":         course.Slug,
 			"level":        course.Level,
 			"status":       course.Status,
 			"is_published": course.IsPublished,
@@ -772,7 +761,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := utils.ValidatePasswordStrength(req.NewPassword); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": err.Error(),
+			"message": validationErrorMessage(err),
 			"data":    nil,
 			"error":   nil,
 		})

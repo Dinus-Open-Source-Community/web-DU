@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -38,7 +39,7 @@ function FieldGroup({
   children,
   className,
 }: {
-  title: string
+  title: ReactNode
   description?: string
   icon?: ReactNode
   children: ReactNode
@@ -165,6 +166,7 @@ export function AssignmentRulesSection({
           <div className="space-y-2">
             <label htmlFor="assignment-status" className={editLayout.fieldLabel}>
               Status tugas
+              <RequiredMark />
             </label>
             <Select
               value={rules.status}
@@ -191,6 +193,7 @@ export function AssignmentRulesSection({
           <div className="space-y-2">
             <label htmlFor="assignment-deadline" className={editLayout.fieldLabel}>
               Tenggat waktu
+              <RequiredMark />
             </label>
             <AssignmentDeadlinePicker
               id="assignment-deadline"
@@ -211,7 +214,7 @@ export function AssignmentRulesSection({
 
       {showSubmissionMethods ? (
         <FieldGroup
-          title="Metode jawaban"
+          title={<>Metode jawaban<RequiredMark /></>}
           description="Pilih minimal satu cara peserta mengirim jawaban."
         >
           <div className="divide-y divide-line-light">
@@ -289,6 +292,7 @@ export function AssignmentRulesSection({
             <div className="space-y-2 pl-7">
               <label htmlFor="max-resubmit-count" className={editLayout.fieldLabel}>
                 Maks. pengumpulan ulang
+                <RequiredMark />
               </label>
               <Input
                 id="max-resubmit-count"

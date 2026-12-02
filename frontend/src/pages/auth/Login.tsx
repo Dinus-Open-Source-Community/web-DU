@@ -12,6 +12,7 @@ import { authSubmitButtonClassName } from '@/components/auth/constants'
 import { GlobalInput } from '@/components/shared/Input'
 import OauthButton from '@/components/shared/OauthButton'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import AuthLayout from '@/components/layouts/AuthLayouts'
 import { Message } from '@/lib/Message'
 import { ROUTES } from '@/lib/routes'
@@ -53,7 +54,9 @@ export default function LoginPage() {
     } catch (err) {
       const appErr = resolveAppErrorSource(err instanceof Error ? err : null)
       const errorMsg = appErr
-        ? getApiErrorMessage(appErr, Message.auth.loginFailed)
+        ? getApiErrorMessage(appErr, Message.auth.loginFailed, {
+            statusMessages: { 401: Message.auth.loginFailed },
+          })
         : Message.auth.loginFailed
 
       if (
@@ -106,6 +109,7 @@ export default function LoginPage() {
                   className="text-sm font-medium text-foreground"
                 >
                   Password
+                  <RequiredMark />
                 </label>
                 <Link
                   to="/auth/forgot-password"

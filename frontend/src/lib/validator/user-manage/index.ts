@@ -18,26 +18,26 @@ export * from '../user-manage.schema'
 
 export function parseManagedUserListParams(
   params?: ManagedUserListParams,
-  fallback = 'Parameter daftar user tidak valid',
+  fallback = 'Parameter daftar pengguna tidak valid',
 ): ManagedUserListParamsValidated {
   return parseWithValidationMessage(managedUserListParamsSchema, params ?? {}, fallback)
 }
 
 export function parseUpdateUserRolePayload(
   payload: UpdateUserRolePayload,
-  fallback = 'Payload perubahan role tidak valid',
+  fallback = 'Data perubahan peran tidak valid',
 ): UpdateUserRolePayloadValidated {
   return parseWithValidationMessage(updateUserRolePayloadSchema, payload, fallback)
 }
 
 export function parseBatchUpdateUserRolePayload(
   payload: BatchUpdateUserRolePayload,
-  fallback = 'Payload perubahan role massal tidak valid',
+  fallback = 'Data perubahan peran tidak valid',
 ): BatchUpdateUserRolePayloadValidated {
   return parseWithValidationMessage(batchUpdateUserRolePayloadSchema, payload, fallback)
 }
 
-export function parseManagedUserUidParam(uid: string, fallback = 'UID user tidak valid'): string {
+export function parseManagedUserUidParam(uid: string, fallback = 'Data pengguna tidak valid'): string {
   return parseWithValidationMessage(managedUserUidParamSchema, uid, fallback)
 }
 

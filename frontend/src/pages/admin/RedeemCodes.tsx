@@ -27,6 +27,7 @@ import { useMentorCourses } from '@/hooks/mentor-courses/use-mentor-courses'
 import { useAuth } from '@/providers/auth-provider'
 import type { IAdminDataTableColumn } from '@/lib/types/components/admin-table'
 import type { IRedeemCodeItem } from '@/services/redeem'
+import { resolveActionError } from '@/lib/Message'
 import {
   appPageTitleClassName,
   appPageSubtitleClassName,
@@ -322,7 +323,7 @@ export default function AdminRedeemCodesPage() {
       if ((redeemData?.items.length ?? 0) === 1 && page > 1) setPage((current) => current - 1)
       setDeleteTarget(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menghapus kode redeem.')
+      toast.error(resolveActionError(error, 'Gagal menghapus kode redeem.'))
     }
   }
 

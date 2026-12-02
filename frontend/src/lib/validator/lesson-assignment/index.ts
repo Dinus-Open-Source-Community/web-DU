@@ -24,7 +24,7 @@ export * from './grade.schema'
 
 export function parseLessonAssignmentUpsertRequest(
   payload: LessonAssignmentUpsertPayload,
-  fallback = 'Payload tugas tidak valid',
+  fallback = 'Data tugas tidak valid',
 ): LessonAssignmentUpsertRequestValidated {
   return parseWithValidationMessage(lessonAssignmentUpsertRequestSchema, payload, fallback)
 }
@@ -40,16 +40,16 @@ export function parseLessonAssignmentSubmissionInput(
 
 export function parseGradeStaffSubmissionPayload(
   payload: IGradeStaffSubmissionPayload,
-  fallback = 'Payload penilaian tidak valid',
+  fallback = 'Data penilaian tidak valid',
 ): GradeStaffSubmissionPayloadValidated {
   return parseWithValidationMessage(gradeStaffSubmissionPayloadSchema, payload, fallback)
 }
 
-export function parseLessonUidParam(uid: string, fallback = 'UID lesson tidak valid'): string {
+export function parseLessonUidParam(uid: string, fallback = 'Data materi tidak valid'): string {
   return parseWithValidationMessage(beResolvableUidSchema, uid, fallback)
 }
 
-export function parseSubmissionUidParam(uid: string, fallback = 'UID submission tidak valid'): string {
+export function parseSubmissionUidParam(uid: string, fallback = 'Data pengumpulan tugas tidak valid'): string {
   return parseWithValidationMessage(beResolvableUidSchema, uid, fallback)
 }
 

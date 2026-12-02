@@ -5,7 +5,6 @@ export type { CourseApiLevel }
 export interface ICourseFormFields {
   title: string
   subtitle: string
-  slug?: string
   description: string
   category_uid: string
   course_type_uid: string

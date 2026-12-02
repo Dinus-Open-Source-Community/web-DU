@@ -50,7 +50,7 @@ function resolveStatusBadge(status?: string) {
 function resolveMetaLabel(course: ICourseItem) {
   const level = course.level ? COURSE_LEVEL_LABELS[course.level.trim().toLowerCase()] ?? course.level : ''
   if (level) return `Level ${level}`
-  return course.slug ? `/${course.slug}` : 'Kursus'
+  return 'Kursus'
 }
 
 function CourseUsageRow({ course }: { course: ICourseItem }) {

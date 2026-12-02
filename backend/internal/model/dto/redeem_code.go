@@ -11,7 +11,6 @@ type RedeemCodeRequest struct {
 type RedeemCodeCourseResponse struct {
 	UID         string `json:"uid" example:"8f12a3bc"`
 	Title       string `json:"title" example:"Dasar Pemrograman Golang"`
-	Slug        string `json:"slug" example:"dasar-pemrograman-golang"`
 	Description string `json:"description" example:"Belajar fundamental Go dari nol"`
 	CoverURL    string `json:"cover_url" example:"https://..."`
 	Level       string `json:"level" example:"Pemula"`

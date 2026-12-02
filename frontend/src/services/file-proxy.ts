@@ -34,7 +34,7 @@ export async function fetchProtectedFileBlob(requestPath: string): Promise<Blob>
     }
 
     return blob
-  }, 'Gagal memuat file')
+  }, 'Gagal memuat berkas')
 }
 
 export async function fetchProtectedFilesBatch(
@@ -53,8 +53,8 @@ export async function fetchProtectedFilesBatch(
       API_ROUTES.files.batchByBucket(bucket),
       { objects: uniqueObjects },
     )
-    return unwrapApiResponse(response.data, 'Gagal memuat file batch')
-  }, 'Gagal memuat file batch')
+    return unwrapApiResponse(response.data, 'Gagal memuat berkas')
+  }, 'Gagal memuat berkas')
 }
 
 export async function fetchProtectedFileObjectUrl(fileReference: string): Promise<string> {

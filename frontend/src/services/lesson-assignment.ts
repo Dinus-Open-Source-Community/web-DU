@@ -13,7 +13,7 @@ import {
 } from '@/lib/validator/lesson-assignment'
 import { API_ROUTES } from './api-path'
 import { api } from './axios'
-import { getApiErrorMessage, isNotFoundApiError, unwrapApiResponse, withApiErrorHandling, type AppErrorSource } from './api-error'
+import { isConflictFromError, isNotFoundApiError, unwrapApiResponse, withApiErrorHandling } from './api-error'
 import type { IResponse } from '@/lib/types/api'
 
 export type SubmitLessonAssignmentInput = SubmitLessonAssignmentPayload
@@ -24,9 +24,8 @@ export type SubmitLessonAssignmentOptions = {
   hasExistingSubmission: boolean
 }
 
-function isAlreadySubmittedError(error: AppErrorSource) {
-  const message = getApiErrorMessage(error, '').toLowerCase()
-  return message.includes('already submitted')
+function isAlreadySubmittedError(error: unknown) {
+  return isConflictFromError(error)
 }
 
 export async function fetchMyLessonAssignmentSubmission(
@@ -38,13 +37,13 @@ export async function fetchMyLessonAssignmentSubmission(
       const response = await api.get<IResponse<LessonAssignmentSubmissionBundleApiRaw>>(
         API_ROUTES.lessons.assignment.submission.getByLessonUid(validatedLessonUid),
       )
-      const data = unwrapApiResponse(response.data, 'Gagal mengambil submission tugas')
+      const data = unwrapApiResponse(response.data, 'Gagal mengambil kiriman tugas')
       return mapLessonAssignmentSubmissionBundle(data)
     } catch (error) {
       if (error instanceof Error && isNotFoundApiError(error)) return null
       throw error
     }
-  }, 'Gagal mengambil submission tugas')
+  }, 'Gagal mengambil kiriman tugas')
 }
 
 function buildSubmissionFormData(input: SubmitLessonAssignmentInput) {

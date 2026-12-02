@@ -761,7 +761,6 @@ func GetMentorDetailFunc(c *gin.Context) {
 		AssignedAt         time.Time                 `gorm:"column:assigned_at"`
 		CourseUID          uuid.UUID                 `gorm:"column:course_uid"`
 		CourseTitle        string                    `gorm:"column:course_title"`
-		CourseSlug         string                    `gorm:"column:course_slug"`
 		CourseStatus       entity.CourseStatus       `gorm:"column:course_status"`
 		CourseCoverURL     string                    `gorm:"column:course_cover_url"`
 		CourseThumbnailURL string                    `gorm:"column:course_thumbnail_url"`
@@ -769,7 +768,7 @@ func GetMentorDetailFunc(c *gin.Context) {
 
 	var assignmentRows []assignmentRow
 	if err := database.DB.Table("courses AS c").
-		Select("COALESCE(cm.status, 'joined') as status, cm.joined_at, COALESCE(cm.created_at, c.created_at) as assigned_at, c.uid as course_uid, c.title as course_title, c.slug as course_slug, c.status as course_status, c.cover_url as course_cover_url, c.thumbnail_url as course_thumbnail_url").
+		Select("COALESCE(cm.status, 'joined') as status, cm.joined_at, COALESCE(cm.created_at, c.created_at) as assigned_at, c.uid as course_uid, c.title as course_title, c.status as course_status, c.cover_url as course_cover_url, c.thumbnail_url as course_thumbnail_url").
 		Joins("LEFT JOIN course_mentors AS cm ON cm.course_uid = c.uid AND cm.mentor_uid = ?", mentorUID).
 		Where("c.mentor_uid = ? OR cm.mentor_uid IS NOT NULL OR c.created_by_uid = ?", mentorUID, mentorUID).
 		Order("cm.created_at DESC").
@@ -792,7 +791,6 @@ func GetMentorDetailFunc(c *gin.Context) {
 		assignedCourses = append(assignedCourses, gin.H{
 			"course_uid":    row.CourseUID,
 			"course_title":  utils.DecryptOrSelf(row.CourseTitle),
-			"course_slug":   row.CourseSlug,
 			"course_status": row.CourseStatus,
 			"cover_url":     row.CourseCoverURL,
 			"thumbnail_url": row.CourseThumbnailURL,

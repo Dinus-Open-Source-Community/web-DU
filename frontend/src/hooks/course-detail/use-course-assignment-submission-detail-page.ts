@@ -23,6 +23,7 @@ import type { StaffGraderDirectoryEntry } from '@/lib/course-detail/staff-grader
 import type { StaffSubmissionViewer } from '@/lib/course-detail/staff-submission-grader-presenter'
 import type { IMentorCourseStudent, IModulesData } from '@/lib/types/course'
 import { deriveLessonsFromModules } from '@/lib/course-detail/derive-lessons-from-modules'
+import { resolveActionError } from '@/lib/Message'
 import { fetchLessonAssignment } from '@/services/lesson-assignment-admin'
 import { fetchLessonAssignmentSubmissions } from '@/services/lesson-assignment-submission'
 
@@ -181,9 +182,12 @@ export function useCourseAssignmentSubmissionDetailPage({
     isLoading: assignmentQuery.isLoading || submissionsQuery.isLoading,
     isError: assignmentQuery.isError || submissionsQuery.isError,
     errorMessage:
-      (assignmentQuery.error as Error | undefined)?.message ??
-      (submissionsQuery.error as Error | undefined)?.message ??
-      null,
+      assignmentQuery.error || submissionsQuery.error
+        ? resolveActionError(
+            assignmentQuery.error ?? submissionsQuery.error,
+            'Gagal memuat data tugas.',
+          )
+        : null,
     backHref: buildAssignmentSubmissionsHref(role, courseUid, lessonUid),
     onSubmitScore: handleSubmitScore,
     onSubmitFeedback: handleSubmitFeedback,

@@ -4,6 +4,7 @@ import { ExternalLink, Globe, Link2, Mail, Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -159,6 +160,10 @@ export function SettingsSocialSection({ userUid }: { userUid: string }) {
       </div>
 
       <div className="flex flex-col gap-3">
+        <label htmlFor="social-url" className="text-sm font-medium text-foreground">
+          Tautan media sosial
+          <RequiredMark />
+        </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Select
             value={platform}
@@ -187,8 +192,10 @@ export function SettingsSocialSection({ userUid }: { userUid: string }) {
           </Select>
 
           <Input
+            id="social-url"
             type="url"
             inputMode="url"
+            required
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             onKeyDown={(event) => {

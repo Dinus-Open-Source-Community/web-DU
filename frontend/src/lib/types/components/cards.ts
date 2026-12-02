@@ -19,7 +19,6 @@ export interface ICardData {
   mentors: IMentor[]
   created_by?: IAuthorCourseItem
   slot: number
-  slug: string
   event_uid?: string | null
   what_you_learn: string[]
   created_at: string

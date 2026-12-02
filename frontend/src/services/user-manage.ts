@@ -1,5 +1,5 @@
 import { api } from './axios'
-import { unwrapApiResponse } from './api-error'
+import { sanitizeApiMessage, unwrapApiResponse } from './api-error'
 import { API_ROUTES } from './api-path'
 import type { IResponse } from '@/lib/types/api'
 import type { ManagedUserDetailApiResponse } from '@/lib/user-manage/user-detail-api-types'
@@ -43,7 +43,7 @@ export async function fetchManagedUserDetail(uid: string) {
   const response = await api.get<IResponse<ManagedUserDetailApiResponse>>(
     API_ROUTES.user.getUserByUid(validatedUid),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil detail user')
+  return unwrapApiResponse(response.data, 'Gagal mengambil detail pengguna')
 }
 
 export async function fetchManagedUsers(params?: ManagedUserListParams) {
@@ -51,7 +51,7 @@ export async function fetchManagedUsers(params?: ManagedUserListParams) {
   const response = await api.get<IResponse<ManagedUsersListResponse>>(
     API_ROUTES.user.getAllManagedUsers(validatedParams),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil daftar user')
+  return unwrapApiResponse(response.data, 'Gagal mengambil daftar pengguna')
 }
 
 export async function updateManagedUserRole(uid: string, payload: UpdateUserRolePayload) {
@@ -61,7 +61,7 @@ export async function updateManagedUserRole(uid: string, payload: UpdateUserRole
     API_ROUTES.user.updateUserRoleByUid(validatedUid),
     validatedPayload,
   )
-  return unwrapApiResponse(response.data, 'Gagal memperbarui role user')
+  return unwrapApiResponse(response.data, 'Gagal memperbarui peran pengguna')
 }
 
 export async function batchUpdateManagedUserRole(payload: BatchUpdateUserRolePayload) {
@@ -70,7 +70,7 @@ export async function batchUpdateManagedUserRole(payload: BatchUpdateUserRolePay
     API_ROUTES.user.batchUpdateUserRole,
     validatedPayload,
   )
-  return unwrapApiResponse(response.data, 'Gagal memperbarui role user secara massal')
+  return unwrapApiResponse(response.data, 'Gagal memperbarui peran pengguna secara massal')
 }
 
 export async function deleteManagedUser(uid: string) {
@@ -80,7 +80,7 @@ export async function deleteManagedUser(uid: string) {
   )
 
   if (response.data.success === false) {
-    throw new Error(response.data.message || response.data.error || 'Gagal menghapus user')
+    throw new Error(sanitizeApiMessage(response.data.message, 'Gagal menghapus pengguna'))
   }
 
   return response.data

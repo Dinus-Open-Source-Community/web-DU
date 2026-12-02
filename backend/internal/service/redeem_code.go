@@ -407,7 +407,6 @@ func RedeemCourseCodeFunc(c *gin.Context) {
 		Course: dto.RedeemCodeCourseResponse{
 			UID:         course.Uid.String(),
 			Title:       course.Title,
-			Slug:        course.Slug,
 			Description: course.Description,
 			CoverURL:    course.CoverURL,
 			Level:       string(course.Level),

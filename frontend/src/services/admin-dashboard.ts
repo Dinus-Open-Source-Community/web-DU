@@ -10,5 +10,5 @@ export async function fetchDashboardKpis() {
   const response = await api.get<IResponse<AdminKpi[]>>(
     API_ROUTES.admin.dashboard.kpis({}),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil data KPI dashboard')
+  return unwrapApiResponse(response.data, 'Gagal mengambil data statistik dasbor')
 }

@@ -3,6 +3,7 @@ import { FileText, Film } from "lucide-react";
 import { TiptapEditor } from "@/components/shared/TipTapEditor";
 import { LessonVideoEditor } from "@/components/shared/LessonVideoEditor";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RequiredMark } from "@/components/ui/label";
 import { getLessonKey } from "@/lib/course-edit/mappers";
 import type { EditableLesson } from "@/lib/course-edit/types";
 import type { LessonDeliveryType } from "@/lib/types/lesson";
@@ -85,23 +86,29 @@ export function LessonContentPanel({
       {(showEditor || !isLoadingDetail) && (
         <div key={`${lessonKey}-${lesson.contentType}`} className="min-w-0">
           {showEditor && lesson.contentType === "text" && (
-            <TiptapEditor
-              key={`${lessonKey}-text`}
-              initialContent={lesson.contentHtml || "<p></p>"}
-              onChange={(html: string) => {
-                onPatchLesson(lessonKey, (current) => {
-                  if (current.contentType !== "text") return current;
-                  if (normalizeRichText(current.contentHtml) === normalizeRichText(html)) {
-                    return current;
-                  }
-                  return {
-                    ...current,
-                    contentHtml: html,
-                    contentFormat: "tiptap",
-                  };
-                });
-              }}
-            />
+            <div className="space-y-2">
+              <p className={editLayout.fieldLabel}>
+                Konten materi
+                <RequiredMark />
+              </p>
+              <TiptapEditor
+                key={`${lessonKey}-text`}
+                initialContent={lesson.contentHtml || "<p></p>"}
+                onChange={(html: string) => {
+                  onPatchLesson(lessonKey, (current) => {
+                    if (current.contentType !== "text") return current;
+                    if (normalizeRichText(current.contentHtml) === normalizeRichText(html)) {
+                      return current;
+                    }
+                    return {
+                      ...current,
+                      contentHtml: html,
+                      contentFormat: "tiptap",
+                    };
+                  });
+                }}
+              />
+            </div>
           )}
 
           {showEditor && lesson.contentType === "video" && (

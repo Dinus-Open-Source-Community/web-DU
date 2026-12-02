@@ -16,6 +16,7 @@ import { useDeleteRedeemCode, useRedeemCodes } from '@/hooks/use-redeem-codes'
 import { appCardClassName, appPageSubtitleClassName, appPageTitleClassName } from '@/lib/design/app-shell-tokens'
 import type { IAdminDataTableColumn } from '@/lib/types/components/admin-table'
 import type { IRedeemCodeItem } from '@/services/redeem'
+import { resolveActionError } from '@/lib/Message'
 import { cn } from '@/lib/utils'
 
 const dateFormatter = new Intl.DateTimeFormat('id-ID', {
@@ -62,7 +63,7 @@ export default function MentorRedeemCodesPage() {
       if (items.length === 1 && page > 1) setPage((current) => current - 1)
       setDeleteTarget(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menghapus kode redeem.')
+      toast.error(resolveActionError(error, 'Gagal menghapus kode redeem.'))
     }
   }
 
@@ -202,7 +203,7 @@ export default function MentorRedeemCodesPage() {
           <DashboardError message="Gagal memuat pilihan kursus. Muat ulang untuk menggunakan filter kursus." onRetry={() => void coursesQuery.refetch()} />
         )}
         {codesQuery.isError ? (
-          <DashboardError message={codesQuery.error.message} onRetry={() => void codesQuery.refetch()} />
+          <DashboardError message={resolveActionError(codesQuery.error, 'Gagal memuat daftar kode redeem.')} onRetry={() => void codesQuery.refetch()} />
         ) : (
           <AdminDataTable
             columns={columns} data={filteredItems} keyField={(item) => item.uid} variant="admin"

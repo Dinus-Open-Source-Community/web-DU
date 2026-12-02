@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { resolveActionError } from '@/lib/Message'
 import {
   Dialog,
   DialogContent,
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogScrollArea } from '@/components/ui/dialog-scroll-area'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Label, RequiredMark } from '@/components/ui/label'
 import { CourseLevelLabel } from '@/components/shared/CourseLevel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { ICourseItem } from '@/lib/types/data/course'
@@ -279,8 +280,7 @@ export function GenerateRedeemCodeDialog({
       toast.success(`Kode redeem "${result.code}" berhasil dibuat!`)
       onSuccess?.(result)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Gagal membuat kode redeem.'
-      toast.error(message)
+      toast.error(resolveActionError(err, 'Gagal membuat kode redeem.'))
     }
   }
 
@@ -477,7 +477,7 @@ export function GenerateRedeemCodeDialog({
               <div className="space-y-2">
                 <Label htmlFor="course-select" className="text-xs font-bold uppercase tracking-wider text-ink-700 flex items-center gap-1.5">
                   <BookOpen className="size-3.5 text-primary" />
-                  1. Pilih Kursus <span className="text-destructive">*</span>
+                  1. Pilih Kursus <RequiredMark />
                 </Label>
 
                 <div className="relative">
@@ -811,7 +811,7 @@ export function GenerateRedeemCodeDialog({
               {/* 4. KUOTA & MASA BERLAKU */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line-light">
                 <div className="space-y-1.5">
-                  <Label htmlFor="max-uses" className="text-xs font-semibold text-ink-700">
+                  <Label htmlFor="max-uses" className="text-xs font-semibold text-ink-700" required>
                     Batas Kuota Penggunaan
                   </Label>
                   <Input

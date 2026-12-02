@@ -43,12 +43,12 @@ export const resetPasswordFormSchema = z
 /** Query OAuth callback — selaras redirect BE ke `/auth/oauth/callback`. */
 export const oauthCallbackParamsSchema = z
   .object({
-    token: z.string().trim().min(1, 'Token OAuth tidak valid').max(4096, 'Token OAuth terlalu panjang').optional(),
-    expires_at: z.string().trim().max(64, 'Expires at terlalu panjang').optional(),
-    error: z.string().trim().max(128, 'Error OAuth terlalu panjang').optional(),
+    token: z.string().trim().min(1, 'Sesi login tidak valid').max(4096, 'Sesi login tidak valid').optional(),
+    expires_at: z.string().trim().max(64, 'Sesi login tidak valid').optional(),
+    error: z.string().trim().max(128, 'Sesi login tidak valid').optional(),
   })
   .refine((data) => Boolean(data.token) || Boolean(data.error), {
-    message: 'Token OAuth atau error wajib ada',
+    message: 'Sesi login tidak valid',
   })
 
 export type LoginFormValues = z.output<typeof loginSchema>
