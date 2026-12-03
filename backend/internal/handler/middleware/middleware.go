@@ -130,6 +130,22 @@ func AuthMiddleware() gin.HandlerFunc {
 	}
 }
 
+// AuthCookieName adalah cookie token yang diset frontend. Hanya dipakai untuk
+// request baca file (<img>, <video>, tautan unduhan) yang tidak bisa membawa
+// header Authorization. Jangan pakai untuk endpoint mutasi.
+const AuthCookieName = "du_access_token"
+
+// AuthenticateFileRequest mencoba header Authorization lebih dulu, lalu
+// fallback ke cookie token untuk request file read-only.
+func AuthenticateFileRequest(c *gin.Context) bool {
+	if strings.TrimSpace(c.GetHeader("Authorization")) == "" {
+		if token, err := c.Cookie(AuthCookieName); err == nil && strings.TrimSpace(token) != "" {
+			c.Request.Header.Set("Authorization", "Bearer "+strings.TrimSpace(token))
+		}
+	}
+	return Authenticate(c)
+}
+
 // RequireRoleMiddleware memvalidasi bahwa pengguna yang telah diautentikasi memiliki salah satu role yang diizinkan.
 func RequireRoleMiddleware(allowedRoles ...entity.UserRole) gin.HandlerFunc {
 	return func(c *gin.Context) {

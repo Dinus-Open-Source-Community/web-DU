@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import TiptapImage from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Bold, Italic, FileCode2, ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,7 +10,7 @@ import { toast } from 'sonner'
 import { toRichTextEnvelope } from '@/lib/rich-text'
 import type { IRichTextEnvelope } from '@/lib/types/rich-text'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
-import { createTiptapCodeBlockExtension } from '@/lib/tiptap-extensions'
+import { createTiptapCodeBlockExtension, TiptapProxyImage } from '@/lib/tiptap-extensions'
 import { cn } from '@/lib/utils'
 import '@/styles/tiptap-editor.css'
 
@@ -51,7 +50,7 @@ export function QuizQuestionTiptapEditor({
         horizontalRule: false,
       }),
       createTiptapCodeBlockExtension(),
-      TiptapImage.configure({
+      TiptapProxyImage.configure({
         inline: true,
         allowBase64: true,
         HTMLAttributes: {

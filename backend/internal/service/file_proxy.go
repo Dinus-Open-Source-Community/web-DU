@@ -108,7 +108,7 @@ func GetFileFunc(c *gin.Context) {
 
 	protected := bucket == utils.GetBucketAssignments()
 	if protected {
-		if !middleware.Authenticate(c) {
+		if !middleware.AuthenticateFileRequest(c) {
 			return
 		}
 		user, ok := getAuthenticatedUser(c)
@@ -171,7 +171,7 @@ func GetFilesBatchFunc(c *gin.Context) {
 
 	protected := bucket == utils.GetBucketAssignments()
 	if protected {
-		if !middleware.Authenticate(c) {
+		if !middleware.AuthenticateFileRequest(c) {
 			return
 		}
 		user, ok := getAuthenticatedUser(c)

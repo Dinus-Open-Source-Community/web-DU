@@ -3,6 +3,7 @@ import { ImagePlus, Upload } from 'lucide-react'
 
 import { useProtectedFile } from '@/hooks/files/use-protected-file'
 import { courseFormLayout } from '@/lib/course-form/layout'
+import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
 import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { cn } from '@/lib/utils'
 
@@ -14,7 +15,11 @@ type CourseFormCoverFieldProps = {
 export function CourseFormCoverField({ previewUrl, onFileChange }: CourseFormCoverFieldProps) {
   const normalizedPreview = normalizeStorageFileReference(previewUrl)
   const { displayUrl } = useProtectedFile(normalizedPreview)
-  const resolvedPreview = displayUrl ?? normalizedPreview
+  const resolvedPreview =
+    displayUrl ??
+    (isResolvableProtectedFileReference(normalizedPreview)
+      ? null
+      : normalizedPreview)
   const hasCover = Boolean(resolvedPreview)
 
   return (

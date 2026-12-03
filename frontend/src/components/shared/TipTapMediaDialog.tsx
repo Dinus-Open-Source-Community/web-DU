@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImageIcon, Link2, Video } from 'lucide-react'
 
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { useProtectedFile } from '@/hooks/files/use-protected-file'
-import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
+import {
+  isResolvableProtectedFileReference,
+  parseProtectedFileReference,
+} from '@/lib/files/parse-protected-file-reference'
 import {
   getYoutubeEmbedUrl,
   normalizeTiptapMediaUrl,
@@ -94,14 +98,14 @@ export function TipTapMediaDialog({
   const trimmedUrl = normalizeTiptapMediaUrl(url)
   const protectedFile = useProtectedFile(kind === 'image' ? trimmedUrl : null)
   const publicPreviewSrc = kind === 'image' ? resolveSafeImageSrc(trimmedUrl) : null
-  const previewImageSrc = protectedFile.displayUrl ?? publicPreviewSrc
+  const isProtectedImage = isResolvableProtectedFileReference(trimmedUrl)
+  const previewImageSrc =
+    protectedFile.displayUrl ?? (isProtectedImage ? null : publicPreviewSrc)
   const youtubeEmbed = useMemo(
     () => (kind === 'youtube' ? getYoutubeEmbedUrl(trimmedUrl) : null),
     [kind, trimmedUrl],
   )
-  const canPreviewImage = Boolean(
-    previewImageSrc || isResolvableProtectedFileReference(trimmedUrl),
-  )
+  const canPreviewImage = Boolean(previewImageSrc || isProtectedImage)
 
   useEffect(() => {
     if (!canPreviewImage) {
@@ -236,14 +240,24 @@ export function TipTapMediaDialog({
             {kind === 'link' && (
               <div className="min-h-[72px] rounded-lg border border-dashed border-input bg-card p-3">
                 {trimmedUrl ? (
-                  <SafeExternalLink
-                    href={trimmedUrl}
-                    className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
-                    fallback={<p className="text-sm text-amber-700">URL tautan tidak valid.</p>}
-                  >
-                    <ExternalLink className="h-4 w-4 shrink-0" />
-                    {trimmedUrl}
-                  </SafeExternalLink>
+                  parseProtectedFileReference(trimmedUrl) ? (
+                    <ProtectedFileLink
+                      href={trimmedUrl}
+                      className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
+                    >
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                      {trimmedUrl}
+                    </ProtectedFileLink>
+                  ) : (
+                    <SafeExternalLink
+                      href={trimmedUrl}
+                      className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
+                      fallback={<p className="text-sm text-amber-700">URL tautan tidak valid.</p>}
+                    >
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                      {trimmedUrl}
+                    </SafeExternalLink>
+                  )
                 ) : (
                   <p className="text-sm text-muted-foreground">Tautan akan tampil di sini.</p>
                 )}

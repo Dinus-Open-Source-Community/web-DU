@@ -1,8 +1,11 @@
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
+import { useProtectedFile } from '@/hooks/files/use-protected-file'
 import type { LessonDetailItem } from '@/lib/types/course'
 import { parseLessonContent } from '@/lib/rich-text'
+import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { resolveSafeEmbedUrl, resolveSafeExternalHref } from '@/lib/security/safe-external-url'
 import { cn } from '@/lib/utils'
 import { LessonContentSkeleton } from './LessonViewerSkeleton'
@@ -78,7 +81,13 @@ function LessonRichContent({
 }
 
 function LessonVideo({ lesson, theme }: { lesson: LessonDetailItem; theme: LessonThemeMode }) {
-  const videoUrl = lesson.video_url?.trim() ?? ''
+  const rawVideoUrl = lesson.video_url?.trim() ?? ''
+  const videoUrl =
+    normalizeStorageFileReference(rawVideoUrl) ?? rawVideoUrl
+  const protectedVideo = useProtectedFile(videoUrl)
+  const directVideoSrc =
+    protectedVideo.displayUrl ??
+    (videoUrl && !isResolvableProtectedFileReference(videoUrl) ? videoUrl : null)
   const frameClassName = cn('mx-auto w-full max-w-[920px] overflow-hidden rounded-lg border bg-black', theme === 'dark' ? 'border-zinc-800' : 'border-line-light')
 
   if (!videoUrl) {
@@ -95,12 +104,22 @@ function LessonVideo({ lesson, theme }: { lesson: LessonDetailItem; theme: Lesso
     )
   }
 
-  const directVideoSrc = resolveSafeExternalHref(videoUrl)
-  if (directVideoSrc) {
+  if (
+    directVideoSrc &&
+    (directVideoSrc.startsWith('blob:') || resolveSafeExternalHref(directVideoSrc))
+  ) {
     return (
       <video controls className={frameClassName}>
         <source src={directVideoSrc} />
       </video>
+    )
+  }
+
+  if (protectedVideo.isLoading) {
+    return (
+      <div className={cn(frameClassName, 'flex aspect-video items-center justify-center text-sm text-zinc-300')}>
+        Memuat video...
+      </div>
     )
   }
 

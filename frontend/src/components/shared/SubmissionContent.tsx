@@ -2,7 +2,6 @@ import type { SubmissionContentBlock } from '@/lib/types/course'
 import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { ProtectedImage } from '@/components/shared/ProtectedImage'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
-import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { resolveSafeExternalHref, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import '@/styles/tiptap-editor.css'
@@ -73,13 +72,13 @@ export function SubmissionContentView({ blocks, className }: SubmissionContentVi
               )
             case 'link':
               return (
-                <SafeExternalLink
+                <ProtectedFileLink
                   key={i}
                   href={b.url}
                   className="break-all text-sm font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {b.label ?? b.url}
-                </SafeExternalLink>
+                </ProtectedFileLink>
               )
             case 'quiz':
               return (

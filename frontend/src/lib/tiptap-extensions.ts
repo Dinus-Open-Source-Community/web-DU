@@ -29,12 +29,28 @@ import { getEmbedUrlFromYoutubeUrl } from '@tiptap/extension-youtube'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 
 import { CodeBlockView } from '@/components/shared/tiptap/CodeBlockView'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { resolveSafeExternalHref } from '@/lib/security/safe-external-url'
 
 const DEFAULT_PLACEHOLDER =
   'Tulis modul dan konten kursus di sini. Gunakan toolbar untuk format dan sisipkan video YouTube.'
 
 const lowlight = createLowlight(common)
+
+/** Image node yang menormalkan URL Garage lama ke proxy backend. */
+export const TiptapProxyImage = TiptapImage.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      src: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          normalizeStorageFileReference(element.getAttribute('src')) ??
+          element.getAttribute('src'),
+      },
+    }
+  },
+})
 
 function createResizableYoutubeExtension() {
   return YoutubeExtension.extend({
@@ -212,7 +228,7 @@ export function createTiptapExtensions(placeholder = DEFAULT_PLACEHOLDER): Exten
       underline: {},
     }),
     createTiptapCodeBlockExtension(),
-    TiptapImage.configure({
+    TiptapProxyImage.configure({
       inline: false,
       allowBase64: true,
       resize: {
