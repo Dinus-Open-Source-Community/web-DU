@@ -1,6 +1,7 @@
 import type { SubmissionContentBlock } from '@/lib/types/course'
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
+import { ProtectedImage } from '@/components/shared/ProtectedImage'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
-import { SafeExternalImage } from '@/components/shared/SafeExternalImage'
 import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { resolveSafeExternalHref, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
@@ -35,11 +36,10 @@ export function SubmissionContentView({ blocks, className }: SubmissionContentVi
 
               return (
                 <figure key={i} className="overflow-hidden rounded-xl border border-line-light bg-paper-paper/50">
-                  <SafeExternalImage
+                  <ProtectedImage
                     src={imageSrc}
                     width={320}
                     height={200}
-                    loading="lazy"
                     alt={b.alt ?? 'Lampiran gambar'}
                     className="max-h-72 w-full object-contain"
                   />
@@ -52,13 +52,13 @@ export function SubmissionContentView({ blocks, className }: SubmissionContentVi
 
               return (
                 <div key={i} className="space-y-1.5">
-                  <SafeExternalLink
+                  <ProtectedFileLink
                     href={fileHref}
-                    download={b.fileName}
+                    fileName={b.fileName}
                     className="inline-flex items-center gap-2 rounded-xl border border-line-light bg-paper-white px-3 py-2 text-sm font-medium text-primary hover:bg-paper-paper"
                   >
                     Unduh {b.fileName}
-                  </SafeExternalLink>
+                  </ProtectedFileLink>
                   {b.description && <p className="text-xs text-ink-500">{b.description}</p>}
                 </div>
               )

@@ -1,7 +1,9 @@
 import type { ChangeEvent } from 'react'
 import { ImagePlus, Upload } from 'lucide-react'
 
+import { useProtectedFile } from '@/hooks/files/use-protected-file'
 import { courseFormLayout } from '@/lib/course-form/layout'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { cn } from '@/lib/utils'
 
 type CourseFormCoverFieldProps = {
@@ -10,7 +12,10 @@ type CourseFormCoverFieldProps = {
 }
 
 export function CourseFormCoverField({ previewUrl, onFileChange }: CourseFormCoverFieldProps) {
-  const hasCover = Boolean(previewUrl)
+  const normalizedPreview = normalizeStorageFileReference(previewUrl)
+  const { displayUrl } = useProtectedFile(normalizedPreview)
+  const resolvedPreview = displayUrl ?? normalizedPreview
+  const hasCover = Boolean(resolvedPreview)
 
   return (
     <div className="flex flex-col gap-2">
@@ -19,7 +24,7 @@ export function CourseFormCoverField({ previewUrl, onFileChange }: CourseFormCov
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         {hasCover ? (
           <img
-            src={previewUrl!}
+            src={resolvedPreview!}
             width={320}
             height={200}
             loading="lazy"
@@ -36,7 +41,7 @@ export function CourseFormCoverField({ previewUrl, onFileChange }: CourseFormCov
         >
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             onChange={onFileChange}
             aria-label={hasCover ? 'Ganti cover kursus' : 'Unggah cover kursus'}

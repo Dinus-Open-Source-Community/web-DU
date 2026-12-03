@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import { getInitials, isUsableAvatarSrc } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
@@ -18,18 +19,19 @@ export function MentorPortrait({
   initialsClassName,
 }: MentorPortraitProps) {
   const [failed, setFailed] = useState(false)
+  const normalizedPhoto = normalizeAvatarDisplayUrl(photo)
 
   useEffect(() => {
     setFailed(false)
-  }, [photo])
+  }, [normalizedPhoto])
 
-  const showPhoto = isUsableAvatarSrc(photo) && !failed
+  const showPhoto = isUsableAvatarSrc(normalizedPhoto) && !failed
 
   return (
     <div className={cn('flex h-full w-full items-center justify-center', className)}>
       {showPhoto ? (
         <img
-          src={photo!}
+          src={normalizedPhoto!}
           alt={name}
           loading="lazy"
           className="h-full w-full object-cover object-[center_25%]"

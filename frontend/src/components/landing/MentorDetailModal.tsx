@@ -14,6 +14,7 @@ import { MentorPortrait } from '@/components/landing/MentorPortrait'
 import { SOCIAL_ICONS } from '@/components/profile/SettingsSocialSection'
 import type { LandingMentor } from '@/lib/landing/mentors'
 import { getCourseInitial } from '@/lib/course-cover'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { socialPlatformLabel } from '@/lib/profile/social-links'
 import { formatRoleLabel } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
@@ -240,7 +241,11 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                         Memuat kurikulum kelas...
                       </li>
                     ) : assignments.length > 0 ? (
-                      assignments.map((course) => (
+                      assignments.map((course) => {
+                        const thumbnail = normalizeStorageFileReference(
+                          course.thumbnail_url || course.cover_url,
+                        )
+                        return (
                         <li key={course.course_uid}>
                           <Link
                             to={ROUTES.courseDetail(course.course_uid)}
@@ -253,9 +258,9 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                               >
                                 {getCourseInitial(course.course_title)}
                               </span>
-                              {course.thumbnail_url || course.cover_url ? (
+                              {thumbnail ? (
                                 <img
-                                  src={course.thumbnail_url || course.cover_url}
+                                  src={thumbnail}
                                   alt=""
                                   loading="lazy"
                                   className="absolute inset-0 size-full object-cover"
@@ -278,7 +283,8 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                             </span>
                           </Link>
                         </li>
-                      ))
+                        )
+                      })
                     ) : (
                       <li className="rounded-xl border border-dashed border-ink-900/20 bg-paper-panel p-4 text-center font-mono text-xs text-ink-500">
                         Belum ada kelas aktif yang ditugaskan saat ini.

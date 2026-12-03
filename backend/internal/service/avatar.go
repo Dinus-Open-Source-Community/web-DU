@@ -49,6 +49,10 @@ func PostAvatarFunc(c *gin.Context) {
 	// Ambil data userID dari context yang sudah diset oleh middleware
 	userID, _ := c.Get(middleware.UIDCK)
 
+	var previousUser entity.User
+	_ = database.DB.Select("avatar_url").Where("uid = ?", userID).First(&previousUser).Error
+	previousAvatarURL := previousUser.AvatarURL
+
 	var avatarURL string
 	file, err := c.FormFile("avatar")
 
@@ -58,6 +62,16 @@ func PostAvatarFunc(c *gin.Context) {
 			"message": "Failed to process avatar file",
 			"data":    nil,
 			"error":   err.Error(),
+		})
+		return
+	}
+
+	if file == nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "File avatar wajib diunggah (field: avatar)",
+			"data":    nil,
+			"error":   nil,
 		})
 		return
 	}
@@ -115,12 +129,24 @@ func PostAvatarFunc(c *gin.Context) {
 		return
 	}
 
+	if previousAvatarURL != "" && previousAvatarURL != avatarURL {
+		deleteAvatarObject(previousAvatarURL)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "Updated avatar successfully!",
 		"data":    gin.H{"avatar_url": avatarURL},
 		"error":   nil,
 	})
+}
+
+func deleteAvatarObject(fileURL string) {
+	bucket, objectKey, err := utils.BucketAndObjectFromPublicURL(fileURL)
+	if err != nil || objectKey == "" || bucket != utils.GetBucketAvatars() {
+		return
+	}
+	_ = utils.DeleteFile(bucket, objectKey)
 }
 
 // @Summary      Get avatar image (Public)

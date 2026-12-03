@@ -14,6 +14,7 @@ import {
   collectManagedUsersListImageReferences,
 } from '@/lib/files'
 import { useProtectedFileMap } from '@/hooks/files/use-protected-file-map'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import {
   fetchAdminCourses,
   fetchAdminCourseByUid,
@@ -262,7 +263,10 @@ export function useCourseCandidateStudents(courseUid: string, params: IQueryPara
       ...query.data,
       users: query.data.users.map((user) => ({
         ...user,
-        avatar_url: (user.avatar_url ? fileMap.getDisplayUrl(user.avatar_url) : undefined) || user.avatar_url,
+        avatar_url:
+          (user.avatar_url
+            ? fileMap.getDisplayUrl(normalizeAvatarDisplayUrl(user.avatar_url))
+            : undefined) || user.avatar_url,
       })),
     }
   }, [fileMap, query.data])

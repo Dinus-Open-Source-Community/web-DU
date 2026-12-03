@@ -23,6 +23,7 @@ import {
 import type { StaffGraderDirectoryEntry } from '@/lib/course-detail/staff-grader-directory'
 import type { StaffSubmissionViewer } from '@/lib/course-detail/staff-submission-grader-presenter'
 import type { IMentorCourseStudent, IModulesData } from '@/lib/types/course'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import { deriveLessonsFromModules } from '@/lib/course-detail/derive-lessons-from-modules'
 import { resolveActionError } from '@/lib/Message'
 import { fetchLessonAssignment } from '@/services/lesson-assignment-admin'
@@ -59,7 +60,7 @@ export function useCourseAssignmentSubmissionDetailPage({
     return {
       uid: user.uid,
       name: user.name,
-      avatar_url: user.avatar_url ?? '',
+      avatar_url: normalizeAvatarDisplayUrl(user.avatar_url) ?? '',
       role: user.role,
     }
   }, [user])

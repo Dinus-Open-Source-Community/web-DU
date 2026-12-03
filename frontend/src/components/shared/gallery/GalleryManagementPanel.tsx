@@ -62,7 +62,7 @@ export function GalleryManagementPanel() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
 
-  const { items, meta, isLoading, create, update, remove } = useDummyGallery({
+  const { items, meta, isLoading, error, reload, create, update, remove } = useDummyGallery({
     page,
     perPage: pageSize,
     search,
@@ -191,6 +191,15 @@ export function GalleryManagementPanel() {
       </div>
 
       {/* Content Area */}
+      {error ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+          <span>{error}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
+            Coba lagi
+          </Button>
+        </div>
+      ) : null}
+
       {isLoading ? (
         <GallerySkeleton viewMode={viewMode} count={pageSize} />
       ) : filtered.length === 0 ? (

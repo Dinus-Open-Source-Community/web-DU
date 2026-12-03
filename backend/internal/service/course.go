@@ -6,6 +6,7 @@ import (
 	"backend/internal/handler/middleware"
 	"backend/internal/model/entity"
 	"backend/internal/utils"
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -20,6 +21,17 @@ import (
 func parseFormBool(v string) bool {
 	v = strings.TrimSpace(strings.ToLower(v))
 	return v == "true" || v == "1"
+}
+
+func deleteCourseCoverObject(fileURL string) {
+	if strings.TrimSpace(fileURL) == "" {
+		return
+	}
+	bucket, objectKey, err := utils.BucketAndObjectFromPublicURL(fileURL)
+	if err != nil || objectKey == "" || bucket != utils.GetBucketCourses() {
+		return
+	}
+	_ = utils.DeleteFile(bucket, objectKey)
 }
 
 func parseWhatYouLearn(c *gin.Context) (json.RawMessage, error) {
@@ -214,9 +226,19 @@ func PostAdminCourseFunc(c *gin.Context) {
 		file, err = c.FormFile("thumbnail")
 	}
 	if err == nil && file != nil {
-		// Upload to MinIO
+		// Upload to MinIO setelah validasi + re-encode agar bukan file arbitrer.
 		bucket := utils.GetBucketCourses()
-		url, err := utils.UploadFile(file, bucket)
+		data, ext, contentType, validationErr := utils.ValidateAndReencodeCourseCover(file)
+		if validationErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cover kursus tidak valid. Gunakan JPG, PNG, atau WebP maksimal 5MB.",
+				"data":    nil,
+				"error":   validationErr.Error(),
+			})
+			return
+		}
+		url, err := utils.UploadFileFromReader(bytes.NewReader(data), int64(len(data)), bucket, "cover"+ext, contentType)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
@@ -492,13 +514,24 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 		}
 	}
 
+	oldCoverURL := course.CoverURL
 	file, err := c.FormFile("cover")
 	if err != nil || file == nil {
 		file, err = c.FormFile("thumbnail")
 	}
 	if err == nil && file != nil {
 		bucket := utils.GetBucketCourses()
-		url, err := utils.UploadFile(file, bucket)
+		data, ext, contentType, validationErr := utils.ValidateAndReencodeCourseCover(file)
+		if validationErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cover kursus tidak valid. Gunakan JPG, PNG, atau WebP maksimal 5MB.",
+				"data":    nil,
+				"error":   validationErr.Error(),
+			})
+			return
+		}
+		url, err := utils.UploadFileFromReader(bytes.NewReader(data), int64(len(data)), bucket, "cover"+ext, contentType)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
@@ -520,6 +553,9 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 			"error":   err.Error(),
 		})
 		return
+	}
+	if oldCoverURL != "" && oldCoverURL != course.CoverURL {
+		deleteCourseCoverObject(oldCoverURL)
 	}
 	cache.InvalidateCourse(course.Uid.String())
 

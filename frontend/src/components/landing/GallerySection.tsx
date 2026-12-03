@@ -95,7 +95,24 @@ type PhotoProps = {
 }
 
 function Photo({ img, aspect, mobileAspect }: PhotoProps) {
+  const [failed, setFailed] = useState(false)
   const aspectCls = mobileAspect ? cn(mobileAspect, `md:${aspect}`) : aspect
+
+  if (failed) {
+    return (
+      <div
+        className={cn(
+          'flex w-full items-center justify-center bg-paper-panel text-ink-400',
+          aspectCls,
+        )}
+        role="img"
+        aria-label={`Foto gagal dimuat: ${img.alt}`}
+      >
+        <Camera className="size-6" aria-hidden />
+      </div>
+    )
+  }
+
   return (
     <div className="relative overflow-hidden">
       <img
@@ -103,6 +120,7 @@ function Photo({ img, aspect, mobileAspect }: PhotoProps) {
         alt={img.alt}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
         className={cn(
           'w-full object-cover object-center',
           aspectCls,
@@ -464,6 +482,9 @@ export function GalleryBentoGrid({
                 <img
                   src={photos[activeIdx].src}
                   alt={photos[activeIdx].alt}
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none'
+                  }}
                   className="max-h-[58vh] sm:max-h-[62vh] w-auto max-w-full rounded-xl border border-white/15 object-contain shadow-[0_16px_48px_rgba(0,0,0,0.7)]"
                 />
 
@@ -519,7 +540,14 @@ export function GalleryBentoGrid({
                         )}
                         title={`Lihat foto ${pIdx + 1}: ${p.caption}`}
                       >
-                        <img src={p.src} alt={p.alt} className="size-full object-cover" />
+                        <img
+                          src={p.src}
+                          alt={p.alt}
+                          onError={(event) => {
+                            event.currentTarget.style.display = 'none'
+                          }}
+                          className="size-full object-cover"
+                        />
                       </button>
                     )
                   })}
@@ -554,7 +582,7 @@ export default function GallerySection() {
   const rawY = useTransform(scrollYProgress, [0, 1], [72, 0])
   const y = useSpring(rawY, { stiffness: 120, damping: 24, mass: 0.35 })
 
-  const { items, isLoading } = useDummyGallery({ page: 1, perPage: GALLERY_PREVIEW_COUNT })
+  const { items, isLoading, error, reload } = useDummyGallery({ page: 1, perPage: GALLERY_PREVIEW_COUNT })
   const photos: GalleryImage[] = useMemo(() => {
     return items.slice(0, GALLERY_PREVIEW_COUNT).map((item) => ({
       src: item.src,
@@ -624,6 +652,18 @@ export default function GallerySection() {
         </div>
 
         {/* Grid Bento Scrapbook */}
+        {error ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-3 text-sm font-medium text-rose-800">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="rounded-lg border-2 border-rose-900 bg-paper-white px-3 py-1 text-xs font-bold"
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : null}
         <GalleryBentoGrid photos={photos} isLoading={isLoading} />
       </motion.div>
     </section>

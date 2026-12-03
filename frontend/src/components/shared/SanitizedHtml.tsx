@@ -1,9 +1,17 @@
 'use client'
 
 import { useMemo } from 'react'
-import parse, { Element, type DOMNode } from 'html-react-parser'
+import parse, {
+  domToReact,
+  Element,
+  type DOMNode,
+  type HTMLReactParserOptions,
+} from 'html-react-parser'
 
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
+import { ProtectedImage } from '@/components/shared/ProtectedImage'
 import { ReadOnlyCodeBlock } from '@/components/shared/tiptap/ReadOnlyCodeBlock'
+import { parseProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
 import { sanitizeInlineHtml, sanitizeRichHtml } from '@/lib/security/sanitize-html'
 import { cn } from '@/lib/utils'
 
@@ -40,21 +48,51 @@ function readLanguage(codeNode: Element | null): string | null {
 }
 
 function renderRichHtml(clean: string) {
-  return parse(clean, {
+  const options: HTMLReactParserOptions = {
     replace: (domNode) => {
-      if (domNode.type !== 'tag' || domNode.name !== 'pre') return
-      const codeNode = findElement(domNode, 'code')
-      const code = codeNode ? readNodeText(codeNode) : readNodeText(domNode)
-      const title = domNode.attribs['data-code-title'] ?? null
-      return (
-        <ReadOnlyCodeBlock
-          code={code}
-          language={readLanguage(codeNode)}
-          title={title}
-        />
-      )
+      if (domNode.type !== 'tag') return
+
+      if (domNode.name === 'pre') {
+        const codeNode = findElement(domNode, 'code')
+        const code = codeNode ? readNodeText(codeNode) : readNodeText(domNode)
+        const title = domNode.attribs['data-code-title'] ?? null
+        return (
+          <ReadOnlyCodeBlock
+            code={code}
+            language={readLanguage(codeNode)}
+            title={title}
+          />
+        )
+      }
+
+      if (domNode.name === 'img') {
+        const { src, alt, width, height, class: className, title } = domNode.attribs
+        if (!src) return
+        return (
+          <ProtectedImage
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            className={className}
+            title={title}
+          />
+        )
+      }
+
+      if (domNode.name === 'a') {
+        const { href, class: className, title } = domNode.attribs
+        if (!href || !parseProtectedFileReference(href)) return
+        return (
+          <ProtectedFileLink href={href} className={className} fileName={title}>
+            {domToReact(domNode.children as DOMNode[], options)}
+          </ProtectedFileLink>
+        )
+      }
     },
-  })
+  }
+
+  return parse(clean, options)
 }
 
 export function SanitizedHtml({ html, className, variant = 'rich' }: SanitizedHtmlProps) {

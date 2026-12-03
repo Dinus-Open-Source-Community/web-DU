@@ -129,6 +129,12 @@ export const imageUploadFileSchema = z
     'Format gambar harus JPEG (jpg/jpeg/jfif), PNG, WebP, atau GIF',
   )
 
+/** Cover kursus: JPG/PNG/WebP, max 5 MiB, GIF/SVG ditolak. */
+export const courseCoverFileSchema = imageUploadFileSchema.refine(
+  (file) => file.type !== 'image/gif',
+  'GIF tidak didukung untuk cover kursus. Gunakan JPG, PNG, atau WebP.',
+)
+
 /** Selaras `utils.ValidateAndReencodeAvatar` — jpg/jpeg/png/gif, max 5 MiB. */
 export const avatarUploadFileSchema = z
   .instanceof(File, { message: 'Silakan pilih file foto terlebih dahulu' })

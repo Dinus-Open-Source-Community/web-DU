@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { COURSE_MASTER_LABELS, type CourseMasterKind } from '@/lib/course-master/types'
 import type { ICourseItem } from '@/lib/types/course'
@@ -56,7 +57,9 @@ function resolveMetaLabel(course: ICourseItem) {
 }
 
 function CourseUsageRow({ course }: { course: ICourseItem }) {
-  const thumbnail = course.thumbnail_url || course.cover_url
+  const thumbnail = normalizeStorageFileReference(
+    course.thumbnail_url || course.cover_url,
+  )
   const badge = resolveStatusBadge(course.status)
 
   return (

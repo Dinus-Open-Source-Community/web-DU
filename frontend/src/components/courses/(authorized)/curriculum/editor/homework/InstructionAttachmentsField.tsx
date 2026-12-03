@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { ExternalLink, Link2, Loader2, Plus, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RequiredMark } from '@/components/ui/label'
@@ -235,13 +235,14 @@ export function InstructionAttachmentsField({
                   )}
 
                   {previewHref ? (
-                    <SafeExternalLink
+                    <ProtectedFileLink
                       href={previewHref}
+                      fileName={attachment.name}
                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                       <ExternalLink className="size-3.5" aria-hidden />
                       Pratinjau link
-                    </SafeExternalLink>
+                    </ProtectedFileLink>
                   ) : null}
                 </div>
               </li>

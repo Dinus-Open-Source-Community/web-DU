@@ -1,4 +1,4 @@
-import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { parseLessonContent } from '@/lib/rich-text'
 import type { LessonAssignmentSubmissionRecord } from '@/lib/lesson-assignment/types'
@@ -33,12 +33,13 @@ export function AssignmentTextSubmissionView({ submission, theme }: AssignmentTe
 
       {submission.fileUrl ? (
         <div className="space-y-1.5">
-          <SafeExternalLink
+          <ProtectedFileLink
             href={submission.fileUrl}
+            fileName={submission.fileOriginalFilename}
             className="inline-flex items-center rounded-xl border px-3 py-2 text-sm font-medium text-primary hover:bg-primary/5"
           >
             {submission.fileOriginalFilename || 'Unduh lampiran'}
-          </SafeExternalLink>
+          </ProtectedFileLink>
           {submission.fileDescription ? (
             <p className={cn('text-xs', isDark ? 'text-zinc-400' : 'text-ink-500')}>{submission.fileDescription}</p>
           ) : null}

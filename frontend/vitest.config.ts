@@ -12,5 +12,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // tests/*.test.mjs memakai node:test, bukan Vitest.
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 })

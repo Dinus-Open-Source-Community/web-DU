@@ -299,7 +299,7 @@ func ResendOTPFunc(c *gin.Context) {
 		if retryAfter, ok := OTPRetryAfter(err); ok {
 			c.JSON(http.StatusTooManyRequests, gin.H{
 				"success": false,
-				"message": err.Error(),
+				"message": fmt.Sprintf("Harap tunggu %d detik sebelum meminta kode baru. Coba lagi setelah itu.", retryAfter),
 				"data": gin.H{
 					"retry_after": retryAfter,
 				},
