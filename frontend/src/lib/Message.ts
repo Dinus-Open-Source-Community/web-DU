@@ -137,6 +137,8 @@ export const Message = {
     saveFailed: 'Penilaian gagal disimpan. Silakan coba lagi.',
   },
   review: {
+    created: 'Ulasan berhasil dikirim.',
+    createFailed: 'Ulasan gagal dikirim. Silakan coba lagi.',
     replySent: 'Balasan ulasan berhasil dikirim.',
     replyFailed: 'Balasan ulasan gagal dikirim. Silakan coba lagi.',
   },

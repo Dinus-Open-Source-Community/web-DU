@@ -7,6 +7,8 @@ import GuestLayout from '@/components/layouts/GuestLayouts'
 import { Button } from '@/components/ui/button'
 import { StickerStar, StickerSparkle } from '@/components/playful/Stickers'
 import { useCourseDetailWithCategories } from '@/hooks/use-course'
+import { useCreateCourseReview } from '@/hooks/use-course-mutations'
+import type { CreateCourseReviewPayload } from '@/lib/course-review/types'
 import { filterPublishedCourses } from '@/lib/course-catalog/available-courses'
 import { isCoursePublished } from '@/lib/course-detail/publish-state'
 import { Message } from '@/lib/Message'
@@ -19,6 +21,7 @@ export default function PublicCourseDetailPage() {
   const navigate = useNavigate()
   const { isAuthenticated, profile } = useAuth()
   const { courseCategories, courseDetail, popularCourses, isLoading } = useCourseDetailWithCategories(courseUid ?? '')
+  const createCourseReview = useCreateCourseReview()
 
   const isEnrolled = Boolean(
     courseDetail.data &&
@@ -27,6 +30,18 @@ export default function PublicCourseDetailPage() {
           c.uid === courseDetail.data?.uid &&
           (c.enrollment_status === 'active' || c.enrollment_status === 'completed'),
       ),
+  )
+  const hasReviewed = Boolean(
+    profile?.uid &&
+      courseDetail.data?.reviews?.some((review) => review.user?.uid === profile.uid),
+  )
+  const handleSubmitReview = useCallback(
+    async (payload: CreateCourseReviewPayload) => {
+      const uid = courseDetail.data?.uid
+      if (!uid) return
+      await createCourseReview.mutateAsync({ courseUid: uid, payload })
+    },
+    [courseDetail.data?.uid, createCourseReview],
   )
   const isCourseFull = Boolean(
     courseDetail.data?.slot &&
@@ -139,6 +154,10 @@ export default function PublicCourseDetailPage() {
               sidebarCta: enrollButton,
               PopularCourse: publishedPopularCourses,
               isEnrolled,
+              canReview: isAuthenticated && profile?.role === 'student' && isEnrolled,
+              hasReviewed,
+              isSubmittingReview: createCourseReview.isPending,
+              onSubmitReview: handleSubmitReview,
             }}
           />
         </section>

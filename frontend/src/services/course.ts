@@ -28,8 +28,10 @@ import {
 import { normalizeCourseDetailItem } from '@/lib/course-review/mappers'
 import type { ManagedUserItem } from '@/lib/types/features/user-manage'
 import type {
+  CreateCourseReviewPayload,
   CreateCourseReviewReplyPayload,
   CreateCourseReviewReplyResponse,
+  CreateCourseReviewResponse,
 } from '@/lib/course-review/types'
 import {
   parseCourseUidParam,
@@ -39,6 +41,7 @@ import {
 } from '@/lib/validator/course-form'
 import {
   parseCourseReviewReplyParams,
+  parseCreateCourseReviewPayload,
   parseCreateCourseReviewReplyPayload,
 } from '@/lib/validator/course-review'
 import { parseCourseListParams, parseJoinCourseUidParam } from '@/lib/validator/query'
@@ -197,6 +200,19 @@ export async function fetchCourseProgress(courseUid: string) {
     API_ROUTES.courses.getProgressByUid(validatedUid),
   )
   return unwrapApiResponse(response.data, 'Gagal mengambil kemajuan kursus')
+}
+
+export async function createCourseReview(
+  courseUid: string,
+  payload: CreateCourseReviewPayload,
+) {
+  const validatedUid = parseCourseUidParam(courseUid)
+  const validatedPayload = parseCreateCourseReviewPayload(payload)
+  const response = await api.post<IResponse<CreateCourseReviewResponse>>(
+    API_ROUTES.courses.createReviewByUid(validatedUid),
+    validatedPayload,
+  )
+  return unwrapApiResponse(response.data, 'Gagal mengirim ulasan')
 }
 
 export async function replyToCourseReview(

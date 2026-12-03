@@ -20,6 +20,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
 
@@ -1220,10 +1221,42 @@ func DeleteUserService(c *gin.Context) {
 		return
 	}
 
-	if err := database.DB.Delete(&targetUser).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
+	if targetUser.Role == entity.SuperAdminRole {
+		var superAdminCount int64
+		if err := database.DB.Model(&entity.User{}).
+			Where("role = ?", entity.SuperAdminRole).
+			Count(&superAdminCount).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "Failed to validate super admin count",
+				"data":    nil,
+				"error":   err.Error(),
+			})
+			return
+		}
+		if superAdminCount <= 1 {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cannot delete the last super admin",
+				"data":    nil,
+				"error":   nil,
+			})
+			return
+		}
+	}
+
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		return deleteUserDependenciesTx(tx, targetUser.Uid, adminUid)
+	}); err != nil {
+		status := http.StatusInternalServerError
+		message := "Failed to delete user"
+		if isForeignKeyViolation(err) {
+			status = http.StatusConflict
+			message = "User still has related data; deletion was canceled"
+		}
+		c.JSON(status, gin.H{
 			"success": false,
-			"message": "Failed to delete user",
+			"message": message,
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -1240,6 +1273,101 @@ func DeleteUserService(c *gin.Context) {
 		"data":    nil,
 		"error":   nil,
 	})
+}
+
+// deleteUserDependenciesTx menghapus semua data milik user dan melepaskan
+// referensi yang masih dibutuhkan (kursus, penilaian, dan berkas). Semua
+// langkah berjalan dalam satu transaksi agar kegagalan FK tidak menyisakan
+// data setengah terhapus.
+func deleteUserDependenciesTx(tx *gorm.DB, userUID, actingAdminUID uuid.UUID) error {
+	submissionUIDs := tx.Model(&entity.LessonAssignmentSubmission{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	reviewUIDs := tx.Model(&entity.CourseReview{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	qaThreadUIDs := tx.Model(&entity.CourseQaThread{}).
+		Select("uid").
+		Where("author_uid = ?", userUID)
+
+	enrollmentUIDs := tx.Model(&entity.Enrollment{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	steps := []struct {
+		query string
+		args  []any
+		model any
+	}{
+		{"lesson_assignment_submission_uid IN (?)", []any{submissionUIDs}, &entity.LessonAssignmentSubmissionAttempt{}},
+		{"course_review_uid IN (?) OR replier_uid = ?", []any{reviewUIDs, userUID}, &entity.CourseReviewReply{}},
+		{"thread_uid IN (?) OR author_uid = ?", []any{qaThreadUIDs, userUID}, &entity.CourseQaReply{}},
+		{"enrollment_uid IN (?)", []any{enrollmentUIDs}, &entity.LessonReading{}},
+	}
+
+	for _, step := range steps {
+		if err := tx.Where(step.query, step.args...).Delete(step.model).Error; err != nil {
+			return err
+		}
+	}
+
+	// Referensi nullable: konten tetap ada, jejak pembuat/penilai dilepas.
+	nullableReferences := []struct {
+		model  any
+		column string
+	}{
+		{&entity.LessonAssignmentSubmission{}, "graded_by_uid"},
+		{&entity.Course{}, "mentor_uid"},
+		{&entity.Course{}, "created_by_uid"},
+		{&entity.Gallery{}, "created_by_uid"},
+		{&entity.RedeemCode{}, "created_by_uid"},
+	}
+
+	for _, ref := range nullableReferences {
+		if err := tx.Model(ref.model).Where(ref.column+" = ?", userUID).UpdateColumn(ref.column, nil).Error; err != nil {
+			return err
+		}
+	}
+
+	// assigned_by_uid wajib terisi; alihkan ke admin yang menghapus agar
+	// penugasan mentor tidak ikut hilang.
+	if err := tx.Where("mentor_uid = ?", userUID).Delete(&entity.CourseMentor{}).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&entity.CourseMentor{}).
+		Where("assigned_by_uid = ?", userUID).
+		UpdateColumn("assigned_by_uid", actingAdminUID).Error; err != nil {
+		return err
+	}
+
+	ownedRows := []struct {
+		model any
+		query string
+	}{
+		{&entity.LessonAssignmentView{}, "user_uid = ?"},
+		{&entity.LessonAssignmentSubmission{}, "user_uid = ?"},
+		{&entity.CourseReview{}, "user_uid = ?"},
+		{&entity.CourseQaThread{}, "author_uid = ?"},
+		{&entity.RedeemCodeUsage{}, "user_uid = ?"},
+		{&entity.Enrollment{}, "user_uid = ?"},
+		{&entity.OTP{}, "user_uid = ?"},
+		{&entity.EmailChangeRequest{}, "user_uid = ?"},
+	}
+
+	for _, row := range ownedRows {
+		if err := tx.Where(row.query, userUID).Delete(row.model).Error; err != nil {
+			return err
+		}
+	}
+
+	return tx.Delete(&entity.User{}, userUID).Error
+}
+
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
 // GetAllUsersService returns a paginated list of users with optional filters and sorting.
