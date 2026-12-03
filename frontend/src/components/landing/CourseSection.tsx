@@ -3,17 +3,14 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
-  Compass,
-  Layers,
-  Rocket,
   Star,
-  type LucideIcon,
 } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/playful/Reveal'
 import { useLandingMotion } from '@/components/playful/LandingMotion'
 import { StickerTape, StickerStar, StickerSquiggle, StickerSparkle } from '@/components/playful/Stickers'
+import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
 import { LANDING_COPY } from '@/lib/landing/copy'
 import { useCourses } from '@/hooks/use-course'
 import { apiLevelToUi } from '@/lib/course-form/level'
@@ -27,8 +24,6 @@ const CARD_ACCENTS = [
   { bg: 'bg-note-peach' },
   { bg: 'bg-note-sky' },
 ] as const
-
-const FALLBACK_ICONS: LucideIcon[] = [BookOpen, Compass, Layers, Rocket]
 
 const TAPE_POSITIONS = [
   'absolute -top-2 left-6 -rotate-2',
@@ -145,7 +140,6 @@ export default function CourseSection() {
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
             {courses.map((item, i) => {
               const accent = CARD_ACCENTS[i % CARD_ACCENTS.length]
-              const FallbackIcon = FALLBACK_ICONS[i % FALLBACK_ICONS.length]
               const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
               const levelLabel = apiLevelToUi(item.level)
               const detailHref = ROUTES.courseDetail(item.uid)
@@ -169,10 +163,12 @@ export default function CourseSection() {
                           accent.bg,
                         )}
                       >
-                        {/* Fallback Icon */}
-                        <div className="absolute inset-0 flex items-center justify-center p-3 select-none opacity-35">
-                          <FallbackIcon className="size-8 text-ink-900" />
-                        </div>
+                        {/* Fallback huruf awal nama kursus */}
+                        <CourseCardCoverFallback
+                          name={item.title}
+                          className="absolute inset-0 rounded-none bg-transparent p-3"
+                          letterClassName="text-5xl text-ink-900/25"
+                        />
 
                         {item.cover_url ? (
                           <img

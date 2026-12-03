@@ -45,6 +45,7 @@ const CardMentor = ({
         <CourseCardCover
           src={image}
           alt={data.title}
+          name={data.title}
           fill
           imgClassName="rounded-t-xl rounded-b-none transition-transform duration-500 group-hover:scale-[1.03]"
         />

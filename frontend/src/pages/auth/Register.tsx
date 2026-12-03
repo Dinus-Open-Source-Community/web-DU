@@ -46,10 +46,29 @@ export default function RegisterPage() {
         { name, email, password, confirmPassword },
         Message.common.validationFailed,
       )
-      await signUp(payload)
-      toast.success('Pendaftaran berhasil! Silakan periksa email kamu untuk kode OTP verifikasi.')
+      const result = await signUp(payload)
+      const otpSent = result.otp_sent !== false
+      const retryAfter = result.retry_after ?? 0
+
+      if (otpSent) {
+        toast.success('Pendaftaran berhasil! Silakan periksa email kamu untuk kode OTP verifikasi.')
+      } else if (retryAfter > 0) {
+        toast.error(
+          `Kode OTP sebelumnya masih berlaku. Tunggu ${retryAfter} detik untuk meminta kode baru.`,
+        )
+      } else {
+        toast.error(
+          'Akun berhasil dibuat, tetapi kode OTP gagal dikirim. Silakan kirim ulang kode dari halaman verifikasi.',
+        )
+      }
+
       navigate(ROUTES.verifyOtp, {
-        state: { email: payload.email, from: location.state?.from },
+        state: {
+          email: payload.email,
+          from: location.state?.from,
+          otpSent,
+          retryAfter,
+        },
       })
     } catch (err) {
       toast.error(

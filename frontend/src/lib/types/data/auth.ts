@@ -20,6 +20,8 @@ export interface IAuthTokenResponse {
 export interface IRegisterResponse {
   email?: string
   requires_verification?: boolean
+  otp_sent?: boolean
+  retry_after?: number
   token?: string
   expires_at?: string
 }

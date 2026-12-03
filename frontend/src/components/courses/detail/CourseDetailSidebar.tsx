@@ -50,6 +50,7 @@ export function CourseDetailSidebar({
         <CourseCardCover
           src={previewImage}
           alt="Pratinjau kursus"
+          name={title}
           fill
           sizes="(max-width: 1024px) 100vw, 420px"
         />

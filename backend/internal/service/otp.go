@@ -6,11 +6,11 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log"
 	"math/big"
 	"net/http"
-	"strings"
 	"time"
 
 	"backend/internal/database"
@@ -23,6 +23,26 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const otpResendCooldown = 60 * time.Second
+
+// OTPCooldownError menandai permintaan OTP yang masih dalam masa tunggu.
+type OTPCooldownError struct {
+	RemainingSeconds int
+}
+
+func (e *OTPCooldownError) Error() string {
+	return fmt.Sprintf("Harap tunggu %d detik sebelum meminta kode baru. Coba lagi setelah itu.", e.RemainingSeconds)
+}
+
+// OTPRetryAfter mengambil sisa waktu tunggu dari error cooldown.
+func OTPRetryAfter(err error) (int, bool) {
+	var cooldown *OTPCooldownError
+	if !errors.As(err, &cooldown) {
+		return 0, false
+	}
+	return cooldown.RemainingSeconds, true
+}
+
 // GenerateAndSendOTP membuat kode OTP 6-digit acak, menyimpannya di DB (dalam bentuk hash),
 // dan mengirimkan email dengan template HTML Gmail.
 func GenerateAndSendOTP(user *entity.User, purpose string) error {
@@ -30,9 +50,11 @@ func GenerateAndSendOTP(user *entity.User, purpose string) error {
 	var lastOTP entity.OTP
 	err := database.DB.Where("user_uid = ? AND purpose = ?", user.Uid, purpose).
 		Order("created_at desc").First(&lastOTP).Error
-	if err == nil && time.Since(lastOTP.CreatedAt) < 60*time.Second {
-		remaining := int(60 - time.Since(lastOTP.CreatedAt).Seconds())
-		return fmt.Errorf("Harap tunggu %d detik sebelum meminta kode baru", remaining)
+	if err == nil {
+		if elapsed := time.Since(lastOTP.CreatedAt); elapsed < otpResendCooldown {
+			remaining := int((otpResendCooldown - elapsed).Seconds()) + 1
+			return &OTPCooldownError{RemainingSeconds: remaining}
+		}
 	}
 
 	// 2. Generate 6 digit angka acak menggunakan crypto/rand
@@ -77,6 +99,10 @@ func GenerateAndSendOTP(user *entity.User, purpose string) error {
 	m := mailer.GetMailer()
 	if err := m.SendOTP(email, name, code, 10); err != nil {
 		log.Printf("[otp] Gagal mengirim email OTP ke %s: %v", email, err)
+		// Jangan biarkan OTP yang gagal terkirim memicu cooldown 60 detik.
+		if deleteErr := database.DB.Delete(&newOTP).Error; deleteErr != nil {
+			log.Printf("[otp] Gagal menghapus OTP gagal kirim: %v", deleteErr)
+		}
 		return fmt.Errorf("Gagal mengirim email OTP: %w", err)
 	}
 
@@ -270,15 +296,24 @@ func ResendOTPFunc(c *gin.Context) {
 	}
 
 	if err := GenerateAndSendOTP(&user, entity.PurposeVerifyAccount); err != nil {
-		message := "Gagal mengirim kode OTP. Coba lagi beberapa saat lagi."
-		if strings.HasPrefix(err.Error(), "Harap tunggu") {
-			message = err.Error()
+		if retryAfter, ok := OTPRetryAfter(err); ok {
+			c.JSON(http.StatusTooManyRequests, gin.H{
+				"success": false,
+				"message": err.Error(),
+				"data": gin.H{
+					"retry_after": retryAfter,
+				},
+				"error": "OTP cooldown",
+			})
+			return
 		}
-		c.JSON(http.StatusTooManyRequests, gin.H{
+
+		log.Printf("[otp] Gagal mengirim ulang OTP ke %s: %v", req.Email, err)
+		c.JSON(http.StatusBadGateway, gin.H{
 			"success": false,
-			"message": message,
+			"message": "Gagal mengirim kode OTP. Coba lagi beberapa saat lagi.",
 			"data":    nil,
-			"error":   err.Error(),
+			"error":   "OTP delivery failed",
 		})
 		return
 	}

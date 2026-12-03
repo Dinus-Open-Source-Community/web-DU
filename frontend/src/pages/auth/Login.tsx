@@ -17,6 +17,7 @@ import AuthLayout from '@/components/layouts/AuthLayouts'
 import { Message } from '@/lib/Message'
 import { ROUTES } from '@/lib/routes'
 import { resolveSafeRedirectPath } from '@/lib/security/safe-redirect'
+import type { IResponse } from '@/lib/types/api'
 import { parseLoginPayload } from '@/lib/validator/auth'
 import { useAuth } from '@/providers/auth-provider'
 import { getApiErrorMessage, resolveAppErrorSource } from '@/services/api-error'
@@ -63,12 +64,27 @@ export default function LoginPage() {
         errorMsg.toLowerCase().includes('verifikasi') ||
         (isAxiosError(appErr) && appErr.response?.status === 403)
       ) {
+        let otpSent = true
+        let retryAfter = 0
+
+        if (isAxiosError(appErr)) {
+          const data = (
+            appErr.response?.data as
+              | IResponse<{ otp_sent?: boolean; retry_after?: number }>
+              | undefined
+          )?.data
+          otpSent = data?.otp_sent !== false
+          retryAfter = typeof data?.retry_after === 'number' ? data.retry_after : 0
+        }
+
         toast.error(errorMsg)
         navigate(ROUTES.verifyOtp, {
           state: {
             email,
             from: location.state?.from,
             authChoice: location.state?.authChoice,
+            otpSent,
+            retryAfter,
           },
         })
         return

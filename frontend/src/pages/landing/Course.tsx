@@ -5,17 +5,13 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Compass,
-  Layers,
-  Rocket,
   Search as SearchIcon,
-  Sparkles,
   Star,
   X,
-  type LucideIcon,
 } from 'lucide-react'
 
 import GuestLayout from '@/components/layouts/GuestLayouts'
+import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
 import {
   Select,
   SelectContent,
@@ -43,8 +39,6 @@ const CARD_ACCENTS = [
   { bg: 'bg-note-lavender' },
   { bg: 'bg-note-pink' },
 ] as const
-
-const FALLBACK_ICONS: LucideIcon[] = [BookOpen, Compass, Layers, Rocket, Sparkles]
 
 const TAPE_POSITIONS = [
   'absolute -top-2.5 left-6 -rotate-2',
@@ -378,7 +372,6 @@ export default function CoursePage() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {paginatedCourses.map((course, i) => {
                     const accent = CARD_ACCENTS[i % CARD_ACCENTS.length]
-                    const FallbackIcon = FALLBACK_ICONS[i % FALLBACK_ICONS.length]
                     const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
                     const levelLabel = apiLevelToUi(course.level)
                     const detailHref = ROUTES.courseDetail(course.uid)
@@ -404,9 +397,11 @@ export default function CoursePage() {
                               accent.bg,
                             )}
                           >
-                            <div className="absolute inset-0 flex items-center justify-center p-3 select-none opacity-30">
-                              <FallbackIcon className="size-8 text-ink-900" />
-                            </div>
+                            <CourseCardCoverFallback
+                              name={course.title}
+                              className="absolute inset-0 rounded-none bg-transparent p-3"
+                              letterClassName="text-5xl text-ink-900/25"
+                            />
 
                             {course.cover_url || course.thumbnail_url ? (
                               <img

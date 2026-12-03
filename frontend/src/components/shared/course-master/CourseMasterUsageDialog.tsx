@@ -1,4 +1,4 @@
-import { BookOpen, FolderTree, Layers3 } from 'lucide-react'
+import { FolderTree, Layers3 } from 'lucide-react'
 
 import { Badge, type AppBadgeVariant } from '@/components/ui/badge'
 import {
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
 import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { COURSE_MASTER_LABELS, type CourseMasterKind } from '@/lib/course-master/types'
 import type { ICourseItem } from '@/lib/types/course'
@@ -60,12 +61,23 @@ function CourseUsageRow({ course }: { course: ICourseItem }) {
 
   return (
     <li className="flex items-center gap-3 rounded-xl border border-line-light bg-paper-white p-2.5 transition-colors hover:border-ink-900/20 hover:bg-paper-paper/60">
-      <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-paper-paper ring-1 ring-inset ring-ink-900/5">
+      <div className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-inset ring-ink-900/5">
+        <CourseCardCoverFallback
+          name={course.title}
+          className="rounded-none"
+          letterClassName="text-base"
+        />
         {thumbnail ? (
-          <img src={thumbnail} alt="" loading="lazy" className="size-full object-cover" />
-        ) : (
-          <BookOpen className="size-4 text-ink-400" aria-hidden />
-        )}
+          <img
+            src={thumbnail}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none'
+            }}
+          />
+        ) : null}
       </div>
 
       <div className="min-w-0 flex-1">
