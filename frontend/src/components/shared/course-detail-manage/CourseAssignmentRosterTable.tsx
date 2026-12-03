@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Initials } from "@/lib/func/func";
+import { formatLearningProgressLabel } from "@/lib/learning/progress";
 import { manageDetailLayout } from "@/lib/course-detail/manage-detail-layout";
 import type { ICourseAssignmentRosterRow } from "@/lib/types/features/course-detail-assignments";
 import { cn } from "@/lib/utils";
@@ -163,7 +164,7 @@ export function CourseAssignmentRosterTable({
                       {row.student.student_name}
                     </p>
                     <p className="text-xs text-ink-500">
-                      Progress {Math.round(row.student.progress)}%
+                      Progress {formatLearningProgressLabel(row.student.progress)}
                     </p>
                   </div>
                 </div>

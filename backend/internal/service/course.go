@@ -1041,7 +1041,7 @@ type CourseStudentSafeItem struct {
 	StudentName      string                  `json:"student_name"`
 	StudentAvatarURL string                  `json:"student_avatar_url,omitempty"`
 	EnrolledAt       time.Time               `json:"enrolled_at"`
-	Progress         float64                 `json:"progress"`
+	Progress         float64                 `json:"progress"` // fraksi 0.0–1.0
 	Status           entity.EnrollmentStatus `json:"status"`
 	LastActiveAt     *time.Time              `json:"last_active_at,omitempty"`
 }
