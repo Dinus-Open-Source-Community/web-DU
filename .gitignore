@@ -28,3 +28,4 @@ blob-report/
 /results/
 /.codex/config.toml
 /.claude/skills/karpathy-guidelines/
+env.example
