@@ -672,16 +672,18 @@ export function useCourseModuleViewer({
       return
     }
 
+    // Jangan tunggu daftar tugas selesai dimuat. Klik pertama pada menu tugas
+    // harus langsung tercatat.
     const assignment = assignmentByLessonUid.get(effectiveActiveLessonId)
-    if (!assignment || assignment.viewed_at) return
-    if (viewedAssignmentRequestRef.current.has(assignment.uid)) return
-    viewedAssignmentRequestRef.current.add(assignment.uid)
+    if (assignment?.viewed_at) return
+    if (viewedAssignmentRequestRef.current.has(effectiveActiveLessonId)) return
+    viewedAssignmentRequestRef.current.add(effectiveActiveLessonId)
 
     void markLessonAssignmentViewed(effectiveActiveLessonId)
       .then(() => {
         setLocallyViewedAssignmentIds((previous) => {
           const next = new Set(previous)
-          next.add(assignment.uid)
+          if (assignment?.uid) next.add(assignment.uid)
           next.add(effectiveActiveLessonId)
           return next
         })
@@ -691,7 +693,7 @@ export function useCourseModuleViewer({
         })
       })
       .catch(() => {
-        viewedAssignmentRequestRef.current.delete(assignment.uid)
+        viewedAssignmentRequestRef.current.delete(effectiveActiveLessonId)
       })
   }, [
     assignmentByLessonUid,
@@ -718,7 +720,6 @@ export function useCourseModuleViewer({
       : lessonDetailQuery.isLoading && !lessonDetailQuery.data,
     isAssignmentLoading,
     readLessonIds,
-    submittedAssignmentIds,
     completedAssignmentIds,
     completedLessonsCount,
     progressPercent,

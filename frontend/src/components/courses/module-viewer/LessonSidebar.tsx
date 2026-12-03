@@ -24,7 +24,6 @@ type LessonSidebarProps = {
   activePane?: CourseViewerPane
   assignmentByLessonUid?: ReadonlyMap<string, LessonDetailAssignment>
   readLessonIds: ReadonlySet<string>
-  submittedAssignmentIds?: ReadonlySet<string>
   completedAssignmentIds?: ReadonlySet<string>
   progressPercent: number
   expandedModules: Set<string>
@@ -47,7 +46,6 @@ export function LessonSidebar({
   activePane,
   assignmentByLessonUid,
   readLessonIds,
-  submittedAssignmentIds,
   completedAssignmentIds,
   progressPercent,
   expandedModules,
@@ -71,7 +69,6 @@ export function LessonSidebar({
     activePane,
     assignmentByLessonUid,
     readLessonIds,
-    submittedAssignmentIds,
     completedAssignmentIds,
     progressPercent,
     expandedModules,

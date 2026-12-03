@@ -43,7 +43,6 @@ export type CourseModuleViewerViewModel = {
   isLessonLoading: boolean
   isAssignmentLoading: boolean
   readLessonIds: ReadonlySet<string>
-  submittedAssignmentIds: ReadonlySet<string>
   completedAssignmentIds: ReadonlySet<string>
   completedLessonsCount: number
   progressPercent: number

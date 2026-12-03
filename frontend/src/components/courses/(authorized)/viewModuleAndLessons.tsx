@@ -28,7 +28,6 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
     isLessonLoading,
     isAssignmentLoading,
     readLessonIds,
-    submittedAssignmentIds,
     completedAssignmentIds,
     progressPercent,
     effectiveExpandedModules,
@@ -163,7 +162,6 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
         activePane={viewerPane}
         assignmentByLessonUid={assignmentByLessonUid}
         readLessonIds={readLessonIds}
-        submittedAssignmentIds={submittedAssignmentIds}
         completedAssignmentIds={completedAssignmentIds}
         progressPercent={progressPercent}
         expandedModules={effectiveExpandedModules}
