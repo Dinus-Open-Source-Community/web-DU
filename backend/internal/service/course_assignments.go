@@ -37,6 +37,7 @@ type courseAssignmentListRow struct {
 	CourseUID           uuid.UUID `gorm:"column:course_uid"`
 	CourseTitle         string    `gorm:"column:course_title"`
 	SubmissionCount     int64     `gorm:"column:submission_count"`
+	ViewedAt            *string   `gorm:"column:viewed_at"`
 }
 
 func courseAssignmentsBaseQuery() *gorm.DB {
@@ -92,6 +93,7 @@ func mapCourseAssignmentListRow(row courseAssignmentListRow) gin.H {
 		"allow_resubmit":              row.AllowResubmit,
 		"max_resubmit_count":          row.MaxResubmitCount,
 		"submission_count":            row.SubmissionCount,
+		"viewed_at":                   row.ViewedAt,
 	}
 	return item
 }
@@ -257,6 +259,7 @@ type studentAssignmentRow struct {
 	CourseUID           uuid.UUID  `gorm:"column:course_uid"`
 	CourseTitle         string     `gorm:"column:course_title"`
 	SubmissionCount     int64      `gorm:"column:submission_count"`
+	ViewedAt            *string    `gorm:"column:viewed_at"`
 	SubmissionUID       *uuid.UUID `gorm:"column:submission_uid"`
 	AttemptCount        *int       `gorm:"column:attempt_count"`
 	ScorePercent        *float64   `gorm:"column:score_percent"`
@@ -289,6 +292,7 @@ func (r studentAssignmentRow) toCourseAssignmentListRow() courseAssignmentListRo
 		CourseUID:           r.CourseUID,
 		CourseTitle:         r.CourseTitle,
 		SubmissionCount:     r.SubmissionCount,
+		ViewedAt:            r.ViewedAt,
 	}
 }
 
@@ -418,12 +422,14 @@ func GetStudentMyAssignmentsFunc(c *gin.Context) {
 			sub.passed AS passed,
 			sub.is_auto_graded AS is_auto_graded,
 			sub.created_at AS submitted_at,
-			sub.graded_at AS graded_at`).
+			sub.graded_at AS graded_at,
+			viewed.viewed_at AS viewed_at`).
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
 		Joins("JOIN courses c ON c.uid = m.course_uid").
 		Joins("JOIN enrollments e ON e.course_uid = m.course_uid AND e.user_uid = ?", user.Uid).
 		Joins("LEFT JOIN lesson_assignment_submissions sub ON sub.lesson_assignment_uid = la.uid AND sub.user_uid = ?", user.Uid).
+		Joins("LEFT JOIN lesson_assignment_views viewed ON viewed.lesson_assignment_uid = la.uid AND viewed.user_uid = ?", user.Uid).
 		Where("e.status IN ?", enrolledStatuses).
 		Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
 

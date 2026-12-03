@@ -226,26 +226,8 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		totalAssignmentByCourse[row.CourseUID] = row.TotalAssignments
 	}
 
-	// Tugas yang sudah disubmit user per course (satu query)
-	type submittedAssignmentRow struct {
-		CourseUID      uuid.UUID `gorm:"column:course_uid"`
-		SubmittedCount int64     `gorm:"column:submitted_count"`
-	}
-	var submittedAssignmentRows []submittedAssignmentRow
-	if len(courseUIDs) > 0 {
-		database.DB.Table("lesson_assignment_submissions sub").
-			Select("m.course_uid AS course_uid, COUNT(DISTINCT sub.lesson_assignment_uid) AS submitted_count").
-			Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
-			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
-			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND sub.user_uid = ? AND la.status = ?", courseUIDs, targetUID, entity.LessonAssignmentStatusTerbit).
-			Group("m.course_uid").
-			Scan(&submittedAssignmentRows)
-	}
-	submittedByCourse := make(map[uuid.UUID]int64, len(submittedAssignmentRows))
-	for _, row := range submittedAssignmentRows {
-		submittedByCourse[row.CourseUID] = row.SubmittedCount
-	}
+	// Tugas yang sudah dibuka atau dikumpulkan per enrollment.
+	completedAssignmentByEnrollment := fetchEnrollmentCompletedAssignmentCount(enrollments)
 
 	// Hitung progress (0.0 – 1.0) per enrollment (gabungan lesson & assignment)
 	progressByEnrollment := make(map[uuid.UUID]float64, len(enrollmentKeys))
@@ -253,10 +235,10 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		totalLessons := totalLessonByCourse[key.CourseUID]
 		totalAssignments := totalAssignmentByCourse[key.CourseUID]
 		read := readCountByEnrollment[key.EnrollmentUID]
-		submitted := submittedByCourse[key.CourseUID]
+		completedAssignments := completedAssignmentByEnrollment[key.EnrollmentUID]
 
 		totalItems := totalLessons + totalAssignments
-		completedItems := read + submitted
+		completedItems := read + completedAssignments
 		if totalItems > 0 {
 			prog := float64(completedItems) / float64(totalItems)
 			if prog > 1.0 {

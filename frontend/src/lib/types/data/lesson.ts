@@ -62,6 +62,8 @@ export interface ILessonDetailAssignment {
   max_resubmit_count: number | null
   created_at: string
   updated_at: string
+  /** Diisi saat student membuka menu tugas; dipakai untuk progress. */
+  viewed_at?: string | null
 }
 
 /** Satu varian format konten yang dipertahankan saat tipe lesson berganti. */

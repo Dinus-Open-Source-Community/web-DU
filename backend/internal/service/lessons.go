@@ -653,6 +653,10 @@ func deleteLessonsWithCascadeTx(tx *gorm.DB, lessonIDs []uuid.UUID) error {
 			}
 		}
 
+		if err := tx.Where("lesson_assignment_uid IN ?", assignmentIDs).Delete(&entity.LessonAssignmentView{}).Error; err != nil {
+			return err
+		}
+
 		if err := tx.Where("uid IN ?", assignmentIDs).Delete(&entity.LessonAssignment{}).Error; err != nil {
 			return err
 		}

@@ -179,6 +179,7 @@ export const API_ROUTES = {
     },
     assignment: {
       getByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
+      viewByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment/view`,
       createByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       updateByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       deleteByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,

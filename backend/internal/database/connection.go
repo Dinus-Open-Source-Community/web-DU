@@ -63,6 +63,7 @@ func ConnectDB() {
 		&entity.LessonAssignment{},
 		&entity.LessonAssignmentSubmission{},
 		&entity.LessonAssignmentSubmissionAttempt{},
+		&entity.LessonAssignmentView{},
 		&entity.Enrollment{},
 		&entity.CourseReview{},
 		&entity.CourseReviewReply{},

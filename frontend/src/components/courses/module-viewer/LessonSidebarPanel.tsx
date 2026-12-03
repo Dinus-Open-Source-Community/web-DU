@@ -20,6 +20,7 @@ type LessonSidebarPanelProps = {
   assignmentByLessonUid?: ReadonlyMap<string, LessonDetailAssignment>
   readLessonIds: ReadonlySet<string>
   submittedAssignmentIds?: ReadonlySet<string>
+  completedAssignmentIds?: ReadonlySet<string>
   progressPercent: number
   expandedModules: Set<string>
   theme: LessonThemeMode
@@ -38,6 +39,7 @@ export function LessonSidebarPanel({
   assignmentByLessonUid,
   readLessonIds,
   submittedAssignmentIds,
+  completedAssignmentIds,
   progressPercent,
   expandedModules,
   theme,
@@ -79,11 +81,13 @@ export function LessonSidebarPanel({
             mod,
             readLessonIds,
             assignmentByLessonUid,
+            completedAssignmentIds,
           )
           const moduleDone = isModuleComplete(
             mod,
             readLessonIds,
             assignmentByLessonUid,
+            completedAssignmentIds,
           )
           const isCurrentModule = activeModuleId === mod.uid
 

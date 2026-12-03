@@ -135,27 +135,13 @@ func VerifyOTPFunc(c *gin.Context) {
 	}
 
 	if user.IsVerified {
-		// Akun sudah diverifikasi sebelumnya, langsung buatkan session token
-		expiration := time.Now().Add(24 * time.Hour)
-		token, err := middleware.GenerateJWT(user.EmailHash, expiration)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"success": false,
-				"message": "Gagal generate token sesi",
-				"data":    nil,
-				"error":   err.Error(),
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"success": true,
-			"message": "Akun sudah terverifikasi sebelumnya.",
-			"data": gin.H{
-				"token":      token,
-				"expires_at": expiration.Format(time.RFC3339),
-			},
-			"error": nil,
+		// Jangan terbitkan session dari email saja. Pemilik akun harus login
+		// dengan password atau provider yang sah.
+		c.JSON(http.StatusConflict, gin.H{
+			"success": false,
+			"message": "Akun sudah terverifikasi. Silakan masuk dengan password.",
+			"data":    nil,
+			"error":   "Already verified",
 		})
 		return
 	}
