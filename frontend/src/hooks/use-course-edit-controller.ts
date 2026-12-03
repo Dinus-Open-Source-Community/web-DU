@@ -173,7 +173,12 @@ export function useCourseEditController({
 
   const hasCourseModules = sourceModules.length > 0;
 
-  const moduleLessonsQuery = useLessonsByModule(activeModuleId ?? "", {
+  // Modul fallback belum punya UID backend (format `module-<uuid>`), jadi jangan
+  // dipakai sebagai query param. Backend hanya menerima UUID/prefix hex.
+  const loadableModuleId =
+    activeModuleId && loadedModuleIds.has(activeModuleId) ? activeModuleId : null;
+
+  const moduleLessonsQuery = useLessonsByModule(loadableModuleId ?? "", {
     per_page: 100,
   });
 
