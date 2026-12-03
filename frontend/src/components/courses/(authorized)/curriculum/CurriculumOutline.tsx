@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 import { editLayout, type CurriculumOutlineLayout } from '@/lib/course-edit/edit-layout'
 import { editMotion } from '@/lib/course-edit/edit-motion'
+import { isModuleExpanded } from '@/lib/course-edit/module-expansion'
 
 type CurriculumOutlineProps = Pick<
   CourseEditNavigationActions,
@@ -38,6 +39,7 @@ type CurriculumOutlineProps = Pick<
   modules: IModulesData[];
   loadingModuleId: string | null;
   activeModuleId: string | null;
+  expandedModuleId: string | null;
   activeLessonId: string | null;
   layout?: CurriculumOutlineLayout;
 };
@@ -95,6 +97,7 @@ type ModuleGroupProps = {
   onRenameModule: (moduleId: string) => void;
   onDeleteModule: (moduleId: string) => void;
   isActiveModule: boolean;
+  isExpanded: boolean;
 };
 
 function ModuleGroup({
@@ -108,6 +111,7 @@ function ModuleGroup({
   onRenameModule,
   onDeleteModule,
   isActiveModule,
+  isExpanded,
 }: ModuleGroupProps) {
   const lessons = getModuleLessons(module);
 
@@ -132,12 +136,12 @@ function ModuleGroup({
           type="button"
           onClick={() => onSelectModule(module.uid)}
           className="flex min-w-0 flex-1 items-start gap-2.5 rounded-md px-1.5 py-1.5 text-left"
-          aria-expanded={isActiveModule}
+          aria-expanded={isExpanded}
         >
           <ChevronDown
             className={cn(
               "mt-0.5 size-4 shrink-0 text-ink-400 transition-transform duration-200 ease-in-out",
-              isActiveModule ? "rotate-0 text-ink-700" : "-rotate-90 text-ink-400",
+              isExpanded ? "rotate-0 text-ink-700" : "-rotate-90 text-ink-400",
             )}
             aria-hidden
           />
@@ -184,7 +188,7 @@ function ModuleGroup({
       <div
         className={cn(
           'grid transition-all duration-300 ease-in-out',
-          isActiveModule
+          isExpanded
             ? 'grid-rows-[1fr] opacity-100'
             : 'grid-rows-[0fr] pointer-events-none opacity-0',
         )}
@@ -235,6 +239,7 @@ export function CurriculumOutline({
   modules,
   loadingModuleId,
   activeModuleId,
+  expandedModuleId,
   activeLessonId,
   layout = "sidebar",
   onSelectModule,
@@ -244,7 +249,6 @@ export function CurriculumOutline({
   onRenameModule,
   onDeleteModule,
 }: CurriculumOutlineProps) {
-  const resolvedModuleId = activeModuleId;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isFullLayout = layout === "full";
 
@@ -321,7 +325,12 @@ export function CurriculumOutline({
                 moduleIndex={index}
                 activeLessonId={activeLessonId}
                 isLoading={loadingModuleId === module.uid}
-                isActiveModule={module.uid === resolvedModuleId}
+                isActiveModule={module.uid === activeModuleId}
+                isExpanded={isModuleExpanded(
+                  module.uid,
+                  activeModuleId,
+                  expandedModuleId,
+                )}
                 onSelectModule={onSelectModule}
                 onSelectLesson={onSelectLesson}
                 onAddLesson={onAddLesson}

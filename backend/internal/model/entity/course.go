@@ -33,8 +33,10 @@ type Course struct {
 	CreatedByUid *uuid.UUID `gorm:"type:uuid;index" json:"-"`
 	CategoryUid  *uuid.UUID `gorm:"type:uuid;index" json:"category_uid,omitempty"`
 	ClassTypeUid *uuid.UUID `gorm:"type:uuid;index" json:"course_type_uid,omitempty"`
-	Title        string     `gorm:"type:varchar(200);not null" json:"title"`
-	Subtitle     string     `gorm:"type:varchar(255)" json:"subtitle"`
+	// Title/Subtitle disimpan sebagai ciphertext hex. Satu karakter plaintext
+	// menjadi dua karakter hex, jadi kolom harus lebih lebar dari batas form.
+	Title    string `gorm:"type:text;not null" json:"title"`
+	Subtitle string `gorm:"type:text" json:"subtitle"`
 
 	Slot int `gorm:"default:0" json:"slot"`
 

@@ -15,6 +15,7 @@ export function CourseEditClient({ view, isAdmin }: CourseEditClientShellProps) 
     course,
     outlineModules,
     activeModuleId,
+    expandedModuleId,
     activeLessonId,
     activeLesson,
     activeOutlineModule,
@@ -92,6 +93,7 @@ export function CourseEditClient({ view, isAdmin }: CourseEditClientShellProps) 
         modules={outlineModules}
         loadingModuleId={isModuleLessonsLoading ? activeModuleId : null}
         activeModuleId={activeModuleId ?? activeOutlineModule?.uid ?? null}
+        expandedModuleId={expandedModuleId}
         activeLessonId={activeLessonId}
         activeLesson={activeLesson}
         activeModuleTitle={activeOutlineModule?.title ?? null}

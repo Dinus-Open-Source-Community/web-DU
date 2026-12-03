@@ -41,6 +41,7 @@ type CourseEditShellProps = CourseEditNavigationActions & {
   modules: IModulesData[]
   loadingModuleId: string | null
   activeModuleId: string | null
+  expandedModuleId: string | null
   activeLessonId: string | null
   activeLesson: EditableLesson | null
   activeModuleTitle: string | null
@@ -76,6 +77,7 @@ export function CourseEditShell({
   modules,
   loadingModuleId,
   activeModuleId,
+  expandedModuleId,
   activeLessonId,
   activeLesson,
   activeModuleTitle,
@@ -280,6 +282,7 @@ export function CourseEditShell({
               modules={modules}
               loadingModuleId={loadingModuleId}
               activeModuleId={activeModuleId}
+              expandedModuleId={expandedModuleId}
               activeLessonId={activeLessonId}
               onSelectModule={onSelectModule}
               onSelectLesson={handleSelectLessonFromOutline}

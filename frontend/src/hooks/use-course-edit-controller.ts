@@ -12,6 +12,7 @@ import {
   renameModule,
 } from "@/lib/course-curriculum";
 import { switchLessonDeliveryType } from "@/lib/course-edit/switch-lesson-delivery-type";
+import { resolveExpandedModuleId } from "@/lib/course-edit/module-expansion";
 import {
   findModuleForLesson,
   getFirstEditableLessonId,
@@ -126,6 +127,9 @@ export function useCourseEditController({
     modulesRef.current = modules;
   }, [modules]);
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
+  // Modul tambahan yang sedang dibuka untuk ditinjau. Modul aktif selalu ikut
+  // terbuka; nilai ini hanya menyimpan target kedua.
+  const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [loadedModuleIds, setLoadedModuleIds] = useState<Set<string>>(
     () => new Set(),
@@ -247,6 +251,7 @@ export function useCourseEditController({
       const fallbackModule = createFallbackModule(1);
       setModules([fallbackModule]);
       setActiveModuleId(fallbackModule.uid ?? null);
+      setExpandedModuleId(fallbackModule.uid ?? null);
       setActiveLessonId(getLessonKey(fallbackModule.lessons[0]));
       setEditorReady(true);
       setIsInitialized(true);
@@ -290,6 +295,7 @@ export function useCourseEditController({
       : null;
 
     setActiveModuleId(initialModule?.uid ?? null);
+    setExpandedModuleId(initialModule?.uid ?? null);
     setActiveLessonId(firstLessonId);
     setEditorReady(false);
     setIsInitialized(true);
@@ -719,7 +725,10 @@ export function useCourseEditController({
     (lessonId: string) => {
       setActiveLessonId(lessonId);
       const moduleForLesson = findModuleByLessonId(outlineModules, lessonId);
-      if (moduleForLesson?.uid) setActiveModuleId(moduleForLesson.uid);
+      if (moduleForLesson?.uid) {
+        setActiveModuleId(moduleForLesson.uid);
+        setExpandedModuleId(moduleForLesson.uid);
+      }
     },
     [outlineModules],
   );
@@ -727,6 +736,7 @@ export function useCourseEditController({
   const proceedSelectModule = useCallback(
     (moduleId: string) => {
       setActiveModuleId(moduleId);
+      setExpandedModuleId(moduleId);
       const targetModule = modules.find((module) => module.uid === moduleId);
       const firstLessonId = targetModule
         ? getFirstEditableLessonId(targetModule)
@@ -787,20 +797,14 @@ export function useCourseEditController({
 
   const handleSelectModule = useCallback(
     (moduleId: string) => {
-      if (moduleId === activeModuleId) {
-        setActiveModuleId(null);
-        return;
-      }
-      const targetModule = outlineModules.find(
-        (module) => module.uid === moduleId,
+      // Modul aktif tidak boleh ikut tertutup saat modul lain dibuka. Yang
+      // berganti hanya target kedua; modul aktif baru berpindah saat lesson
+      // dipilih lewat handleSelectLesson.
+      setExpandedModuleId((previous) =>
+        resolveExpandedModuleId(moduleId, activeModuleId, previous),
       );
-      requestNavigation({
-        type: "module",
-        moduleId,
-        label: `pindah ke "${targetModule?.title ?? "modul lain"}"`,
-      });
     },
-    [activeModuleId, outlineModules, requestNavigation],
+    [activeModuleId],
   );
 
   const handleSaveCurrentLesson = useCallback(async () => {
@@ -1236,8 +1240,62 @@ export function useCourseEditController({
       );
 
       if (!persistedModuleUidsRef.current.has(moduleId)) {
-        setModifiedModuleUids((previous) => new Set([...previous, moduleId]));
-        return;
+        const courseUid = courseData.uid
+        if (!courseUid) {
+          toast.error(Message.module.courseNotFound)
+          return
+        }
+
+        // Modul fallback belum ada di server. Simpan sekarang agar nama barunya
+        // tidak hilang saat modul berikutnya dibuat.
+        setIsModuleMutating(true)
+        try {
+          const created = await createPersistedModule({
+            courseUid,
+            title: nextTitle,
+            orderIndex: targetModule.order_index,
+          })
+
+          persistedModuleUidsRef.current.add(created.uid)
+          setModules((previous) =>
+            previous.map((module) =>
+              module.uid === moduleId
+                ? {
+                    ...module,
+                    uid: created.uid,
+                    course_uid: courseUid,
+                    order_index: created.order_index,
+                    title: nextTitle,
+                  }
+                : module,
+            ),
+          )
+          setModifiedModuleUids((previous) => {
+            const next = new Set(previous)
+            next.delete(moduleId)
+            return next
+          })
+          if (activeModuleId === moduleId) {
+            setActiveModuleId(created.uid)
+          }
+          setExpandedModuleId((previous) =>
+            previous === moduleId ? created.uid : previous,
+          )
+
+          await invalidateModuleQueries(courseUid, created.uid)
+          toast.success(Message.module.renamed)
+        } catch (error) {
+          applyOutlineUpdate((current) =>
+            renameModule(current, moduleId, previousTitle),
+          )
+          toast.error(
+            resolveActionError(error instanceof Error ? error : null, Message.module.renameFailed),
+          )
+          throw error
+        } finally {
+          setIsModuleMutating(false)
+        }
+        return
       }
 
       if (nextTitle === previousTitle) return;
@@ -1274,7 +1332,13 @@ export function useCourseEditController({
         setIsModuleMutating(false);
       }
     },
-    [applyOutlineUpdate, courseData.uid, invalidateModuleQueries, modules],
+    [
+      activeModuleId,
+      applyOutlineUpdate,
+      courseData.uid,
+      invalidateModuleQueries,
+      modules,
+    ],
   );
 
   const handleRequestDeleteModule = useCallback(
@@ -1355,8 +1419,13 @@ export function useCourseEditController({
       const fallbackModule = nextOutline[0];
       if (activeModuleId === moduleId) {
         setActiveModuleId(fallbackModule?.uid ?? null);
+        setExpandedModuleId(fallbackModule?.uid ?? null);
         setActiveLessonId(
           fallbackModule ? getFirstLessonId(fallbackModule) : null,
+        );
+      } else {
+        setExpandedModuleId((previous) =>
+          previous === moduleId ? null : previous,
         );
       }
 
@@ -1661,6 +1730,7 @@ export function useCourseEditController({
     course,
     outlineModules,
     activeModuleId,
+    expandedModuleId,
     activeLessonId,
     activeLesson,
     activeOutlineModule,

@@ -242,13 +242,14 @@ export function editableLessonContentVariants(
 export function editableLessonToPayloadInput(
   lesson: EditableLesson,
   moduleUid: string,
+  orderIndex = lesson.order,
 ): LessonPayloadInput {
   const deliveryType = lesson.contentType === 'video' ? 'video' : 'text'
 
   return {
     module_uid: moduleUid,
     title: lesson.title.trim(),
-    order_index: lesson.order,
+    order_index: orderIndex,
     deliveryType,
     contentHtml: lesson.contentHtml ?? '',
     contentFormat: lesson.contentFormat ?? 'tiptap',
