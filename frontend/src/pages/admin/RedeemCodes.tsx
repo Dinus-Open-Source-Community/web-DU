@@ -392,9 +392,14 @@ export default function AdminRedeemCodesPage() {
         </div>
 
         {/* Filter Toolbar */}
-        <div className={cn('p-4 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-3', appCardClassName)}>
+        <div
+          className={cn(
+            'flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3',
+            appCardClassName,
+          )}
+        >
           {/* Search text */}
-          <div className="relative flex-1">
+          <div className="relative w-full sm:min-w-[16rem] sm:flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-400" />
             <Input
               type="text"
@@ -406,14 +411,14 @@ export default function AdminRedeemCodesPage() {
           </div>
 
           {/* Filter Course */}
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-10 w-full min-w-[9rem] max-w-[11rem] justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper"
+                  className="h-10 w-full min-w-0 justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper sm:w-auto sm:min-w-[9rem] sm:max-w-[11rem]"
                 >
                   <span className="truncate">
                     {courses.find((course) => course.uid === selectedCourseFilter)?.title ??
@@ -456,7 +461,7 @@ export default function AdminRedeemCodesPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-10 w-full min-w-[8.5rem] max-w-[10rem] justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper"
+                  className="h-10 w-full min-w-0 justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper sm:w-auto sm:min-w-[8.5rem] sm:max-w-[10rem]"
                 >
                   <span className="truncate">
                     {statusFilter === 'true'
