@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Check,
   Copy,
@@ -19,6 +19,13 @@ import { GenerateRedeemCodeDialog } from '@/components/admin/redeem/GenerateRede
 import { RedeemCodesPageSkeleton } from '@/components/admin/redeem/RedeemCodesSkeleton'
 import { UserIdentityCell } from '@/components/admin/user-manage/UserIdentityCell'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useAdminAppSidebar } from '@/hooks/use-sidebar-user'
 import { useDeleteRedeemCode, useRedeemCodes } from '@/hooks/use-redeem-codes'
@@ -77,10 +84,20 @@ export default function AdminRedeemCodesPage() {
   const [selectedCourseFilter, setSelectedCourseFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [searchInput, setSearchInput] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [copiedUid, setCopiedUid] = useState<string | null>(null)
   const [isGenerateOpen, setIsGenerateOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<IRedeemCodeItem | null>(null)
   const deleteMutation = useDeleteRedeemCode()
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim())
+      setPage(1)
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [searchInput])
 
   // Fetch courses for filter dropdown
   const allCoursesQuery = useCourses({ per_page: 100 }, { enabled: !isMentor })
@@ -102,8 +119,8 @@ export default function AdminRedeemCodesPage() {
   // Filter in-memory for local search text (code, target_email, course_title, student name)
   const filteredItems = useMemo(() => {
     const rawItems = redeemData?.items ?? []
-    if (!searchInput.trim()) return rawItems
-    const q = searchInput.trim().toLowerCase()
+    if (!debouncedSearch) return rawItems
+    const q = debouncedSearch.toLowerCase()
     return rawItems.filter((item) => {
       const codeMatch = item.code.toLowerCase().includes(q)
       const courseMatch = item.course_title.toLowerCase().includes(q)
@@ -111,7 +128,7 @@ export default function AdminRedeemCodesPage() {
       const nameMatch = item.target_user?.name.toLowerCase().includes(q)
       return codeMatch || courseMatch || emailMatch || nameMatch
     })
-  }, [redeemData?.items, searchInput])
+  }, [redeemData?.items, debouncedSearch])
 
   const handleCopyCode = async (code: string, uid: string) => {
     try {
@@ -390,41 +407,90 @@ export default function AdminRedeemCodesPage() {
 
           {/* Filter Course */}
           <div className="flex items-center gap-2">
-            <div className="relative">
-              <select
-                value={selectedCourseFilter}
-                onChange={(e) => {
-                  setSelectedCourseFilter(e.target.value)
-                  setPage(1)
-                }}
-                className="h-10 appearance-none rounded-xl border-2 border-ink-900/15 bg-paper-white py-2 pl-3 pr-10 text-xs font-semibold text-ink-700 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 w-full min-w-[9rem] max-w-[11rem] justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper"
+                >
+                  <span className="truncate">
+                    {courses.find((course) => course.uid === selectedCourseFilter)?.title ??
+                      'Semua Kursus'}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 opacity-50" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="max-h-64 min-w-[14rem] max-w-[20rem] overflow-y-auto"
               >
-                <option value="">Semua Kursus</option>
-                {courses.map((course) => (
-                  <option key={course.uid} value={course.uid}>
-                    {course.title}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
-            </div>
+                <DropdownMenuRadioGroup
+                  value={selectedCourseFilter || 'all'}
+                  onValueChange={(value) => {
+                    setSelectedCourseFilter(value === 'all' ? '' : value)
+                    setPage(1)
+                  }}
+                >
+                  <DropdownMenuRadioItem value="all" className="text-sm">
+                    Semua Kursus
+                  </DropdownMenuRadioItem>
+                  {courses.map((course) => (
+                    <DropdownMenuRadioItem
+                      key={course.uid}
+                      value={course.uid}
+                      className="text-sm"
+                    >
+                      {course.title}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* Filter Status */}
-            <div className="relative">
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value)
-                  setPage(1)
-                }}
-                className="h-10 appearance-none rounded-xl border-2 border-ink-900/15 bg-paper-white py-2 pl-3 pr-10 text-xs font-semibold text-ink-700 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 w-full min-w-[8.5rem] max-w-[10rem] justify-between gap-2 rounded-xl border-2 border-ink-900/15 bg-paper-white px-3.5 text-sm font-semibold text-ink-700 shadow-none hover:bg-paper-paper data-[state=open]:bg-paper-paper"
+                >
+                  <span className="truncate">
+                    {statusFilter === 'true'
+                      ? 'Aktif'
+                      : statusFilter === 'false'
+                        ? 'Nonaktif'
+                        : 'Semua Status'}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 opacity-50" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="min-w-[var(--radix-dropdown-menu-trigger-width)]"
               >
-                <option value="">Semua Status</option>
-                <option value="true">Aktif</option>
-                <option value="false">Nonaktif</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
-            </div>
+                <DropdownMenuRadioGroup
+                  value={statusFilter || 'all'}
+                  onValueChange={(value) => {
+                    setStatusFilter(value === 'all' ? '' : value)
+                    setPage(1)
+                  }}
+                >
+                  <DropdownMenuRadioItem value="all" className="text-sm">
+                    Semua Status
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="true" className="text-sm">
+                    Aktif
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="false" className="text-sm">
+                    Nonaktif
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -454,7 +520,7 @@ export default function AdminRedeemCodesPage() {
               <DataEmptyState
                 title="Belum ada kode redeem"
                 description={
-                  selectedCourseFilter || statusFilter || searchInput
+                  selectedCourseFilter || statusFilter || debouncedSearch
                     ? 'Tidak ada kode redeem yang cocok dengan filter yang dipilih.'
                     : 'Belum ada kode redeem yang dibuat. Buat kode redeem pertama untuk mengundang siswa.'
                 }

@@ -22,7 +22,7 @@ export const editLayout = {
   shellCompactOutline: 'flex min-h-0 flex-1 flex-col',
   shellCompactEditor: 'flex min-h-0 flex-1 flex-col',
   outlinePanel:
-    'flex min-h-0 w-full min-w-0 flex-col lg:sticky lg:top-4 lg:max-h-[calc(100dvh-10rem)] lg:pr-6 xl:pr-8',
+    'relative grid min-h-0 w-full min-w-0 grid-rows-[auto_minmax(0,1fr)] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-10rem)] lg:pr-6 xl:pr-8',
   outlinePanelFull: 'flex min-h-0 flex-1 flex-col',
   editorPanel: 'min-w-0 lg:pl-6 xl:pl-8',
   editorPanelCompact: 'min-w-0 flex-1 px-0 sm:px-1',

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   FileText,
@@ -250,6 +250,11 @@ export function CurriculumOutline({
   onDeleteModule,
 }: CurriculumOutlineProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollViewportRef = useRef<HTMLElement | null>(null);
+  const [scrollState, setScrollState] = useState({
+    overflowing: false,
+    moreBelow: false,
+  });
   const isFullLayout = layout === "full";
 
   useEffect(() => {
@@ -259,6 +264,55 @@ export function CurriculumOutline({
     );
     activeRow?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [activeLessonId]);
+
+  useEffect(() => {
+    const content = scrollContainerRef.current;
+    const viewport = content?.closest('[data-slot="scroll-area-viewport"]');
+    if (!(content instanceof HTMLElement) || !(viewport instanceof HTMLElement)) {
+      return;
+    }
+
+    scrollViewportRef.current = viewport;
+
+    const updateScrollState = () => {
+      const overflowing = viewport.scrollHeight > viewport.clientHeight + 1;
+      const moreBelow =
+        overflowing &&
+        viewport.scrollTop + viewport.clientHeight < viewport.scrollHeight - 8;
+
+      setScrollState((previous) =>
+        previous.overflowing === overflowing && previous.moreBelow === moreBelow
+          ? previous
+          : { overflowing, moreBelow },
+      );
+    };
+
+    updateScrollState();
+    viewport.addEventListener("scroll", updateScrollState, { passive: true });
+
+    const observer = new ResizeObserver(updateScrollState);
+    observer.observe(viewport);
+    observer.observe(content);
+
+    return () => {
+      viewport.removeEventListener("scroll", updateScrollState);
+      observer.disconnect();
+      scrollViewportRef.current = null;
+    };
+  }, [modules.length]);
+
+  const handleScrollToNext = () => {
+    const viewport = scrollViewportRef.current;
+    if (!viewport) return;
+
+    viewport.scrollTo({
+      top: Math.min(
+        viewport.scrollTop + viewport.clientHeight * 0.8,
+        viewport.scrollHeight,
+      ),
+      behavior: "smooth",
+    });
+  };
 
   return (
     <aside
@@ -306,9 +360,10 @@ export function CurriculumOutline({
         </div>
       ) : (
         <ScrollArea
+          data-lenis-prevent={scrollState.overflowing ? "" : undefined}
           className={cn(
             "min-h-0 min-w-0 flex-1",
-            "[&_[data-slot=scroll-area-viewport]]:min-w-0 [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:min-w-0",
+            "[&_[data-slot=scroll-area-viewport]]:min-w-0 [&_[data-slot=scroll-area-viewport]]:overscroll-contain [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:min-w-0",
             isFullLayout
               ? "min-h-[12rem]"
               : "max-h-[min(40dvh,20rem)] lg:max-h-[calc(100dvh-10rem)]",
@@ -340,6 +395,20 @@ export function CurriculumOutline({
             ))}
           </div>
         </ScrollArea>
+      )}
+
+      {!isFullLayout && scrollState.moreBelow && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-gradient-to-t from-paper-white via-paper-white/90 to-transparent pb-1.5 pt-10">
+          <button
+            type="button"
+            onClick={handleScrollToNext}
+            aria-label="Gulir ke modul berikutnya"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900/10 bg-paper-white/95 px-3 py-1 text-[11px] font-semibold text-ink-600 shadow-2xs backdrop-blur transition-colors hover:bg-paper-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
+          >
+            <ChevronDown className="size-3.5" aria-hidden="true" />
+            Modul lainnya di bawah
+          </button>
+        </div>
       )}
     </aside>
   );

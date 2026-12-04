@@ -791,10 +791,10 @@ func ListRedeemCodesFunc(c *gin.Context) {
 
 	query := database.DB.Model(&entity.RedeemCode{}).Preload("Course")
 
-	// Filter per course jika diminta
+	// Filter per course jika diminta (UUID penuh atau prefix 8 karakter)
 	courseUIDParam := strings.TrimSpace(c.Query("course_uid"))
 	if courseUIDParam != "" {
-		if courseUID, err := uuid.Parse(courseUIDParam); err == nil && courseUID != uuid.Nil {
+		if courseUID, err := database.ResolveUID("courses", courseUIDParam); err == nil {
 			query = query.Where("course_uid = ?", courseUID)
 		}
 	}
