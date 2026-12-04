@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { getPaginationItems } from '@/lib/pagination'
 import { cn } from '@/lib/utils'
 
 export interface PaginationProps {
@@ -25,13 +27,14 @@ export const Pagination = ({
   const safeTotalPages = Math.max(1, totalPages)
   if (totalPages <= 1 && !alwaysShow) return null
 
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages)
   const isSm = size === 'sm'
 
   return (
     <div className={cn('flex items-center justify-center gap-2', className)}>
       <button
-        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-        disabled={currentPage <= 1}
+        onClick={() => onPageChange(Math.max(1, safeCurrentPage - 1))}
+        disabled={safeCurrentPage <= 1}
         className={cn(
           'rounded-lg border-2 border-ink-900/10 bg-paper-white text-ink-600 transition-all hover:border-ink-900/20 hover:bg-paper-paper disabled:cursor-not-allowed disabled:opacity-50',
           isSm ? 'flex size-[38px] items-center justify-center' : 'p-2',
@@ -45,13 +48,54 @@ export const Pagination = ({
           'flex w-max max-w-full items-center gap-1 overflow-x-auto rounded-lg border-2 border-ink-900/10 bg-paper-paper [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
           isSm ? 'p-1' : 'p-1.5',
         )}>
-        {Array.from({ length: safeTotalPages }).map((_, i) => {
-          const isActive = currentPage === i + 1
+        {getPaginationItems(safeCurrentPage, safeTotalPages).map((item, index) => {
+          if (item.type === 'ellipsis') {
+            const firstHiddenPage = item.pages[0]
+            const lastHiddenPage = item.pages[item.pages.length - 1]
+
+            return (
+              <Popover key={`ellipsis-${index}`}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`Pilih halaman ${firstHiddenPage} sampai ${lastHiddenPage}`}
+                    className={cn(
+                      'flex shrink-0 cursor-pointer select-none items-center justify-center text-ink-400 transition-colors hover:bg-paper-white hover:text-ink-800',
+                      isSm ? 'h-7 min-w-7 px-1 text-xs' : 'h-9 min-w-9 px-1 text-sm',
+                    )}
+                  >
+                    …
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="center"
+                  sideOffset={6}
+                  className="w-auto max-w-[min(18rem,calc(100vw-2rem))] gap-0 rounded-xl border-2 border-ink-900/10 bg-paper-white p-2 shadow-paper"
+                >
+                  <div className="grid max-h-56 grid-cols-5 gap-1 overflow-y-auto">
+                    {item.pages.map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => onPageChange(page)}
+                        aria-label={`Halaman ${page}`}
+                        className="flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs font-semibold text-ink-600 transition-colors hover:bg-paper-paper hover:text-ink-900"
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )
+          }
+
+          const isActive = safeCurrentPage === item.page
           return (
             <button
-              key={i}
-              onClick={() => onPageChange(i + 1)}
-              aria-label={`Halaman ${i + 1}`}
+              key={item.page}
+              onClick={() => onPageChange(item.page)}
+              aria-label={`Halaman ${item.page}`}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'shrink-0 items-center justify-center transition-colors',
@@ -63,15 +107,15 @@ export const Pagination = ({
                   : 'font-semibold text-ink-500 hover:bg-paper-white hover:text-ink-800',
               )}
             >
-              {i + 1}
+              {item.page}
             </button>
           )
         })}
       </div>
 
       <button
-        onClick={() => onPageChange(Math.min(safeTotalPages, currentPage + 1))}
-        disabled={currentPage >= safeTotalPages}
+        onClick={() => onPageChange(Math.min(safeTotalPages, safeCurrentPage + 1))}
+        disabled={safeCurrentPage >= safeTotalPages}
         className={cn(
           'rounded-lg border-2 border-ink-900/10 bg-paper-white text-ink-600 transition-all hover:border-ink-900/20 hover:bg-paper-paper disabled:cursor-not-allowed disabled:opacity-50',
           isSm ? 'flex size-[38px] items-center justify-center' : 'p-2',
