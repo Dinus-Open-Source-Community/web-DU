@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 
 import { editLayout } from '@/lib/course-edit/edit-layout'
 import { ASSIGNMENT_STATUS_META } from '@/lib/course-edit/homework-panel.constants'
-import { AssignmentDeadlinePicker } from './homework/AssignmentDeadlinePicker'
+import { DateTimePicker } from './DateTimePicker'
 
 const STATUS_OPTIONS: { value: LessonAssignmentStatus; label: string; hint: string }[] = [
   { value: 'DRAFT', label: 'Draft', hint: 'Belum terlihat oleh peserta' },
@@ -195,7 +195,7 @@ export function AssignmentRulesSection({
               Tenggat waktu
               <RequiredMark />
             </label>
-            <AssignmentDeadlinePicker
+            <DateTimePicker
               id="assignment-deadline"
               value={rules.deadlineAt}
               onChange={(deadlineAt) => onChange({ deadlineAt })}

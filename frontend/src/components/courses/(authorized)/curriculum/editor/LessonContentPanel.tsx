@@ -15,6 +15,7 @@ import {
   resolveVideoFields,
 } from '@/lib/course-edit/switch-lesson-delivery-type'
 import { cn } from '@/lib/utils'
+import { LessonScheduleFields } from "./LessonScheduleFields";
 import { SegmentedControl } from "./SegmentedControl";
 
 const DELIVERY_OPTIONS = [
@@ -80,6 +81,13 @@ export function LessonContentPanel({
           ariaLabel="Pilih tipe konten lesson"
         />
       </div>
+
+      {showEditor ? (
+        <LessonScheduleFields
+          lesson={lesson}
+          onPatchLesson={onPatchLesson}
+        />
+      ) : null}
 
       {lesson.contentFormat && lesson.contentFormat !== "tiptap" && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">

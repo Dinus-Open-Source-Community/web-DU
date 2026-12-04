@@ -102,6 +102,8 @@ function applyLessonContentBaseline(
     contentFormat:
       contentType === "text" ? baseline.textFormat : baseline.videoFormat,
     videoUrl: baseline.videoUrl,
+    start_time: baseline.startTime,
+    end_time: baseline.endTime,
     contentDrafts: {
       textContentHtml: baseline.textHtml,
       textContentFormat: baseline.textFormat,

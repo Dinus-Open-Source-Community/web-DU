@@ -1,4 +1,5 @@
 import { isCoursePublished } from '@/lib/course-detail/publish-state'
+import { normalizeLessonScheduleIso } from '@/lib/course-edit/datetime-local'
 import { parseLessonContent, toCourseDetailLesson } from '@/lib/rich-text'
 import type { RichTextContentFormat } from '@/lib/types/rich-text'
 import type { ICourseDetailItem, ICourseDetailModule } from '@/lib/types/course'
@@ -127,6 +128,8 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     title: item.title ?? `Lesson ${fallbackOrder}`,
     order: Number(item.order_index ?? fallbackOrder) || fallbackOrder,
     durationMinutes: 10,
+    start_time: normalizeLessonScheduleIso(item.start_time),
+    end_time: normalizeLessonScheduleIso(item.end_time),
     hasHomework: hasAssignment,
     homeworkTitle: assignment?.title ?? item.title ?? `Lesson ${fallbackOrder}`,
     homeworkAssignmentUid: assignment?.uid ?? null,
@@ -173,6 +176,10 @@ export function mergeLessonDetailFromApi(
     ...hydrated,
     id: existing.id,
     uid: existing.uid ?? lessonUid,
+    start_time:
+      existing.start_time !== undefined ? existing.start_time : hydrated.start_time,
+    end_time:
+      existing.end_time !== undefined ? existing.end_time : hydrated.end_time,
     hasHomework: existing.hasHomework || hydrated.hasHomework,
     homeworkTitle: existing.homeworkTitle || hydrated.homeworkTitle,
     homeworkAssignmentUid: existing.homeworkAssignmentUid ?? hydrated.homeworkAssignmentUid,
@@ -258,6 +265,8 @@ export function editableLessonToPayloadInput(
       deliveryType === 'video' && lesson.contentType === 'video'
         ? lesson.videoUrl
         : undefined,
+    start_time: normalizeLessonScheduleIso(lesson.start_time),
+    end_time: normalizeLessonScheduleIso(lesson.end_time),
   }
 }
 
@@ -273,6 +282,12 @@ export function buildEditableLessonFromOutline(
     title: outlineLesson.title,
     order: outlineLesson.order_index ?? lessonIndex + 1,
     durationMinutes: prevLesson?.durationMinutes ?? 10,
+    start_time: normalizeLessonScheduleIso(
+      prevLesson?.start_time ?? outlineLesson.start_time,
+    ),
+    end_time: normalizeLessonScheduleIso(
+      prevLesson?.end_time ?? outlineLesson.end_time,
+    ),
     hasHomework: prevLesson?.hasHomework ?? false,
     homeworkTitle: prevLesson?.homeworkTitle ?? outlineLesson.title,
     homeworkAssignmentUid: prevLesson?.homeworkAssignmentUid ?? null,

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getLessonScheduleValidationError } from '@/lib/course-edit/datetime-local'
 import { isYoutubeLiveUrl, normalizeYoutubeWatchUrl } from '@/lib/tiptap-media'
 import { lessonTitleSchema, resolvableUidSchema } from '../common'
 import { richTextContentFormatSchema, richTextEnvelopeSchema } from './rich-text.schema'
@@ -141,6 +142,18 @@ export const lessonPayloadInputSchema = z
     end_time: optionalRfc3339Schema,
   })
   .superRefine((data, ctx) => {
+    const scheduleError = getLessonScheduleValidationError(
+      data.start_time,
+      data.end_time,
+    )
+    if (scheduleError) {
+      ctx.addIssue({
+        code: 'custom',
+        message: scheduleError,
+        path: ['end_time'],
+      })
+    }
+
     if (data.deliveryType === 'text') {
       const html = (data.contentHtml ?? '').trim()
       if (!html) {
