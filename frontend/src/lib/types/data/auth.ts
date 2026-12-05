@@ -35,6 +35,15 @@ export interface IResendOtpPayload {
   email: string
 }
 
+export interface IForgotPasswordPayload {
+  email: string
+}
+
+export interface IResetPasswordPayload {
+  token: string
+  password: string
+}
+
 export interface IAuthUser {
   uid: string
   name: string

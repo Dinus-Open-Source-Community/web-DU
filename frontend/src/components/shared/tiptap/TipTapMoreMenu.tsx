@@ -24,6 +24,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { TIPTAP_FONT_FAMILIES, TIPTAP_HIGHLIGHT_COLORS } from '@/lib/tiptap-extensions'
 import {
+  isNearWhiteColor,
+  resetTiptapTextColor,
+  toColorInputValue,
+} from '@/lib/rich-text-color'
+import {
   getSavedTextSelection,
   runTiptapCommandWithSelection,
   type SavedTextSelection,
@@ -136,12 +141,16 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
                 type="color"
                 className="size-9 cursor-pointer overflow-hidden rounded-full border border-input bg-card p-0 outline-none transition-[color,box-shadow,background-color] hover:border-line-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
                 aria-label="Warna teks"
+                value={toColorInputValue(toolbar.textColor)}
                 onMouseDown={rememberSelection}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const value = event.target.value
                   runWithSavedSelection(() =>
-                    editor.chain().focus().setColor(event.target.value).run(),
+                    isNearWhiteColor(value)
+                      ? resetTiptapTextColor(editor)
+                      : editor.chain().focus().setColor(value).run(),
                   )
-                }
+                }}
               />
               <Button
                 type="button"
@@ -150,7 +159,7 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
                 className="h-9 gap-1.5 px-2.5 text-xs"
                 onMouseDown={(event) => {
                   event.preventDefault()
-                  runWithSavedSelection(() => editor.chain().focus().unsetColor().run())
+                  runWithSavedSelection(() => resetTiptapTextColor(editor))
                 }}
               >
                 <Eraser className="size-3.5" />

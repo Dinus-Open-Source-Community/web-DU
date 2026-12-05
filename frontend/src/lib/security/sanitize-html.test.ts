@@ -45,4 +45,29 @@ describe('sanitizeRichHtml code blocks', () => {
     expect(out).not.toContain('position')
     expect(out).not.toContain('javascript:')
   })
+
+  it('keeps safe text colors, highlights, and font family', () => {
+    const out = sanitizeRichHtml(
+      '<p><span style="color: rgb(10, 132, 220); font-family: Georgia, serif">Biru</span><mark style="background-color: #fef08a">Sorot</mark></p>',
+    )
+    expect(out).toContain('color: rgb(10, 132, 220)')
+    expect(out).toContain('font-family: Georgia, serif')
+    expect(out).toContain('background-color: #fef08a')
+  })
+
+  it('drops near-white text colors so they stay readable on paper', () => {
+    const out = sanitizeRichHtml(
+      '<p><span style="color: #ffffff">Putih</span><span style="color: rgb(255, 255, 255)"> juga putih</span></p>',
+    )
+    expect(out).not.toMatch(/color:\s*(?:#fff|rgb\(255)/i)
+    expect(out).toContain('Putih')
+  })
+
+  it('drops unsafe color values', () => {
+    const out = sanitizeRichHtml(
+      '<p><span style="color: url(javascript:alert(1)); background-color: expression(alert(1))">X</span></p>',
+    )
+    expect(out).not.toContain('javascript:')
+    expect(out).not.toContain('expression')
+  })
 })

@@ -19,6 +19,9 @@ var otpEmailHTML string
 //go:embed templates/email_change_confirm.html
 var emailChangeConfirmHTML string
 
+//go:embed templates/password_reset.html
+var passwordResetHTML string
+
 type Mailer struct {
 	host        string
 	port        string
@@ -126,6 +129,25 @@ func (m *Mailer) SendEmailChangeConfirmation(toOldEmail, name, newEmail, confirm
 		return err
 	}
 	log.Printf("[mailer] Successfully sent email-change confirmation to %s (new: %s)", toOldEmail, newEmail)
+	return nil
+}
+
+// SendPasswordReset mengirim tautan atur ulang kata sandi ke email pengguna.
+func (m *Mailer) SendPasswordReset(to, name, resetURL string, expiresMinutes int) error {
+	if err := m.ensureConfigured(); err != nil {
+		log.Printf("[mailer] Gagal kirim reset password ke %s: %v", to, err)
+		return err
+	}
+
+	body := passwordResetHTML
+	body = strings.ReplaceAll(body, "{{.Name}}", name)
+	body = strings.ReplaceAll(body, "{{.ResetURL}}", resetURL)
+	body = strings.ReplaceAll(body, "{{.ExpiresMinutes}}", fmt.Sprintf("%d", expiresMinutes))
+
+	if err := m.sendHTML(to, "Atur Ulang Kata Sandi — DKelas", body); err != nil {
+		return err
+	}
+	log.Printf("[mailer] Successfully sent password reset email to %s", to)
 	return nil
 }
 

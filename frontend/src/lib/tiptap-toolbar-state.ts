@@ -25,6 +25,7 @@ export type TiptapToolbarState = {
   canRedo: boolean
   highlightColor: string | null
   fontFamily: string
+  textColor: string | null
 }
 
 function resolveBlockType(editor: Editor): TiptapToolbarState['blockType'] {
@@ -84,6 +85,7 @@ export function selectTiptapToolbarState({ editor }: { editor: Editor }): Tiptap
     canRedo: editor.can().redo(),
     highlightColor: (editor.getAttributes('highlight').color as string | undefined) ?? null,
     fontFamily: (editor.getAttributes('textStyle').fontFamily as string | undefined) ?? '',
+    textColor: (editor.getAttributes('textStyle').color as string | undefined) ?? null,
   }
 }
 

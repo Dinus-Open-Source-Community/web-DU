@@ -50,9 +50,13 @@ export const API_ROUTES = {
     register: `/register`,
     verifyOtp: `/verify-otp`,
     resendOtp: `/resend-otp`,
+    forgotPassword: `/forgot-password`,
+    resetPassword: `/reset-password`,
     oauth: {
       googleLogin: `/oauth/google`,
       googleCallback: `/oauth/google/callback`,
+      googleBind: `/oauth/google/bind`,
+      googleBindStatus: `/oauth/google/bind/status`,
       ssoLogin: `/auth/sso/login`,
       ssoBind: `/auth/sso/bind`,
       ssoBindStatus: `/auth/sso/bind/status`,

@@ -6,6 +6,7 @@ import { Tiptap, useEditor, useTiptapState } from '@tiptap/react'
 import '@/styles/tiptap-editor.css'
 import { cn } from '../../lib/utils'
 import { createTiptapExtensions } from '../../lib/tiptap-extensions'
+import { stripNearWhiteTextColors } from '@/lib/rich-text-color'
 import { useAppTheme } from '@/providers/theme-provider'
 import type { TiptapEditorProps } from '../../lib/types/rich-text'
 import { TipTapToolbar } from './TipTapToolbar'
@@ -49,12 +50,15 @@ export function TiptapEditor({
 
   const editor = useEditor({
     extensions,
-    content: initialContent?.trim() || '<p></p>',
+    content: stripNearWhiteTextColors(initialContent?.trim() || '<p></p>'),
     immediatelyRender: false,
     editorProps: {
       attributes: {
         class: cn('max-w-none focus:outline-none', variant === 'compact' && 'min-h-[160px]'),
       },
+      // Teks dari halaman bertema gelap sering membawa `color: #fff` yang tak
+      // terlihat di editor berlatar putih.
+      transformPastedHTML: (html: string) => stripNearWhiteTextColors(html),
     },
     onUpdate: ({ editor: ed }: { editor: Editor }) => {
       onChange(ed.getHTML())
@@ -72,7 +76,7 @@ export function TiptapEditor({
     const isHidden = editor.view.dom.offsetParent === null
     if (editor.isFocused && !isHidden) return
 
-    const nextContent = initialContent?.trim() || '<p></p>'
+    const nextContent = stripNearWhiteTextColors(initialContent?.trim() || '<p></p>')
     if (editor.getHTML() === nextContent) return
 
     editor.commands.setContent(nextContent, { emitUpdate: false })

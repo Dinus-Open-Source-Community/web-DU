@@ -19,8 +19,12 @@ export const Message = {
     loginFailed: 'Gagal masuk. Periksa email dan kata sandi Anda.',
     registerSuccess: 'Pendaftaran berhasil. Selamat bergabung!',
     registerFailed: 'Pendaftaran gagal. Silakan coba lagi.',
-    resetPasswordUnavailable:
-      'Layanan atur ulang kata sandi belum tersedia. Hubungi admin jika perlu bantuan.',
+    resetPasswordEmailSent:
+      'Tautan atur ulang kata sandi telah dikirim. Cek inbox dan folder spam.',
+    resetPasswordSentFailed:
+      'Gagal mengirim tautan atur ulang kata sandi. Silakan coba lagi.',
+    resetPasswordSuccess:
+      'Kata sandi berhasil direset. Silakan masuk dengan kata sandi baru.',
     resetPasswordInvalid: 'Data atur ulang kata sandi tidak valid.',
     forgotPasswordInvalidEmail: 'Email tidak valid.',
     googleLoginFailed: 'Gagal masuk dengan Google. Silakan coba lagi.',
@@ -53,6 +57,12 @@ export const Message = {
       'Gagal menghubungkan akun DOSCOM. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
     doscomAlreadyBound: 'Akun sudah terhubung ke DOSCOM.',
     doscomBindStatusUnknown: 'Status koneksi DOSCOM tidak dapat diperiksa.',
+    googleBindSuccess: 'Akun Google berhasil dihubungkan.',
+    googleBindFailed: 'Gagal menghubungkan akun Google. Silakan coba lagi.',
+    googleBindCallbackFailed:
+      'Gagal menghubungkan akun Google. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
+    googleAlreadyBound: 'Akun sudah terhubung ke Google.',
+    googleBindStatusUnknown: 'Status koneksi Google tidak dapat diperiksa.',
   },
   course: {
     createdDraft: 'Kursus disimpan sebagai draf. Terbitkan lewat tombol Terbit.',

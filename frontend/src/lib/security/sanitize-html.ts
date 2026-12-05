@@ -6,6 +6,7 @@ import {
   resolveSafeExternalHref,
   resolveSafeImageSrc,
 } from '@/lib/security/safe-external-url'
+import { isNearWhiteColor } from '@/lib/rich-text-color'
 
 const RICH_TEXT_ALLOWED_TAGS = [
   'a',
@@ -81,16 +82,41 @@ const SAFE_STYLE_PROPERTIES = new Set([
 const SAFE_STYLE_VALUE =
   /^(?:\d+(?:\.\d+)?(?:px|%|rem|em)|auto|left|right|center|justify|fit-content)$/i
 
-/** Hanya izinkan properti style yang dipakai untuk ukuran media/tabel. */
+const SAFE_COLOR_VALUE =
+  /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\(\s*[\d.%\s,/]+\)|hsla?\(\s*[\d.%\s,/]+\)|[a-z]{3,20})$/i
+
+const SAFE_FONT_FAMILY_VALUE = /^[\w\s,'"-]{1,120}$/
+
+function sanitizeStyleDeclaration(property: string, value: string): string | null {
+  const name = property.toLowerCase()
+
+  if (name === 'color') {
+    // Teks putih di kertas putih tidak terlihat; paksa kembali ke warna default.
+    if (!SAFE_COLOR_VALUE.test(value) || isNearWhiteColor(value)) return null
+    return `${name}: ${value}`
+  }
+
+  if (name === 'background-color') {
+    return SAFE_COLOR_VALUE.test(value) ? `${name}: ${value}` : null
+  }
+
+  if (name === 'font-family') {
+    return SAFE_FONT_FAMILY_VALUE.test(value) ? `${name}: ${value}` : null
+  }
+
+  if (!SAFE_STYLE_PROPERTIES.has(name) || !SAFE_STYLE_VALUE.test(value)) return null
+  return `${name}: ${value}`
+}
+
+/** Hanya izinkan properti style yang dipakai untuk teks, media, dan tabel. */
 function sanitizeStyleValue(style: string): string {
   return style
     .split(';')
     .map((declaration) => {
-      const [property, value] = declaration.split(':').map((part) => part.trim())
-      if (!property || !value) return null
-      const name = property.toLowerCase()
-      if (!SAFE_STYLE_PROPERTIES.has(name) || !SAFE_STYLE_VALUE.test(value)) return null
-      return `${name}: ${value}`
+      const [property, ...rest] = declaration.split(':')
+      const value = rest.join(':').trim()
+      if (!property.trim() || !value) return null
+      return sanitizeStyleDeclaration(property.trim(), value)
     })
     .filter((declaration): declaration is string => Boolean(declaration))
     .join('; ')

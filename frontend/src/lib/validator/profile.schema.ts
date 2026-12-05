@@ -18,11 +18,6 @@ const optionalProfileString = z.preprocess((value) => {
 export const updateProfileSchema = z
   .object({
     name: optionalProfileString.pipe(userNameSchema.optional()),
-    email: z.preprocess((value) => {
-      if (typeof value !== 'string') return value
-      const trimmed = value.trim()
-      return trimmed === '' ? undefined : trimmed
-    }, emailSchema.optional()),
     social_links: z.array(z.object({
       id: z.string(),
       platform: z.custom<SocialPlatform>((value) =>
@@ -31,7 +26,7 @@ export const updateProfileSchema = z
       url: z.string().url(),
     })).optional(),
   })
-  .refine((data) => data.name !== undefined || data.email !== undefined, {
+  .refine((data) => data.name !== undefined || data.social_links !== undefined, {
     message: 'Minimal satu data profil harus diisi',
   })
 

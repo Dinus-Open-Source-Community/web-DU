@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"net/mail"
 	"sort"
 	"strconv"
 	"strings"
@@ -521,7 +520,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 }
 
 // @Summary      Update user profile (All Roles)
-// @Description  Update authenticated user's profile information including name and email. All fields are optional and encrypted before storage.
+// @Description  Update authenticated user's profile information (name, social links). All fields are optional and encrypted before storage. Email changes must use the email change confirmation flow.
 // @Tags         User
 // @Accept       json
 // @Produce      json
@@ -547,7 +546,18 @@ func UpdateUserProfileService(c *gin.Context) {
 		return
 	}
 
-	if req.Name == nil && req.Email == nil && req.SocialLinks == nil {
+	// Perubahan email wajib lewat alur konfirmasi di RequestEmailChangeService.
+	if req.Email != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Perubahan alamat email harus melalui menu Alamat email pada pengaturan",
+			"data":    nil,
+			"error":   "Email change requires confirmation",
+		})
+		return
+	}
+
+	if req.Name == nil && req.SocialLinks == nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "No profile fields provided",
@@ -602,62 +612,6 @@ func UpdateUserProfileService(c *gin.Context) {
 		updateData["name"] = encName
 	}
 
-	if req.Email != nil {
-		email := strings.TrimSpace(*req.Email)
-		if email == "" {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"success": false,
-				"message": "Email cannot be empty",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		}
-		if _, err := mail.ParseAddress(email); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"success": false,
-				"message": "Invalid email format",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		}
-
-		emailHash := utils.GenerateBlindIndex(email)
-		var existing entity.User
-		if err := database.DB.Where("email_hash = ? AND uid <> ?", emailHash, userID).First(&existing).Error; err == nil {
-			c.JSON(http.StatusConflict, gin.H{
-				"success": false,
-				"message": "Email already registered",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"success": false,
-				"message": "Failed to check email availability",
-				"data":    nil,
-				"error":   err.Error(),
-			})
-			return
-		}
-
-		encEmail, err := utils.Encrypt(email)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"success": false,
-				"message": "Failed to encrypt email",
-				"data":    nil,
-				"error":   err.Error(),
-			})
-			return
-		}
-
-		updateData["email"] = encEmail
-		updateData["email_hash"] = emailHash
-	}
-
 	if err := database.DB.Model(&user).Updates(updateData).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -671,9 +625,6 @@ func UpdateUserProfileService(c *gin.Context) {
 	cache.InvalidateMentorDirectory()
 	cache.InvalidateCourseList()
 	cache.InvalidateCourseContent(user.Uid.String())
-	if req.Email != nil {
-		cache.InvalidateAuthSession(utils.GenerateBlindIndex(strings.ToLower(strings.TrimSpace(*req.Email))))
-	}
 
 	if err := database.DB.First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -724,7 +675,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Invalid request data",
+			"message": "Data permintaan tidak valid",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -734,7 +685,7 @@ func ChangePasswordService(c *gin.Context) {
 	if strings.TrimSpace(req.OldPassword) == "" || strings.TrimSpace(req.NewPassword) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Old and new password are required",
+			"message": "Kata sandi lama dan baru wajib diisi",
 			"data":    nil,
 			"error":   nil,
 		})
@@ -755,7 +706,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := database.DB.First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"success": false,
-			"message": "User not found",
+			"message": "Pengguna tidak ditemukan",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -765,7 +716,7 @@ func ChangePasswordService(c *gin.Context) {
 	if !utils.CheckPassword(user.Password, req.OldPassword) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"success": false,
-			"message": "Invalid old password",
+			"message": "Kata sandi saat ini tidak sesuai",
 			"data":    nil,
 			"error":   nil,
 		})
@@ -776,7 +727,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": "Failed to hash new password",
+			"message": "Gagal menyimpan kata sandi baru",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -786,7 +737,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := database.DB.Model(&user).Update("password", hashedPassword).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": "Failed to change password",
+			"message": "Gagal mengubah kata sandi",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -795,7 +746,7 @@ func ChangePasswordService(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "Password changed successfully",
+		"message": "Kata sandi berhasil diubah",
 		"data":    nil,
 		"error":   nil,
 	})

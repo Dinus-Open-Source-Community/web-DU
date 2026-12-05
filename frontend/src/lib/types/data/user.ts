@@ -51,7 +51,6 @@ export interface IConfirmEmailChangeResponse {
 
 export interface IUpdateProfilePayload {
   name?: string
-  email?: string
   social_links?: SocialLinkItem[]
 }
 

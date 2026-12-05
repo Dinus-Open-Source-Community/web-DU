@@ -73,6 +73,7 @@ func ConnectDB() {
 		&entity.CourseQaReply{},
 		&entity.OTP{},
 		&entity.EmailChangeRequest{},
+		&entity.PasswordResetRequest{},
 		&entity.RedeemCode{},
 		&entity.RedeemCodeUsage{},
 	)
