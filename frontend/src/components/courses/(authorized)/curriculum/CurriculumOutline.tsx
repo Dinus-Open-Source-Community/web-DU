@@ -21,6 +21,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { getModuleLessons } from "@/lib/course-curriculum";
 import type { CourseEditNavigationActions } from "@/lib/course-edit/types";
 import type { IModulesData } from "@/lib/types/module";
+import { lessonStatusMeta } from "@/lib/course-edit/lesson-status";
+import type { LessonStatus } from "@/lib/types/lesson";
 import { cn } from "@/lib/utils";
 
 import { editLayout, type CurriculumOutlineLayout } from '@/lib/course-edit/edit-layout'
@@ -55,6 +57,7 @@ type LessonRowProps = {
   index: number;
   title: string;
   contentType: string | undefined;
+  status?: LessonStatus;
   isActive: boolean;
   onSelect: () => void;
 };
@@ -63,9 +66,12 @@ function LessonRow({
   index,
   title,
   contentType,
+  status,
   isActive,
   onSelect,
 }: LessonRowProps) {
+  const statusMeta = lessonStatusMeta(status);
+
   return (
     <button
       type="button"
@@ -81,7 +87,17 @@ function LessonRow({
     >
       <span className={cn(editLayout.meta, "pt-0.5")}>{index + 1}</span>
       <LessonTypeIcon type={contentType} />
-      <span className="min-w-0 break-words text-pretty">{title}</span>
+      <span className="flex min-w-0 items-start gap-2">
+        <span className="min-w-0 flex-1 break-words text-pretty">{title}</span>
+        <span
+          className={cn(
+            "mt-0.5 shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+            statusMeta.badgeClassName,
+          )}
+        >
+          {statusMeta.label}
+        </span>
+      </span>
     </button>
   );
 }
@@ -208,6 +224,7 @@ function ModuleGroup({
                       index={lessonIndex}
                       title={lesson.title}
                       contentType={lesson.content_type}
+                      status={lesson.status}
                       isActive={lesson.uid === activeLessonId}
                       onSelect={() => onSelectLesson(lesson.uid)}
                     />

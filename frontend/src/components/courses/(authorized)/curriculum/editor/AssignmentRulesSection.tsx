@@ -174,8 +174,11 @@ export function AssignmentRulesSection({
                 onChange({ status: value as LessonAssignmentStatus })
               }
             >
-              <SelectTrigger id="assignment-status" className="w-full">
-                <SelectValue placeholder="Pilih status" />
+              <SelectTrigger
+                id="assignment-status"
+                className={editLayout.selectTrigger}
+              >
+                <SelectValue className="truncate" placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent>
                 {STATUS_OPTIONS.map((option) => (

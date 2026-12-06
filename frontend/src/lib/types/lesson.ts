@@ -5,4 +5,5 @@ export type {
   LessonAssignmentStatus,
   LessonAssignmentTaskType,
   LessonDeliveryType,
+  LessonStatus,
 } from './common/domain'

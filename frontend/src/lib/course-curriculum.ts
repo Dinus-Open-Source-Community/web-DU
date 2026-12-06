@@ -24,6 +24,7 @@ export function createDefaultLesson(order_index = 1): CourseDetailLesson {
     content_type: 'text',
     content: null,
     video_url: '',
+    status: 'DRAFT',
     start_time: '',
     end_time: '',
   }

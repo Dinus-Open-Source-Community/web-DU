@@ -3,6 +3,7 @@ import type {
   LessonAssignmentStatus,
   LessonAssignmentTaskType,
   LessonDeliveryType,
+  LessonStatus,
 } from '../common/domain'
 import type { IRichTextEnvelope, RichTextContentFormat } from './rich-text'
 
@@ -86,6 +87,7 @@ export interface ILessonCreateRequest {
   content: IRichTextEnvelope | null
   content_variants?: ILessonContentVariants | null
   video_url: string
+  status?: LessonStatus
   start_time?: string
   end_time?: string
   order_index: number
@@ -99,6 +101,7 @@ export interface ILessonUpdateRequest {
   content?: IRichTextEnvelope | null
   content_variants?: ILessonContentVariants | null
   video_url?: string
+  status?: LessonStatus
   start_time?: string
   end_time?: string
   order_index?: number
@@ -113,6 +116,7 @@ export interface ILessonResponse {
   content: IRichTextEnvelope | null
   content_variants?: ILessonContentVariants | null
   video_url: string
+  status: LessonStatus
   start_time: string
   end_time: string
   order_index: number
@@ -140,6 +144,7 @@ interface ILessonEditorBase {
   title: string
   order: number
   durationMinutes: number
+  status?: LessonStatus
   hasHomework?: boolean
   homeworkTitle?: string
   homeworkAssignmentUid?: string | null
@@ -169,6 +174,7 @@ export interface ILessonPayloadInput {
   title: string
   order_index: number
   deliveryType: LessonDeliveryType
+  status?: LessonStatus
   contentHtml?: string
   contentFormat?: RichTextContentFormat
   contentVariants?: ILessonContentVariants

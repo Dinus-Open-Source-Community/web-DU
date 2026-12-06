@@ -128,3 +128,28 @@ describe('lesson content baseline', () => {
     expect(isLessonContentChanged(edited, baseline)).toBe(true)
   })
 })
+
+describe('lesson status', () => {
+  const lesson: EditableLesson = {
+    id: 'lesson-status',
+    uid: 'lesson-status',
+    title: 'Lesson status',
+    order: 1,
+    durationMinutes: 10,
+    status: 'DRAFT',
+    contentType: 'text',
+    contentHtml: '<p>materi</p>',
+    contentFormat: 'tiptap',
+  }
+
+  it('detects a status change', () => {
+    const baseline = createLessonContentBaseline(lesson)
+    expect(isLessonContentChanged({ ...lesson, status: 'TERBIT' }, baseline)).toBe(true)
+  })
+
+  it('treats missing status as draft', () => {
+    const withoutStatus: EditableLesson = { ...lesson, status: undefined }
+    const baseline = createLessonContentBaseline(withoutStatus)
+    expect(isLessonContentChanged(lesson, baseline)).toBe(false)
+  })
+})

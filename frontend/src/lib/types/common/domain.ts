@@ -22,6 +22,9 @@ export type UserRole = 'student' | 'mentor' | 'admin' | 'super_admin'
 export type EnrollmentStatus = 'active' | 'completed'
 
 export type LessonAssignmentStatus = 'DRAFT' | 'TERBIT' | 'DITUTUP'
+
+/** Status publikasi materi lesson. */
+export type LessonStatus = 'DRAFT' | 'TERBIT' | 'DITUTUP'
 export type MentorAssignmentLifecycleStatus = 'draft' | 'published' | 'closed'
 export type MentorSubmissionReviewStatus = 'pending_review' | 'graded' | 'returned'
 export type MentorCourseStudentStatus = 'Aktif' | 'Selesai' | 'Terlambat' | 'Belum mulai'

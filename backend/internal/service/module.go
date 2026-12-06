@@ -21,7 +21,7 @@ import (
 // lewat endpoint /lessons/module/{module_id}.
 func preloadModuleLessons(db *gorm.DB) *gorm.DB {
 	return db.
-		Select("uid, module_uid, title, content_type, video_url, start_time, end_time, order_index, created_at, updated_at").
+		Select("uid, module_uid, title, content_type, video_url, status, start_time, end_time, order_index, created_at, updated_at").
 		Order("order_index ASC")
 }
 

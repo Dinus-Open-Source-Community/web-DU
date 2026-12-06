@@ -37,6 +37,7 @@ export function createFallbackLesson(order = 1): EditableLesson {
     title: `Lesson ${order}`,
     order,
     durationMinutes: 10,
+    status: 'DRAFT',
     hasHomework: false,
     homeworkTitle: '',
     homeworkAssignmentUid: null,
@@ -128,6 +129,7 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     title: item.title ?? `Lesson ${fallbackOrder}`,
     order: Number(item.order_index ?? fallbackOrder) || fallbackOrder,
     durationMinutes: 10,
+    status: item.status ?? 'DRAFT',
     start_time: normalizeLessonScheduleIso(item.start_time),
     end_time: normalizeLessonScheduleIso(item.end_time),
     hasHomework: hasAssignment,
@@ -176,6 +178,7 @@ export function mergeLessonDetailFromApi(
     ...hydrated,
     id: existing.id,
     uid: existing.uid ?? lessonUid,
+    status: existing.status ?? hydrated.status,
     start_time:
       existing.start_time !== undefined ? existing.start_time : hydrated.start_time,
     end_time:
@@ -258,6 +261,7 @@ export function editableLessonToPayloadInput(
     title: lesson.title.trim(),
     order_index: orderIndex,
     deliveryType,
+    status: lesson.status ?? 'DRAFT',
     contentHtml: lesson.contentHtml ?? '',
     contentFormat: lesson.contentFormat ?? 'tiptap',
     contentVariants: editableLessonContentVariants(lesson),
@@ -282,6 +286,7 @@ export function buildEditableLessonFromOutline(
     title: outlineLesson.title,
     order: outlineLesson.order_index ?? lessonIndex + 1,
     durationMinutes: prevLesson?.durationMinutes ?? 10,
+    status: prevLesson?.status ?? outlineLesson.status ?? 'DRAFT',
     start_time: normalizeLessonScheduleIso(
       prevLesson?.start_time ?? outlineLesson.start_time,
     ),

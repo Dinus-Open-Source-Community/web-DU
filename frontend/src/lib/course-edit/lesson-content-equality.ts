@@ -9,6 +9,7 @@ export type LessonContentBaseline = {
   videoHtml: string
   videoFormat: RichTextContentFormat
   videoUrl: string
+  status: string
   startTime: string
   endTime: string
 }
@@ -94,7 +95,7 @@ export function normalizeRichText(html?: string | null): string {
 
 type LessonContentVariantSnapshot = Omit<
   LessonContentBaseline,
-  'contentType' | 'startTime' | 'endTime'
+  'contentType' | 'status' | 'startTime' | 'endTime'
 >
 
 function lessonScheduleSnapshot(lesson: EditableLesson) {
@@ -133,6 +134,7 @@ export function createLessonContentBaseline(
   return {
     contentType: lesson.contentType,
     ...lessonContentVariantSnapshot(lesson),
+    status: lesson.status ?? 'DRAFT',
     ...lessonScheduleSnapshot(lesson),
   }
 }
@@ -155,6 +157,7 @@ export function isLessonContentEqual(
     snapshotA.videoHtml === snapshotB.videoHtml &&
     snapshotA.videoFormat === snapshotB.videoFormat &&
     snapshotA.videoUrl.trim() === snapshotB.videoUrl.trim() &&
+    (a.status ?? 'DRAFT') === (b.status ?? 'DRAFT') &&
     scheduleA.startTime === scheduleB.startTime &&
     scheduleA.endTime === scheduleB.endTime
   )
@@ -176,6 +179,7 @@ export function isLessonContentChanged(
     snapshot.videoHtml !== baseline.videoHtml ||
     snapshot.videoFormat !== baseline.videoFormat ||
     snapshot.videoUrl.trim() !== baseline.videoUrl.trim() ||
+    (current.status ?? 'DRAFT') !== baseline.status ||
     schedule.startTime !== baseline.startTime ||
     schedule.endTime !== baseline.endTime
   )

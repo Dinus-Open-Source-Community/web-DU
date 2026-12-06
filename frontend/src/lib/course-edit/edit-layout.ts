@@ -52,10 +52,15 @@ export const editLayout = {
   lessonRowIdle:
     'border-transparent text-ink-600 hover:bg-paper-paper hover:text-ink-900 active:bg-paper-paper/80',
   lessonRowActive: 'border-brand-blue bg-brand-blue/5 font-medium text-ink-900',
-  fieldLabel: appKpiLabelClassName,
-  segmented: cn(appSegmentedControlClassName, 'w-full sm:w-auto rounded-full'),
+  fieldLabel: cn(appKpiLabelClassName, 'block'),
+  selectTrigger:
+    'h-10 min-h-9 w-full justify-between gap-2 rounded-sm border-2 border-ink-900/10 bg-paper-white px-3 text-sm font-normal text-ink-900 shadow-none transition-all hover:border-ink-900/30 hover:bg-paper-paper aria-expanded:border-ink-900/30 aria-expanded:bg-paper-paper [&>svg]:size-4 [&>svg]:opacity-70',
+  segmented: cn(
+    appSegmentedControlClassName,
+    'w-full rounded-sm border-2 border-ink-900/10 bg-paper-white',
+  ),
   segmentedItem:
-    'inline-flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 sm:flex-none sm:h-8',
+    'inline-flex h-8 min-h-8 flex-1 items-center justify-center gap-1.5 rounded-sm px-4 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30',
   segmentedItemActive: cn(appSegmentedItemActiveClassName, 'shadow-none'),
   segmentedItemIdle: appSegmentedItemIdleClassName,
   stickyBar: cn(

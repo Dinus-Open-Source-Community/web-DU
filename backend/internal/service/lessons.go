@@ -18,6 +18,20 @@ import (
 	"gorm.io/gorm"
 )
 
+// resolveLessonStatus memvalidasi status materi. Nilai kosong memakai DRAFT
+// agar payload lama tetap kompatibel.
+func resolveLessonStatus(value string) (entity.LessonStatus, error) {
+	status := entity.LessonStatus(strings.ToUpper(strings.TrimSpace(value)))
+	switch status {
+	case "":
+		return entity.LessonStatusDraft, nil
+	case entity.LessonStatusDraft, entity.LessonStatusTerbit, entity.LessonStatusDitutup:
+		return status, nil
+	default:
+		return "", errors.New("status materi harus DRAFT, TERBIT, atau DITUTUP")
+	}
+}
+
 // @Summary      Create new lesson (Admin/Mentor)
 // @Description  Create a new lesson for a module. Accessible by admin or assigned mentor.
 // @Tags         Lesson
@@ -111,6 +125,12 @@ func CreateLessonFunc(c *gin.Context) {
 		return
 	}
 
+	status, err := resolveLessonStatus(req.Status)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson status", "data": nil, "error": err.Error()})
+		return
+	}
+
 	if err := validateLessonPayload(contentType, content, req.VideoURL); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": lessonPayloadErrorMessage(err), "data": nil, "error": err.Error()})
 		return
@@ -142,6 +162,7 @@ func CreateLessonFunc(c *gin.Context) {
 		Content:         content,
 		ContentVariants: contentVariants,
 		VideoURL:        req.VideoURL,
+		Status:          status,
 		StartTime:       startTime,
 		EndTime:         endTime,
 		OrderIndex:      req.OrderIndex,
@@ -260,7 +281,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 	// Filter judul lesson dilakukan in-memory karena title disimpan terenkripsi
 	if nameFilter != "" {
 		var allLessons []entity.Lesson
-		if err := db.Select("uid, module_uid, title, content_type, video_url, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Find(&allLessons).Error; err != nil {
+		if err := db.Select("uid, module_uid, title, content_type, video_url, status, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Find(&allLessons).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to retrieve lessons for search",
@@ -330,7 +351,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 	// Apply pagination
 	offset := (page - 1) * perPage
 	var lessons []entity.Lesson
-	if err := db.Select("uid, module_uid, title, content_type, video_url, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Limit(perPage).Offset(offset).Find(&lessons).Error; err != nil {
+	if err := db.Select("uid, module_uid, title, content_type, video_url, status, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Limit(perPage).Offset(offset).Find(&lessons).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to retrieve lessons",
@@ -506,6 +527,15 @@ func UpdateLessonFunc(c *gin.Context) {
 			"error":   err.Error(),
 		})
 		return
+	}
+
+	if strings.TrimSpace(req.Status) != "" {
+		status, err := resolveLessonStatus(req.Status)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson status", "data": nil, "error": err.Error()})
+			return
+		}
+		lesson.Status = status
 	}
 
 	if strings.TrimSpace(req.ModuleUid) != "" {

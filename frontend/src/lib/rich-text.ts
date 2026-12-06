@@ -13,6 +13,7 @@ import type {
   LessonCreateRequest,
   LessonDeliveryType,
   LessonPayloadInput,
+  LessonStatus,
   LessonUpdateRequest,
 } from './types/lesson'
 
@@ -128,6 +129,7 @@ export function buildLessonCreatePayload(input: LessonPayloadInput): LessonCreat
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
     content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
+    status: input.status ?? 'DRAFT',
     start_time: normalizeLessonScheduleIso(input.start_time) || UNSCHEDULED_LESSON_ISO,
     end_time: normalizeLessonScheduleIso(input.end_time) || UNSCHEDULED_LESSON_ISO,
     order_index: input.order_index,
@@ -146,6 +148,7 @@ export function buildLessonUpdatePayload(input: LessonPayloadInput): LessonUpdat
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
     content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
+    status: input.status,
     start_time: normalizeLessonScheduleIso(input.start_time) || UNSCHEDULED_LESSON_ISO,
     end_time: normalizeLessonScheduleIso(input.end_time) || UNSCHEDULED_LESSON_ISO,
     order_index: input.order_index,
@@ -163,6 +166,7 @@ export function toCourseDetailLesson(
     contentHtml?: string
     contentFormat?: RichTextContentFormat
     videoUrl?: string
+    status?: LessonStatus
     start_time?: string
     end_time?: string
   },
@@ -178,6 +182,7 @@ export function toCourseDetailLesson(
     content_type: deliveryType,
     content: buildLessonContentField(deliveryType, lesson.contentHtml ?? '', lesson.contentFormat),
     video_url: deliveryType === 'video' ? (lesson.videoUrl ?? '') : '',
+    status: lesson.status ?? 'DRAFT',
     start_time: normalizeLessonScheduleIso(lesson.start_time),
     end_time: normalizeLessonScheduleIso(lesson.end_time),
     order_index: lesson.order ?? index + 1,

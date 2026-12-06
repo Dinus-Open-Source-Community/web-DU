@@ -11,6 +11,10 @@ export const lessonDeliveryTypeSchema = z.enum(['text', 'video'], {
   message: 'Tipe materi tidak valid',
 })
 
+export const lessonStatusSchema = z.enum(['DRAFT', 'TERBIT', 'DITUTUP'], {
+  message: 'Status materi tidak valid',
+})
+
 export const uidSchema = resolvableUidSchema('Modul')
 
 export const orderIndexSchema = z
@@ -134,6 +138,7 @@ export const lessonPayloadInputSchema = z
     title: lessonTitleSchema,
     order_index: orderIndexSchema,
     deliveryType: lessonDeliveryTypeSchema,
+    status: lessonStatusSchema.optional(),
     contentHtml: z.string().max(500_000, 'Konten materi terlalu panjang').optional(),
     contentFormat: richTextContentFormatSchema.optional(),
     contentVariants: lessonContentVariantsSchema.optional(),
@@ -217,6 +222,7 @@ export const lessonCreateRequestSchema = z
     module_uid: uidSchema,
     title: lessonTitleSchema,
     content_type: lessonDeliveryTypeSchema.optional(),
+    status: lessonStatusSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
     content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional().default(''),
@@ -258,6 +264,7 @@ export const lessonUpdateRequestSchema = z
     module_uid: uidSchema.optional(),
     title: lessonTitleSchema.optional(),
     content_type: lessonDeliveryTypeSchema.optional(),
+    status: lessonStatusSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
     content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional(),
