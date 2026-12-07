@@ -237,6 +237,11 @@ func canAccessProtectedFile(user entity.User, object string) (bool, error) {
 	if hasAdminAccess(user.Role) {
 		return true, nil
 	}
+	// Pengunggah boleh membaca file yang baru ia unggah meski belum tersimpan
+	// di konten kursus mana pun (mis. gambar yang baru disisipkan di editor).
+	if ownerUID, ok := utils.ParseObjectOwnerUID(object); ok && ownerUID == user.Uid {
+		return true, nil
+	}
 
 	courseUIDs, err := courseUIDsReferencingObject(object, user.Role == entity.StudentRole)
 	if err != nil {

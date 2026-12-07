@@ -120,7 +120,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return
@@ -281,7 +281,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return

@@ -240,7 +240,7 @@ export function isAssignmentEqual(
 ): boolean {
   if (a === b) return true
   if (Boolean(a.hasHomework) !== Boolean(b.hasHomework)) return false
-  if ((a.homeworkTitle ?? '').trim() !== (b.homeworkTitle ?? '').trim()) return false
+  if ((a.homeworkTitle ?? '') !== (b.homeworkTitle ?? '')) return false
   if ((a.homeworkType ?? 'text') !== (b.homeworkType ?? 'text')) return false
 
   const descA = normalizeRichText(a.homeworkDescriptionHtml)

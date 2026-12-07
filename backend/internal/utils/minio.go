@@ -209,6 +209,21 @@ func enableGarageBucketWebsite(ctx context.Context, bucketAlias string) error {
 
 // UploadFile mengunggah file dari multipart upload ke Garage S3 apa adanya.
 func UploadFile(file *multipart.FileHeader, bucket string) (string, error) {
+	return uploadFileWithPrefix(file, bucket, "")
+}
+
+// UploadFileForUser mengunggah file dengan UID pengunggah sebagai prefix nama
+// object. Prefix ini dipakai proxy berkas agar pengunggah tetap bisa membaca
+// file yang belum tersimpan di konten mana pun (mis. gambar yang baru disisipkan
+// di editor tapi lesson belum disimpan).
+func UploadFileForUser(file *multipart.FileHeader, bucket string, ownerUID uuid.UUID) (string, error) {
+	if ownerUID == uuid.Nil {
+		return UploadFile(file, bucket)
+	}
+	return uploadFileWithPrefix(file, bucket, ownerUID.String()+"_")
+}
+
+func uploadFileWithPrefix(file *multipart.FileHeader, bucket, prefix string) (string, error) {
 	if MinioClient == nil {
 		return "", fmt.Errorf("Garage S3 client is not initialized")
 	}
@@ -225,13 +240,27 @@ func UploadFile(file *multipart.FileHeader, bucket string) (string, error) {
 	}
 
 	extension := strings.ToLower(filepath.Ext(file.Filename))
-	objectName := uuid.New().String() + extension
+	objectName := prefix + uuid.New().String() + extension
 
 	if err := putObject(context.Background(), bucket, objectName, src, file.Size, contentType); err != nil {
 		return "", err
 	}
 
 	return GetPublicURL(bucket, objectName), nil
+}
+
+// ParseObjectOwnerUID membaca UID pengunggah dari nama object hasil
+// UploadFileForUser. Object lama tanpa prefix mengembalikan false.
+func ParseObjectOwnerUID(objectName string) (uuid.UUID, bool) {
+	objectName = strings.TrimSpace(objectName)
+	if len(objectName) < 37 || objectName[36] != '_' {
+		return uuid.Nil, false
+	}
+	uid, err := uuid.Parse(objectName[:36])
+	if err != nil || uid == uuid.Nil {
+		return uuid.Nil, false
+	}
+	return uid, true
 }
 
 // UploadFileFromReader sama seperti UploadFile tetapi menerima io.Reader.

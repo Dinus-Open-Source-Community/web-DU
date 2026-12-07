@@ -604,7 +604,7 @@ func UploadLessonAssignmentImageFunc(c *gin.Context) {
 	}
 
 	bucket := utils.GetBucketAssignments()
-	url, err := utils.UploadFile(file, bucket)
+	url, err := utils.UploadFileForUser(file, bucket, user.Uid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -692,7 +692,7 @@ func UploadLessonAssignmentAttachmentFunc(c *gin.Context) {
 	}
 
 	bucket := utils.GetBucketAssignments()
-	url, err := utils.UploadFile(file, bucket)
+	url, err := utils.UploadFileForUser(file, bucket, user.Uid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

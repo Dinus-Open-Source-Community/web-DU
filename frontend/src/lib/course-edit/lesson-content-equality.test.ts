@@ -153,3 +153,21 @@ describe('lesson status', () => {
     expect(isLessonContentChanged(lesson, baseline)).toBe(false)
   })
 })
+
+describe('assignment title whitespace', () => {
+  const lesson: EditableLesson = {
+    id: 'lesson-title-space',
+    uid: 'lesson-title-space',
+    title: 'Lesson title',
+    order: 1,
+    durationMinutes: 10,
+    contentType: 'text',
+    contentHtml: '<p>materi</p>',
+    homeworkTitle: 'Tugas',
+  }
+
+  it('treats a trailing space while typing as a real edit', () => {
+    expect(isAssignmentEqual({ ...lesson, homeworkTitle: 'Tugas ' }, lesson)).toBe(false)
+    expect(isAssignmentEqual({ ...lesson, homeworkTitle: 'Tugas bar u' }, lesson)).toBe(false)
+  })
+})

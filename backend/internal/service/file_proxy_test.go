@@ -3,6 +3,9 @@ package service
 import (
 	"testing"
 
+	"backend/internal/model/entity"
+
+	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
 )
 
@@ -31,5 +34,19 @@ func TestFileContentTypeMenolakHTML(t *testing.T) {
 	info = minio.ObjectInfo{ContentType: "image/jpeg"}
 	if got := fileContentType(info, "foto.jpg"); got != "image/jpeg" {
 		t.Fatalf("fileContentType() = %q, want image/jpeg", got)
+	}
+}
+
+func TestCanAccessProtectedFileAllowsUploader(t *testing.T) {
+	owner := uuid.New()
+	object := owner.String() + "_" + uuid.New().String() + ".png"
+	user := entity.User{Uid: owner, Role: entity.MentorRole}
+
+	allowed, err := canAccessProtectedFile(user, object)
+	if err != nil {
+		t.Fatalf("canAccessProtectedFile() error = %v", err)
+	}
+	if !allowed {
+		t.Fatalf("canAccessProtectedFile() = false, want true untuk pengunggah %s", owner)
 	}
 }
