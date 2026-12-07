@@ -78,6 +78,7 @@ func ConnectDB() {
 		&entity.RedeemCodeUsage{},
 	)
 	dropLegacyCourseSlugColumn(DB)
+	NormalizeStoredUserNames(DB)
 	log.Println("[Success] Berhasil terhubung ke database")
 }
 

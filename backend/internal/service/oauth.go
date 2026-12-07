@@ -240,7 +240,8 @@ func CallbackHandler(c *gin.Context) {
 	}
 
 	emailHash := utils.GenerateBlindIndex(email)
-	encName, _ := utils.Encrypt(googleUser.Name)
+	name := utils.NormalizeDisplayName(googleUser.Name)
+	encName, _ := utils.Encrypt(name)
 	encEmail, _ := utils.Encrypt(email)
 
 	var user entity.User

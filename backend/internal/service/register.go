@@ -38,6 +38,17 @@ func PostRegisterFunc(c *gin.Context) {
 		return
 	}
 
+	req.Name = utils.NormalizeDisplayName(req.Name)
+	if req.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Invalid request data",
+			"data":    nil,
+			"error":   "name is required",
+		})
+		return
+	}
+
 	// Validasi kekuatan password — selaras indikator frontend (EvaluatePassword).
 	if err := utils.ValidatePasswordStrength(req.Password); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{

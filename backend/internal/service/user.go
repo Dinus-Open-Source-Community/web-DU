@@ -589,7 +589,7 @@ func UpdateUserProfileService(c *gin.Context) {
 	}
 
 	if req.Name != nil {
-		name := strings.TrimSpace(*req.Name)
+		name := utils.NormalizeDisplayName(*req.Name)
 		if name == "" {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
