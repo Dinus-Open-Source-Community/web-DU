@@ -45,7 +45,7 @@ const optionalRfc3339Schema = z.union([rfc3339DateTimeSchema, z.literal('')]).op
 
 export const lessonContentVariantSchema = z
   .object({
-    contentHtml: z.string().max(500_000, 'Konten materi terlalu panjang').default(''),
+    contentHtml: z.string().default(''),
     contentFormat: richTextContentFormatSchema,
     videoUrl: z.string().max(2048).optional(),
   })
@@ -139,7 +139,7 @@ export const lessonPayloadInputSchema = z
     order_index: orderIndexSchema,
     deliveryType: lessonDeliveryTypeSchema,
     status: lessonStatusSchema.optional(),
-    contentHtml: z.string().max(500_000, 'Konten materi terlalu panjang').optional(),
+    contentHtml: z.string().optional(),
     contentFormat: richTextContentFormatSchema.optional(),
     contentVariants: lessonContentVariantsSchema.optional(),
     videoUrl: z.string().max(2048).optional(),

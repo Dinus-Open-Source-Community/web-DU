@@ -22,7 +22,7 @@ type QuizQuestionTiptapEditorProps = {
 }
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
-// Same cap as richTextEnvelopeSchema in lib/validator/lessons/rich-text.schema.ts.
+// Batas khusus soal kuis agar payload editor tetap wajar.
 const MAX_PROMPT_HTML_LENGTH = 500_000
 
 export function QuizQuestionTiptapEditor({
