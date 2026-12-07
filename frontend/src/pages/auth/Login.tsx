@@ -14,6 +14,7 @@ import OauthButton from '@/components/shared/OauthButton'
 import { Button } from '@/components/ui/button'
 import { RequiredMark } from '@/components/ui/label'
 import AuthLayout from '@/components/layouts/AuthLayouts'
+import { useAuthProviders } from '@/hooks/use-user'
 import { Message } from '@/lib/Message'
 import { ROUTES } from '@/lib/routes'
 import { resolveSafeRedirectPath } from '@/lib/security/safe-redirect'
@@ -26,6 +27,8 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signIn, startGoogleOAuth, startDoscomSSO } = useAuth()
+  const authProviders = useAuthProviders()
+  const hasOAuth = authProviders.data?.google === true || authProviders.data?.doscom === true
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -184,13 +187,18 @@ export default function LoginPage() {
             )}
           </Button>
 
-          <AuthDivider label="Atau masuk dengan" />
+          {hasOAuth ? (
+            <>
+              <AuthDivider label="Atau masuk dengan" />
 
-          <OauthButton
-            isSubmitting={isSubmitting}
-            onGoogleSignIn={() => startOAuth(startGoogleOAuth)}
-            onDoscomSignIn={() => startOAuth(startDoscomSSO)}
-          />
+              <OauthButton
+                isSubmitting={isSubmitting}
+                providers={authProviders.data}
+                onGoogleSignIn={() => startOAuth(startGoogleOAuth)}
+                onDoscomSignIn={() => startOAuth(startDoscomSSO)}
+              />
+            </>
+          ) : null}
         </form>
       </AuthFormPanel>
     </AuthLayout>

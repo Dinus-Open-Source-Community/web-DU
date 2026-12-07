@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { useDoscomBindStatus, useGoogleBindStatus } from '@/hooks/use-user'
+import { useAuthProviders, useDoscomBindStatus, useGoogleBindStatus } from '@/hooks/use-user'
 import { Message, resolveApiActionError } from '@/lib/Message'
 import { settingsLayout } from '@/lib/profile/settings-layout'
 import { cn } from '@/lib/utils'
@@ -69,8 +69,11 @@ function BindRow({
 
 /** Section Settings untuk mengelola koneksi akun Google dan DOSCOM. */
 export function SettingsDoscomSection() {
-  const googleStatus = useGoogleBindStatus()
-  const doscomStatus = useDoscomBindStatus()
+  const providers = useAuthProviders()
+  const showGoogle = providers.data?.google === true
+  const showDoscom = providers.data?.doscom === true
+  const googleStatus = useGoogleBindStatus(showGoogle)
+  const doscomStatus = useDoscomBindStatus(showDoscom)
 
   const [googlePending, setGooglePending] = useState(false)
   const [doscomPending, setDoscomPending] = useState(false)
@@ -128,40 +131,50 @@ export function SettingsDoscomSection() {
     }
   }
 
+  if (!showGoogle && !showDoscom) return null
+
+  const sectionDescription =
+    showGoogle && showDoscom
+      ? 'Hubungkan akun Google dan DOSCOM supaya satu akun bisa dipakai di seluruh layanan.'
+      : showGoogle
+        ? 'Hubungkan akun Google supaya satu akun bisa dipakai di seluruh layanan.'
+        : 'Hubungkan akun DOSCOM supaya satu akun bisa dipakai di seluruh layanan.'
+
   return (
     <div className={settingsLayout.cardLg} data-testid="settings-doscom-section">
       <div className={settingsLayout.cardHeader}>
         <h2 className={settingsLayout.sectionTitle}>Akun terhubung</h2>
-        <p className={settingsLayout.sectionDescription}>
-          Hubungkan akun Google dan DOSCOM supaya satu akun bisa dipakai di seluruh
-          layanan.
-        </p>
+        <p className={settingsLayout.sectionDescription}>{sectionDescription}</p>
       </div>
 
       <div className={settingsLayout.personalRows}>
-        <BindRow
-          name="Google"
-          description="Masuk lebih cepat dan samakan identitas profil dengan akun Google."
-          isBound={isGoogleBound}
-          isLoading={googleStatus.isLoading}
-          isError={googleStatus.isError}
-          isPending={googlePending}
-          actionLabel="Hubungkan Google"
-          onBind={handleGoogleBind}
-          buttonTestId="google-bind-button"
-        />
+        {showGoogle ? (
+          <BindRow
+            name="Google"
+            description="Masuk lebih cepat dan samakan identitas profil dengan akun Google."
+            isBound={isGoogleBound}
+            isLoading={googleStatus.isLoading}
+            isError={googleStatus.isError}
+            isPending={googlePending}
+            actionLabel="Hubungkan Google"
+            onBind={handleGoogleBind}
+            buttonTestId="google-bind-button"
+          />
+        ) : null}
 
-        <BindRow
-          name="DOSCOM"
-          description="Pakai akun DOSCOM untuk masuk ke layanan DOSCOM lainnya."
-          isBound={isDoscomBound}
-          isLoading={doscomStatus.isLoading}
-          isError={doscomStatus.isError}
-          isPending={doscomPending}
-          actionLabel="Hubungkan DOSCOM"
-          onBind={handleDoscomBind}
-          buttonTestId="doscom-bind-button"
-        />
+        {showDoscom ? (
+          <BindRow
+            name="DOSCOM"
+            description="Pakai akun DOSCOM untuk masuk ke layanan DOSCOM lainnya."
+            isBound={isDoscomBound}
+            isLoading={doscomStatus.isLoading}
+            isError={doscomStatus.isError}
+            isPending={doscomPending}
+            actionLabel="Hubungkan DOSCOM"
+            onBind={handleDoscomBind}
+            buttonTestId="doscom-bind-button"
+          />
+        ) : null}
       </div>
     </div>
   )

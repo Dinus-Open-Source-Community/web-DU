@@ -4,6 +4,7 @@ import { API_BASE_URL, api } from './axios'
 import { parseForgotPasswordForm, parseLoginPayload, parseRegisterPayload } from '@/lib/validator/auth'
 import type { IResponse } from '../lib/types/api'
 import type {
+  IAuthProviders,
   IAuthTokenResponse,
   IForgotPasswordPayload,
   ILoginPayload,
@@ -16,6 +17,13 @@ import type {
 import type { IUserData } from '../lib/types/user'
 
 const buildApiUrl = (path: string) => `${API_BASE_URL}${path}`
+
+export async function getAuthProviders(): Promise<IAuthProviders> {
+  return withApiErrorHandling(async () => {
+    const response = await api.get<IResponse<IAuthProviders>>(API_ROUTES.auth.providers)
+    return unwrapApiResponse(response.data, 'Gagal memeriksa provider autentikasi')
+  }, 'Gagal memeriksa provider autentikasi')
+}
 
 export async function loginWithEmail(payload: ILoginPayload): Promise<IAuthTokenResponse> {
   const validated = parseLoginPayload(payload)

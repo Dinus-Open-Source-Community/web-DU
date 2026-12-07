@@ -13,6 +13,7 @@ import { GlobalInput } from '@/components/shared/Input'
 import OauthButton from '@/components/shared/OauthButton'
 import { Button } from '@/components/ui/button'
 import AuthLayout from '@/components/layouts/AuthLayouts'
+import { useAuthProviders } from '@/hooks/use-user'
 import { Message, resolveActionError } from '@/lib/Message'
 import { EvaluatePassword } from '@/lib/func/func'
 import { ROUTES } from '@/lib/routes'
@@ -24,6 +25,8 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signUp, startGoogleOAuth, startDoscomSSO } = useAuth()
+  const authProviders = useAuthProviders()
+  const hasOAuth = authProviders.data?.google === true || authProviders.data?.doscom === true
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [name, setName] = useState('')
@@ -194,21 +197,26 @@ export default function RegisterPage() {
             )}
           </Button>
 
-          <AuthDivider label="Atau daftar dengan" />
+          {hasOAuth ? (
+            <>
+              <AuthDivider label="Atau daftar dengan" />
 
-          <OauthButton
-            isSubmitting={isSubmitting}
-            onGoogleSignIn={() => {
-              const from = resolveSafeRedirectPath(location.state?.from, '')
-              if (from) sessionStorage.setItem('auth-redirect-path', from)
-              startGoogleOAuth()
-            }}
-            onDoscomSignIn={() => {
-              const from = resolveSafeRedirectPath(location.state?.from, '')
-              if (from) sessionStorage.setItem('auth-redirect-path', from)
-              startDoscomSSO()
-            }}
-          />
+              <OauthButton
+                isSubmitting={isSubmitting}
+                providers={authProviders.data}
+                onGoogleSignIn={() => {
+                  const from = resolveSafeRedirectPath(location.state?.from, '')
+                  if (from) sessionStorage.setItem('auth-redirect-path', from)
+                  startGoogleOAuth()
+                }}
+                onDoscomSignIn={() => {
+                  const from = resolveSafeRedirectPath(location.state?.from, '')
+                  if (from) sessionStorage.setItem('auth-redirect-path', from)
+                  startDoscomSSO()
+                }}
+              />
+            </>
+          ) : null}
         </form>
       </AuthFormPanel>
     </AuthLayout>

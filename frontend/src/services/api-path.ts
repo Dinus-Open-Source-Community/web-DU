@@ -46,6 +46,7 @@ const withQuery = (path: string, params?: IQueryParamsPayload) => {
 
 export const API_ROUTES = {
   auth: {
+    providers: `/auth/providers`,
     login: `/login`,
     register: `/register`,
     verifyOtp: `/verify-otp`,

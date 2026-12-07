@@ -59,6 +59,7 @@ export const adminDashboardKeys = {
 
 export const authKeys = {
   session: ['auth', 'session'] as const,
+  providers: ['auth', 'providers'] as const,
   doscomBindStatus: ['auth', 'doscom-bind-status'] as const,
   googleBindStatus: ['auth', 'google-bind-status'] as const,
 }

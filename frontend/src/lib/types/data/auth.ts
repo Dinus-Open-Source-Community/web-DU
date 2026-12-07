@@ -74,3 +74,9 @@ export interface IOAuthTokenPayload {
   token: string
   expiresAt?: string
 }
+
+/** Provider login/bind yang kredensialnya tersedia di server. */
+export interface IAuthProviders {
+  google: boolean
+  doscom: boolean
+}
