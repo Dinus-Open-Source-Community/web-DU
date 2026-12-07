@@ -5,6 +5,7 @@ import { useTiptapState } from '@tiptap/react'
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
 
 import { selectTiptapToolbarState } from '@/lib/tiptap-toolbar-state'
+import { setTiptapAlignment } from '@/lib/tiptap-alignment'
 
 import {
   ToolbarGroup,
@@ -39,7 +40,7 @@ export function TipTapAlignmentControls({
           active={toolbar[activeKey]}
           actionOnMouseDown
           size={size}
-          onClick={() => editor.chain().focus().setTextAlign(value).run()}
+          onClick={() => setTiptapAlignment(editor, value)}
         >
           <Icon className="size-3.5" />
         </ToolbarIconButton>

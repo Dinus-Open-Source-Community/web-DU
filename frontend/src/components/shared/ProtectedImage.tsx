@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 type ProtectedImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & {
   src?: string | null
   fallback?: ReactNode
+  'data-align'?: string | null
 }
 
 /**

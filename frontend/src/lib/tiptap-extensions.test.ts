@@ -118,3 +118,65 @@ describe('tiptap resizable media', () => {
     editor.destroy()
   })
 })
+
+describe('tiptap media alignment', () => {
+  it('round-trips image alignment via data-align', () => {
+    const editor = makeEditor()
+    editor.commands.setContent(
+      '<img src="https://example.com/foto.png" data-align="center">',
+    )
+
+    const imageNode = editor
+      .getJSON()
+      .content?.find((node) => node.type === 'image')
+    expect(imageNode?.attrs?.textAlign).toBe('center')
+    expect(editor.getHTML()).toContain('data-align="center"')
+    editor.destroy()
+  })
+
+  it('renders youtube alignment on the wrapper div', () => {
+    const editor = makeEditor()
+    editor.commands.insertContent({
+      type: 'youtube',
+      attrs: {
+        src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        textAlign: 'center',
+      },
+    })
+
+    const html = editor.getHTML()
+    expect(html).toContain('data-align="center"')
+
+    editor.commands.setContent(html)
+    const youtubeNode = editor
+      .getJSON()
+      .content?.find((node) => node.type === 'youtube')
+    expect(youtubeNode?.attrs?.textAlign).toBe('center')
+    editor.destroy()
+  })
+
+  it('round-trips table alignment via data-align', () => {
+    const editor = makeEditor()
+    editor.commands.setContent(
+      '<table data-align="right"><tbody><tr><td>A</td></tr></tbody></table>',
+    )
+
+    const tableNode = editor
+      .getJSON()
+      .content?.find((node) => node.type === 'table')
+    expect(tableNode?.attrs?.textAlign).toBe('right')
+    expect(editor.getHTML()).toContain('data-align="right"')
+    editor.destroy()
+  })
+
+  it('left alignment renders without data-align', () => {
+    const editor = makeEditor()
+    editor.commands.setContent(
+      '<img src="https://example.com/foto.png" data-align="left">',
+    )
+
+    const html = editor.getHTML()
+    expect(html).not.toContain('data-align')
+    editor.destroy()
+  })
+})

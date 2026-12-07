@@ -1043,3 +1043,35 @@
   max-width: 100%;
   margin-block: 0.5rem;
 }
+
+/* Perataan media (gambar/YouTube/tabel). ProseMirror adalah flex container;
+   margin auto memusatkan item flex, margin-start auto mendorong ke kanan. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > [data-resize-container][data-align='center'],
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > .tableWrapper[data-align='center'],
+.tiptap-preview .ProseMirror > img[data-align='center'],
+.tiptap-preview .ProseMirror > div[data-youtube-video][data-align='center'],
+.tiptap-preview .ProseMirror > table[data-align='center'] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > [data-resize-container][data-align='right'],
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > .tableWrapper[data-align='right'],
+.tiptap-preview .ProseMirror > img[data-align='right'],
+.tiptap-preview .ProseMirror > div[data-youtube-video][data-align='right'],
+.tiptap-preview .ProseMirror > table[data-align='right'] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* Tabel di editor berada di dalam div.tableWrapper (item flex); atribut
+   data-align ada di <table>, jadi margin dipasang di tabelnya. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tableWrapper > table[data-align='center'] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tableWrapper > table[data-align='right'] {
+  margin-left: auto;
+  margin-right: 0;
+}

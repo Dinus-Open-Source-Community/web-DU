@@ -1,5 +1,7 @@
 import type { Editor } from '@tiptap/core'
 
+import { TIPTAP_ALIGNABLE_MEDIA } from './tiptap-alignment'
+
 export type TiptapToolbarState = {
   blockType: 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4'
   isBold: boolean
@@ -44,14 +46,19 @@ type TiptapTextAlign = 'left' | 'center' | 'right' | 'justify'
  * beberapa tombol sekaligus dan terlihat "pindah" ke perataan lain.
  */
 function resolveTextAlign(editor: Editor): TiptapTextAlign {
-  const { selection } = editor.state
-  const { $from } = selection
+  const mediaType = TIPTAP_ALIGNABLE_MEDIA.find((name) => editor.isActive(name))
+  const value = mediaType
+    ? (editor.getAttributes(mediaType).textAlign as string | undefined)
+    : (() => {
+        const { selection } = editor.state
+        const { $from } = selection
 
-  const block = $from.parent.isTextblock
-    ? $from.parent
-    : ($from.nodeAfter ?? editor.state.doc.nodeAt(selection.from) ?? editor.state.doc.firstChild)
+        const block = $from.parent.isTextblock
+          ? $from.parent
+          : ($from.nodeAfter ?? editor.state.doc.nodeAt(selection.from) ?? editor.state.doc.firstChild)
 
-  const value = block?.attrs.textAlign
+        return block?.attrs.textAlign as string | undefined
+      })()
 
   return value === 'center' || value === 'right' || value === 'justify' ? value : 'left'
 }

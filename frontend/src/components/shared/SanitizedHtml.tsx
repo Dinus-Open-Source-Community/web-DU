@@ -66,7 +66,15 @@ function renderRichHtml(clean: string) {
       }
 
       if (domNode.name === 'img') {
-        const { src, alt, width, height, class: className, title } = domNode.attribs
+        const {
+          src,
+          alt,
+          width,
+          height,
+          class: className,
+          title,
+          'data-align': dataAlign,
+        } = domNode.attribs
         if (!src) return
         return (
           <ProtectedImage
@@ -76,6 +84,7 @@ function renderRichHtml(clean: string) {
             height={height}
             className={className}
             title={title}
+            data-align={dataAlign ?? undefined}
           />
         )
       }

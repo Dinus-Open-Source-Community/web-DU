@@ -53,6 +53,7 @@ const RICH_TEXT_ALLOWED_ATTR = [
   'class',
   'colspan',
   'colwidth',
+  'data-align',
   'data-code-title',
   'data-youtube-video',
   'frameborder',
