@@ -79,6 +79,7 @@ func ConnectDB() {
 	)
 	dropLegacyCourseSlugColumn(DB)
 	NormalizeStoredUserNames(DB)
+	ResetDraftCourseProgress(DB)
 	log.Println("[Success] Berhasil terhubung ke database")
 }
 

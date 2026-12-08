@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   buildUserManageColumns,
@@ -8,7 +8,7 @@ import { UserManageRoleDialog } from '@/components/admin/user-manage/UserManageR
 import { AdminDataTable } from '@/components/shared/AdminDataTable'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { DataEmptyState } from '@/components/shared/DataEmptyState'
-import { SearchForm } from '@/components/shared/SearchForm'
+import { Search } from '@/components/ui/search'
 import { getUserManageConfig, type UserManageKind } from '@/lib/user-manage/page-config'
 import type { AssignableUserRole } from '@/lib/user-manage/types'
 import type { ManagedUserRow } from '@/lib/user-manage/view-models'
@@ -53,6 +53,29 @@ export function UserManagePanel({
   const [search, setSearch] = useState('')
   const [roleTarget, setRoleTarget] = useState<RoleDialogState>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteDialogState>(null)
+  const searchTimerRef = useRef<number | null>(null)
+
+  const clearSearchTimer = useCallback(() => {
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current)
+      searchTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => clearSearchTimer, [clearSearchTimer])
+
+  // Debounce 300ms: request pencarian baru jalan setelah user berhenti mengetik.
+  const handleSearchQueryChange = useCallback(
+    (value: string) => {
+      setSearch(value)
+      clearSearchTimer()
+      searchTimerRef.current = window.setTimeout(() => {
+        searchTimerRef.current = null
+        onSearch(value.trim())
+      }, 300)
+    },
+    [clearSearchTimer, onSearch],
+  )
 
   const columns = useMemo(
     () =>
@@ -74,15 +97,12 @@ export function UserManagePanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm
+      <Search
         value={search}
-        onChange={(value) => {
-          setSearch(value)
-          if (value === '') onSearch('')
-        }}
-        onSubmit={() => onSearch(search)}
+        onChange={(event) => handleSearchQueryChange(event.target.value)}
         placeholder={config.searchPlaceholder}
-        submitLabel="Cari"
+        aria-label={config.searchPlaceholder}
+        containerClassName="max-w-md"
       />
 
       <AdminDataTable
@@ -109,6 +129,7 @@ export function UserManagePanel({
                     type="button"
                     className="text-sm font-semibold text-primary hover:underline"
                     onClick={() => {
+                      clearSearchTimer()
                       setSearch('')
                       onSearch('')
                       onPageChange(1)

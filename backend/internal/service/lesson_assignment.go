@@ -189,6 +189,10 @@ func MarkLessonAssignmentViewedFunc(c *gin.Context) {
 		return
 	}
 
+	if !ensureCourseActiveForStudent(c, module.CourseUid) {
+		return
+	}
+
 	var enrollment entity.Enrollment
 	if err := database.DB.
 		Where("user_uid = ? AND course_uid = ? AND status IN ?", user.Uid, module.CourseUid, []entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted}).
@@ -401,6 +405,14 @@ func loadLessonAndModuleForAssignment(c *gin.Context) (entity.Lesson, entity.Mod
 	var module entity.Module
 	if err := database.DB.First(&module, lesson.ModuleUid).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
+		return entity.Lesson{}, entity.Module{}, false
+	}
+
+	user, ok := getAuthenticatedUser(c)
+	if !ok {
+		return entity.Lesson{}, entity.Module{}, false
+	}
+	if !ensureLessonPublishedForStudent(c, user, lesson) {
 		return entity.Lesson{}, entity.Module{}, false
 	}
 

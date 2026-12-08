@@ -158,7 +158,9 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 
 	db := courseAssignmentsBaseQuery().Where("m.course_uid = ?", courseUID)
 	if user.Role == entity.StudentRole {
-		db = db.Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+		db = db.
+			Where("la.status = ?", entity.LessonAssignmentStatusTerbit).
+			Where("l.status = ?", entity.LessonStatusTerbit)
 	}
 	if statusFilter := c.Query("status"); statusFilter != "" {
 		db = db.Where("la.status = ?", statusFilter)
@@ -173,7 +175,9 @@ func GetCourseAssignmentsFunc(c *gin.Context) {
 		Joins("JOIN modules m ON m.uid = l.module_uid").
 		Where("m.course_uid = ?", courseUID)
 	if user.Role == entity.StudentRole {
-		countDB = countDB.Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+		countDB = countDB.
+			Where("la.status = ?", entity.LessonAssignmentStatusTerbit).
+			Where("l.status = ?", entity.LessonStatusTerbit)
 	}
 	if statusFilter := c.Query("status"); statusFilter != "" {
 		countDB = countDB.Where("la.status = ?", statusFilter)
@@ -383,9 +387,11 @@ func GetStudentMyAssignmentsFunc(c *gin.Context) {
 	countDB := database.DB.Table("lesson_assignments AS la").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
+		Joins("JOIN courses c ON c.uid = m.course_uid AND c.status = ?", entity.CourseStatusActive).
 		Joins("JOIN enrollments e ON e.course_uid = m.course_uid AND e.user_uid = ?", user.Uid).
 		Where("e.status IN ?", enrolledStatuses).
-		Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+		Where("la.status = ?", entity.LessonAssignmentStatusTerbit).
+		Where("l.status = ?", entity.LessonStatusTerbit)
 
 	if resolvedCourseUID != nil {
 		countDB = countDB.Where("m.course_uid = ?", *resolvedCourseUID)
@@ -426,12 +432,13 @@ func GetStudentMyAssignmentsFunc(c *gin.Context) {
 			viewed.viewed_at AS viewed_at`).
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Joins("JOIN courses c ON c.uid = m.course_uid").
+		Joins("JOIN courses c ON c.uid = m.course_uid AND c.status = ?", entity.CourseStatusActive).
 		Joins("JOIN enrollments e ON e.course_uid = m.course_uid AND e.user_uid = ?", user.Uid).
 		Joins("LEFT JOIN lesson_assignment_submissions sub ON sub.lesson_assignment_uid = la.uid AND sub.user_uid = ?", user.Uid).
 		Joins("LEFT JOIN lesson_assignment_views viewed ON viewed.lesson_assignment_uid = la.uid AND viewed.user_uid = ?", user.Uid).
 		Where("e.status IN ?", enrolledStatuses).
-		Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+		Where("la.status = ?", entity.LessonAssignmentStatusTerbit).
+		Where("l.status = ?", entity.LessonStatusTerbit)
 
 	if resolvedCourseUID != nil {
 		queryDB = queryDB.Where("m.course_uid = ?", *resolvedCourseUID)

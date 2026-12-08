@@ -37,6 +37,10 @@ func requireEnrolledStudent(c *gin.Context, courseUID uuid.UUID) (entity.User, e
 		return entity.User{}, entity.Enrollment{}, false
 	}
 
+	if !ensureCourseActiveForStudent(c, courseUID) {
+		return entity.User{}, entity.Enrollment{}, false
+	}
+
 	return user, enrollment, true
 }
 
@@ -159,6 +163,9 @@ func CreateCourseQaReplyFunc(c *gin.Context) {
 			actor.Uid, courseUID, []entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted}).
 			First(&enrollment).Error; err != nil {
 			c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "You must be enrolled in this course", "data": nil, "error": nil})
+			return
+		}
+		if !ensureCourseActiveForStudent(c, courseUID) {
 			return
 		}
 	case entity.AdminRole, entity.SuperAdminRole:

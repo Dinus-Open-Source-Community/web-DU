@@ -632,7 +632,12 @@ func DeleteAdminCourseFunc(c *gin.Context) {
 	course.Status = entity.CourseStatusTidakActive
 	course.IsPublished = false
 
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to delete course",
@@ -968,9 +973,18 @@ func ActivateCourseStatusFunc(c *gin.Context) {
 		return
 	}
 
+	wasActive := course.Status == entity.CourseStatusActive
 	course.Status = entity.CourseStatusActive
 	course.IsPublished = true
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		if wasActive {
+			return nil
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to update course status",
@@ -1004,7 +1018,12 @@ func ArchiveAdminCourseFunc(c *gin.Context) {
 	}
 	course.Status = entity.CourseStatusTidakActive
 	course.IsPublished = false
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to archive course", "data": nil, "error": err.Error()})
 		return
 	}
@@ -1076,7 +1095,7 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 		database.DB.Table("lessons l").
 			Select("m.course_uid AS course_uid, COUNT(l.uid) AS total_lessons").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ?", courseUIDs).
+			Where("m.course_uid IN ? AND l.status = ?", courseUIDs, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&lessonCountRows)
 	}
@@ -1095,7 +1114,7 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 			Select("m.course_uid AS course_uid, COUNT(la.uid) AS total_assignments").
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&assignmentCountRows)
 	}
@@ -1157,10 +1176,11 @@ func fetchEnrollmentLessonReadCount(enrollmentUIDs []uuid.UUID) map[uuid.UUID]in
 		ReadCount     int64     `gorm:"column:read_count"`
 	}
 	var rows []row
-	database.DB.Table("lesson_readings").
-		Select("enrollment_uid, COUNT(uid) AS read_count").
-		Where("enrollment_uid IN ?", enrollmentUIDs).
-		Group("enrollment_uid").
+	database.DB.Table("lesson_readings lr").
+		Select("lr.enrollment_uid, COUNT(lr.uid) AS read_count").
+		Joins("JOIN lessons l ON l.uid = lr.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+		Where("lr.enrollment_uid IN ?", enrollmentUIDs).
+		Group("lr.enrollment_uid").
 		Scan(&rows)
 
 	for _, r := range rows {
@@ -1217,7 +1237,7 @@ func fetchEnrollmentCompletedAssignmentCount(enrollments []entity.Enrollment) ma
 		Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("sub.user_uid IN ? AND m.course_uid IN ? AND la.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit).
+		Where("sub.user_uid IN ? AND m.course_uid IN ? AND la.status = ? AND l.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Scan(&submittedRows)
 	addRows(submittedRows)
 
@@ -1227,7 +1247,7 @@ func fetchEnrollmentCompletedAssignmentCount(enrollments []entity.Enrollment) ma
 		Joins("JOIN lesson_assignments la ON la.uid = v.lesson_assignment_uid").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("v.user_uid IN ? AND m.course_uid IN ? AND la.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit).
+		Where("v.user_uid IN ? AND m.course_uid IN ? AND la.status = ? AND l.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Scan(&viewedRows)
 	addRows(viewedRows)
 
@@ -1470,12 +1490,26 @@ func GetCourseProgressFunc(c *gin.Context) {
 		return
 	}
 
+	if userData.Role == entity.StudentRole && course.Status != entity.CourseStatusActive {
+		c.JSON(http.StatusForbidden, gin.H{
+			"success": false,
+			"message": "Course is not active yet",
+			"data":    nil,
+			"error":   "course must be ACTIVE before students can access it",
+		})
+		return
+	}
+
 	// --- Hitung total lesson di course ini ---
-	var totalLessons int64
-	if err := database.DB.Table("lessons l").
+	isAdminOrMentor := hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole
+	lessonCountQuery := database.DB.Table("lessons l").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ?", courseUID).
-		Count(&totalLessons).Error; err != nil {
+		Where("m.course_uid = ?", courseUID)
+	if !isAdminOrMentor {
+		lessonCountQuery = lessonCountQuery.Where("l.status = ?", entity.LessonStatusTerbit)
+	}
+	var totalLessons int64
+	if err := lessonCountQuery.Count(&totalLessons).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to count total lessons",
@@ -1502,7 +1536,6 @@ func GetCourseProgressFunc(c *gin.Context) {
 	}
 
 	// Admin & Mentor: boleh lihat, progress selalu 0 (tidak punya enrollment)
-	isAdminOrMentor := hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole
 	if isAdminOrMentor {
 		c.JSON(http.StatusOK, gin.H{
 			"success": true,
@@ -1544,7 +1577,8 @@ func GetCourseProgressFunc(c *gin.Context) {
 	// --- Hitung lesson yang sudah dibaca user (via enrollment) ---
 	var lessonsRead int64
 	if err := database.DB.Model(&entity.LessonReading{}).
-		Where("enrollment_uid = ?", enrollment.Uid).
+		Joins("JOIN lessons l ON l.uid = lesson_readings.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+		Where("lesson_readings.enrollment_uid = ?", enrollment.Uid).
 		Count(&lessonsRead).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -1561,7 +1595,7 @@ func GetCourseProgressFunc(c *gin.Context) {
 		Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ? AND sub.user_uid = ? AND la.status = ?", courseUID, userData.Uid, entity.LessonAssignmentStatusTerbit).
+		Where("m.course_uid = ? AND sub.user_uid = ? AND la.status = ? AND l.status = ?", courseUID, userData.Uid, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Count(&assignmentsSubmitted).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

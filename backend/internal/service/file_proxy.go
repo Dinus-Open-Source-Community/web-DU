@@ -305,10 +305,13 @@ func courseUIDsReferencingObject(object string, publishedAssignmentsOnly bool) (
 	}
 
 	var lessonCourseUIDs []uuid.UUID
-	if err := database.DB.Table("lessons l").
+	lessonQuery := database.DB.Table("lessons l").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("strpos(COALESCE(l.content::text, ''), ?) > 0 OR strpos(COALESCE(l.content_variants::text, ''), ?) > 0", object, object).
-		Pluck("m.course_uid", &lessonCourseUIDs).Error; err != nil {
+		Where("strpos(COALESCE(l.content::text, ''), ?) > 0 OR strpos(COALESCE(l.content_variants::text, ''), ?) > 0", object, object)
+	if publishedAssignmentsOnly {
+		lessonQuery = lessonQuery.Where("l.status = ?", entity.LessonStatusTerbit)
+	}
+	if err := lessonQuery.Pluck("m.course_uid", &lessonCourseUIDs).Error; err != nil {
 		return nil, err
 	}
 	appendRows(lessonCourseUIDs)
@@ -319,7 +322,8 @@ func courseUIDsReferencingObject(object string, publishedAssignmentsOnly bool) (
 		Joins("JOIN modules m ON m.uid = l.module_uid").
 		Where("strpos(COALESCE(la.task_description::text, ''), ?) > 0 OR strpos(COALESCE(la.quiz_payload::text, ''), ?) > 0 OR strpos(COALESCE(la.instruction_attachments::text, ''), ?) > 0", object, object, object)
 	if publishedAssignmentsOnly {
-		assignmentQuery = assignmentQuery.Where("la.status = ?", entity.LessonAssignmentStatusTerbit)
+		assignmentQuery = assignmentQuery.
+			Where("la.status = ? AND l.status = ?", entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit)
 	}
 	if err := assignmentQuery.Pluck("m.course_uid", &assignmentCourseUIDs).Error; err != nil {
 		return nil, err

@@ -122,12 +122,20 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 	emailDecrypted, _ := utils.Decrypt(userData.Email)
 
 	var enrollments []entity.Enrollment
-	if err := database.DB.
-		Where("user_uid = ?", targetUID).
+	enrollmentQuery := database.DB.Model(&entity.Enrollment{}).
+		Select("enrollments.*").
+		Where("enrollments.user_uid = ?", targetUID)
+	// Students only see courses that are already ACTIVE. Draft and archived
+	// courses stay hidden until an admin publishes them.
+	if userData.Role == entity.StudentRole {
+		enrollmentQuery = enrollmentQuery.
+			Joins("JOIN courses ON courses.uid = enrollments.course_uid AND courses.status = ?", entity.CourseStatusActive)
+	}
+	if err := enrollmentQuery.
 		Preload("Course.Mentor").
 		Preload("Course.Mentors").
 		Preload("Course.CreatedBy").
-		Order("enrolled_at DESC").
+		Order("enrollments.enrolled_at DESC").
 		Find(&enrollments).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -179,7 +187,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		database.DB.Table("lessons l").
 			Select("m.course_uid AS course_uid, COUNT(l.uid) AS total_lessons").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ?", courseUIDs).
+			Where("m.course_uid IN ? AND l.status = ?", courseUIDs, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&lessonCountRows)
 	}
@@ -195,10 +203,11 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 	}
 	var readCountRows []readCountRow
 	if len(enrollmentUIDs) > 0 {
-		database.DB.Table("lesson_readings").
-			Select("enrollment_uid, COUNT(uid) AS read_count").
-			Where("enrollment_uid IN ?", enrollmentUIDs).
-			Group("enrollment_uid").
+		database.DB.Table("lesson_readings lr").
+			Select("lr.enrollment_uid, COUNT(lr.uid) AS read_count").
+			Joins("JOIN lessons l ON l.uid = lr.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+			Where("lr.enrollment_uid IN ?", enrollmentUIDs).
+			Group("lr.enrollment_uid").
 			Scan(&readCountRows)
 	}
 	readCountByEnrollment := make(map[uuid.UUID]int64, len(readCountRows))
@@ -217,7 +226,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			Select("m.course_uid AS course_uid, COUNT(la.uid) AS total_assignments").
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&assignmentCountRows)
 	}
@@ -301,7 +310,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
 			Joins("LEFT JOIN lesson_assignment_submissions sub ON sub.lesson_assignment_uid = la.uid AND sub.user_uid = ?", targetUID).
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Order("la.deadline_at ASC").
 			Scan(&assignmentSubmissionRows)
 	}

@@ -213,12 +213,12 @@ func RedeemCourseCodeFunc(c *gin.Context) {
 		return
 	}
 
-	if !course.IsPublished {
+	if !course.IsPublished || course.Status != entity.CourseStatusActive {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Kursus untuk kode redeem ini belum dipublikasikan.",
+			"message": "Kursus untuk kode redeem ini belum aktif.",
 			"data":    nil,
-			"error":   "Course not published",
+			"error":   "Course not active",
 		})
 		return
 	}

@@ -240,7 +240,8 @@ func GetAllLessonsFunc(c *gin.Context) {
 		perPage = maxPerPage
 	}
 
-	db := database.DB.Model(&entity.Lesson{})
+	db := database.DB.Model(&entity.Lesson{}).
+		Where("status IN ?", visibleLessonStatuses(userData.Role))
 
 	if moduleIDStr != "" {
 		moduleUid, ok := resolveUIDValue(c, "modules", moduleIDStr, "module")
@@ -271,6 +272,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 			database.DB.Table("modules m").
 				Select("m.uid").
 				Joins("JOIN enrollments e ON e.course_uid = m.course_uid").
+				Joins("JOIN courses c ON c.uid = m.course_uid AND c.status = ?", entity.CourseStatusActive).
 				Where("e.user_uid = ? AND e.status IN ?",
 					userData.Uid,
 					[]entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted},
@@ -425,6 +427,10 @@ func GetLessonByIDFunc(c *gin.Context) {
 			"data":    nil,
 			"error":   err.Error(),
 		})
+		return
+	}
+
+	if !ensureLessonPublishedForStudent(c, userData, lesson) {
 		return
 	}
 

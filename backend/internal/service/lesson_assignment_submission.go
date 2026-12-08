@@ -68,7 +68,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -213,7 +213,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -379,7 +379,7 @@ func GetMyLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 

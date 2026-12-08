@@ -33,3 +33,37 @@ func TestResolveLessonStatus(t *testing.T) {
 		}
 	})
 }
+
+func TestLessonVisibilityByRole(t *testing.T) {
+	t.Run("students only read published lessons", func(t *testing.T) {
+		if !canReadLessonStatus(entity.StudentRole, entity.LessonStatusTerbit) {
+			t.Fatal("student must read TERBIT lesson")
+		}
+		for _, status := range []entity.LessonStatus{
+			entity.LessonStatusDraft,
+			entity.LessonStatusDitutup,
+		} {
+			if canReadLessonStatus(entity.StudentRole, status) {
+				t.Fatalf("student must not read %s lesson", status)
+			}
+		}
+	})
+
+	t.Run("staff read every lesson status", func(t *testing.T) {
+		for _, role := range []entity.UserRole{
+			entity.MentorRole,
+			entity.AdminRole,
+			entity.SuperAdminRole,
+		} {
+			for _, status := range []entity.LessonStatus{
+				entity.LessonStatusDraft,
+				entity.LessonStatusTerbit,
+				entity.LessonStatusDitutup,
+			} {
+				if !canReadLessonStatus(role, status) {
+					t.Fatalf("%s must read %s lesson", role, status)
+				}
+			}
+		}
+	})
+}
