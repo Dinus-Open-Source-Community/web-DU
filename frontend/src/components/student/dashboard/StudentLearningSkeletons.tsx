@@ -8,7 +8,7 @@ import { studentDashboardLayout } from '@/lib/layout/student-dashboard-layout'
 import { cn } from '@/lib/utils'
 
 const LEARNING_FILTER_LABELS = ['Semua', 'Sedang Berjalan', 'Baru', 'Selesai'] as const
-const LEARNING_SKELETON_CARDS = 8
+const LEARNING_SKELETON_CARDS = 10
 
 /**
  * Satu kartu kursus bentuk `JoinedCourseCard size="sm"`:
@@ -97,6 +97,7 @@ export function StudentLearningSkeleton() {
           title="Kursus Saya"
           subtitle="Lanjutkan pembelajaran Anda untuk mencapai tujuan karir dan raih sertifikat."
         />
+        <Skeleton className="h-10 w-full max-w-md rounded-xl" />
       </div>
 
       <LearningFilterTabsSkeleton />

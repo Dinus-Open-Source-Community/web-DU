@@ -1524,7 +1524,7 @@ func GetCourseProgressFunc(c *gin.Context) {
 	if err := database.DB.Table("lesson_assignments la").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ? AND la.status = ?", courseUID, entity.LessonAssignmentStatusTerbit).
+		Where("m.course_uid = ? AND la.status = ? AND l.status = ?", courseUID, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Count(&totalAssignments).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

@@ -4,7 +4,8 @@ import { PageHeader } from './Header'
 import { Button } from '../ui/button'
 import { AdminUnderlineTabs } from '@/components/admin/AdminUnderlineTabs'
 import CardMentor from './CardMentor'
-import { Pagination } from './Pagination'
+import { SearchInput } from './SearchInput'
+import { TablePaginationFooter } from './TablePaginationFooter'
 import { NothingLottieIllustration } from '@/components/playful/NothingLottieIllustration'
 import { CourseFormDialog } from '@/components/shared/course-form/CourseFormDialog'
 import { CourseCardSkeletonGrid } from './CourseCardSkeleton'
@@ -21,7 +22,8 @@ import { cn } from '@/lib/utils'
 
 const filters = ['Semua', 'Aktif', 'Draf'] as const
 type CourseFilter = (typeof filters)[number]
-const ITEMS_PER_PAGE = 8
+const ITEMS_PER_PAGE = 10
+const PAGE_SIZE_OPTIONS = [5, 10, 25, 50]
 
 const EMPTY_FILTER_COPY: Record<
   CourseFilter,
@@ -71,7 +73,9 @@ export default function ManageCourseSection({
 }: CourseManagementSectionProps) {
   const isAdmin = role === 'admin'
   const [activeFilter, setActiveFilter] = useState<CourseFilter>('Semua')
+  const [searchQuery, setSearchQuery] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(ITEMS_PER_PAGE)
   const [internalCreateOpen, setInternalCreateOpen] = useState(false)
   const createOpen = controlledCreateOpen ?? internalCreateOpen
   const setCreateOpen = onCreateOpenChange ?? setInternalCreateOpen
@@ -79,20 +83,34 @@ export default function ManageCourseSection({
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [activeFilter])
+  }, [activeFilter, searchQuery])
+
+  const hasSearchQuery = Boolean(searchQuery.trim())
 
   const filteredCourses = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+
     return courses.filter((c) => {
       const published = isCoursePublished(c)
       if (activeFilter === 'Aktif' && !published) return false
       if (activeFilter === 'Draf' && published) return false
-      return true
-    })
-  }, [courses, activeFilter])
+      if (!query) return true
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / ITEMS_PER_PAGE))
-  const paginatedCourses = filteredCourses.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
-  const emptyCopy = EMPTY_FILTER_COPY[activeFilter]
+      const inTitle = c.title.toLowerCase().includes(query)
+      const inSubtitle = c.subtitle?.toLowerCase().includes(query) ?? false
+      return inTitle || inSubtitle
+    })
+  }, [courses, activeFilter, searchQuery])
+
+  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / pageSize))
+  const paginatedCourses = filteredCourses.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const emptyCopy = hasSearchQuery
+    ? {
+        title: 'Kursus tidak ditemukan',
+        descriptionAdmin: 'Coba kata kunci lain atau ubah filter kursus.',
+        descriptionMentor: 'Coba kata kunci lain atau ubah filter kursus.',
+      }
+    : EMPTY_FILTER_COPY[activeFilter]
 
   return (
     <>
@@ -116,24 +134,32 @@ export default function ManageCourseSection({
               onChange={setActiveFilter}
               ariaLabel="Filter kursus"
             />
-            {isAdmin && (
-              <Button
-                className={appToolbarPrimaryButtonClassName}
-                onClick={() => setCreateOpen(true)}
-                type="button"
-              >
-                <Plus className="h-5 w-5" />
-                Buat kursus
-              </Button>
-            )}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Cari kursus..."
+                ariaLabel="Cari kursus"
+              />
+              {isAdmin && (
+                <Button
+                  className={appToolbarPrimaryButtonClassName}
+                  onClick={() => setCreateOpen(true)}
+                  type="button"
+                >
+                  <Plus className="h-5 w-5" />
+                  Buat kursus
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
         {isLoading ? (
           <CourseCardSkeletonGrid count={ITEMS_PER_PAGE} />
         ) : filteredCourses.length > 0 ? (
-          <div className="flex flex-col gap-8">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
+            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:gap-5 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
               {paginatedCourses.map((c) => (
                 <CardMentor
                   key={c.uid}
@@ -142,16 +168,19 @@ export default function ManageCourseSection({
                 />
               ))}
             </div>
-            {totalPages > 1 && (
-              <nav className="flex w-full justify-center pt-2" aria-label="Pagination daftar kursus">
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                  variant="admin"
-                />
-              </nav>
-            )}
+            <TablePaginationFooter
+              page={currentPage}
+              totalPages={totalPages}
+              total={filteredCourses.length}
+              totalLabel="data"
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setCurrentPage(1)
+              }}
+            />
           </div>
         ) : (
           <div
