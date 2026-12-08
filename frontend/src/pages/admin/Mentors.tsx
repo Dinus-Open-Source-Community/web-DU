@@ -65,7 +65,7 @@ export default function AdminMentorsPage() {
     setPromoteCandidates([])
   }, [promoteSearch])
 
-  const isInitialLoading = mentorsPage.isLoading && rows.length === 0
+  const isInitialLoading = mentorsPage.isInitialLoading
 
   const promoteAction = (
     <UserPromoteDialog
@@ -109,6 +109,7 @@ export default function AdminMentorsPage() {
       <UserManagePanel
         kind="mentor"
         rows={rows}
+        initialSearch={mentorsPage.search}
         totalUsers={mentorsPage.meta?.total}
         isLoading={mentorsPage.isLoading}
         page={mentorsPage.page}

@@ -16,6 +16,7 @@ import type { ManagedUserRow } from '@/lib/user-manage/view-models'
 type UserManagePanelProps = {
   kind: UserManageKind
   rows: ManagedUserRow[]
+  initialSearch?: string
   totalUsers?: number
   isLoading?: boolean
   page: number
@@ -36,6 +37,7 @@ type DeleteDialogState = ManagedUserRow | null
 export function UserManagePanel({
   kind,
   rows,
+  initialSearch = '',
   totalUsers,
   isLoading = false,
   page,
@@ -50,10 +52,15 @@ export function UserManagePanel({
   isMutating = false,
 }: UserManagePanelProps) {
   const config = getUserManageConfig(kind)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(initialSearch)
   const [roleTarget, setRoleTarget] = useState<RoleDialogState>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteDialogState>(null)
   const searchTimerRef = useRef<number | null>(null)
+
+  // Ikuti URL saat link hasil pencarian dibuka atau riwayat browser dipakai.
+  useEffect(() => {
+    setSearch(initialSearch)
+  }, [initialSearch])
 
   const clearSearchTimer = useCallback(() => {
     if (searchTimerRef.current !== null) {

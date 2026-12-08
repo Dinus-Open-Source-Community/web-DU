@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import type { AssignableUserRole, ManagedUserListParams } from '@/lib/user-manage/types'
 import { useManagedUsers } from './use-managed-users'
@@ -15,7 +16,9 @@ type UseAdminUserPageOptions = {
 export function useAdminUserPage({ role }: UseAdminUserPageOptions = {}) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const [search, setSearch] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [search, setSearch] = useState(() => searchParams.get('search')?.trim() ?? '')
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
 
   const query = useManagedUsers({
     page,
@@ -26,14 +29,26 @@ export function useAdminUserPage({ role }: UseAdminUserPageOptions = {}) {
     order: 'desc',
   })
 
+  useEffect(() => {
+    if (!query.isLoading && !hasLoadedOnce) setHasLoadedOnce(true)
+  }, [hasLoadedOnce, query.isLoading])
+
   const updateRoleMutation = useUpdateManagedUserRole()
   const batchUpdateRoleMutation = useBatchUpdateManagedUserRole()
   const deleteUserMutation = useDeleteManagedUser()
 
   const handleSearch = useCallback((value: string) => {
-    setSearch(value)
+    const next = value.trim()
+    setSearch(next)
     setPage(1)
-  }, [])
+    // Simpan di URL supaya hasil pencarian bisa dibagikan lewat link.
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current)
+      if (next) params.set('search', next)
+      else params.delete('search')
+      return params
+    }, { replace: true })
+  }, [setSearchParams])
 
   const handleUpdateRole = useCallback(
     async (uid: string, nextRole: AssignableUserRole) => {
@@ -64,7 +79,11 @@ export function useAdminUserPage({ role }: UseAdminUserPageOptions = {}) {
   return {
     users: query.data?.users ?? [],
     meta: query.data?.meta,
+    search,
     isLoading: query.isLoading,
+    // Skeleton hanya untuk load pertama. Saat mencari, panel tetap tampil
+    // supaya input search tidak hilang.
+    isInitialLoading: query.isLoading && !hasLoadedOnce,
     isError: query.isError,
     page,
     totalPages: query.data?.meta.total_pages ?? 1,

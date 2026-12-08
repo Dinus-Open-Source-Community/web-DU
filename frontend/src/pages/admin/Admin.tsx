@@ -85,7 +85,7 @@ export default function AdminAdministratorsPage() {
     [adminsPage],
   )
 
-  const isInitialLoading = adminsPage.isLoading && rows.length === 0
+  const isInitialLoading = adminsPage.isInitialLoading
 
   const promoteAction = (
     <UserPromoteDialog
@@ -129,6 +129,7 @@ export default function AdminAdministratorsPage() {
       <UserManagePanel
         kind="admin"
         rows={rows}
+        initialSearch={adminsPage.search}
         totalUsers={adminsPage.meta?.total}
         isLoading={adminsPage.isLoading}
         page={adminsPage.page}

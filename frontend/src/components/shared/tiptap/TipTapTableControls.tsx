@@ -1,7 +1,7 @@
 'use client'
 
 import { useTiptap } from '@tiptap/react'
-import { Columns2, Rows2, Trash2 } from 'lucide-react'
+import { Columns2, Rows2, TableColumnsSplit, TableRowsSplit, Trash2 } from 'lucide-react'
 
 import type { TiptapEditorTheme } from '@/lib/types/rich-text'
 import { cn } from '@/lib/utils'
@@ -41,6 +41,20 @@ export function TipTapTableControls({ size = 'default', theme = 'light' }: TipTa
         onClick={() => editor.chain().focus().addColumnAfter().run()}
       >
         <Columns2 className={iconClass} />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label="Hapus baris"
+        size={size}
+        onClick={() => editor.chain().focus().deleteRow().run()}
+      >
+        <TableRowsSplit className={iconClass} />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label="Hapus kolom"
+        size={size}
+        onClick={() => editor.chain().focus().deleteColumn().run()}
+      >
+        <TableColumnsSplit className={iconClass} />
       </ToolbarIconButton>
       <ToolbarIconButton
         label="Hapus tabel"
