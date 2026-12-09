@@ -409,7 +409,11 @@ func GetCourseMentorsByCourseIDFunc(c *gin.Context) {
 
 	pageStr := c.DefaultQuery("page", "1")
 	perPageStr := c.DefaultQuery("per_page", "10")
-	nameFilter := strings.ToLower(strings.TrimSpace(c.Query("name")))
+	searchFilter := strings.ToLower(strings.TrimSpace(c.Query("search")))
+	if searchFilter == "" {
+		// Kompatibilitas parameter lama: name hanya mencari nama.
+		searchFilter = strings.ToLower(strings.TrimSpace(c.Query("name")))
+	}
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
@@ -502,11 +506,13 @@ func GetCourseMentorsByCourseIDFunc(c *gin.Context) {
 		}
 	}
 
-	if nameFilter != "" {
+	if searchFilter != "" {
 		filtered := make([]gin.H, 0, len(results))
 		for _, mentor := range results {
 			name, _ := mentor["name"].(string)
-			if strings.Contains(strings.ToLower(name), nameFilter) {
+			email, _ := mentor["email"].(string)
+			haystack := strings.ToLower(name + " " + email)
+			if strings.Contains(haystack, searchFilter) {
 				filtered = append(filtered, mentor)
 			}
 		}

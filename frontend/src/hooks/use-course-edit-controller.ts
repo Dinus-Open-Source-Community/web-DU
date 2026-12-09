@@ -1251,7 +1251,14 @@ export function useCourseEditController({
         modules,
         persistedModuleUidsRef.current,
       );
-      const orderIndex = replacesFallback ? 1 : outlineModules.length + 1;
+      // Use max+1, not length+1: order_index can have gaps after deletes, and
+      // length+1 then collides with an existing module number.
+      const nextOrderIndex =
+        outlineModules.reduce(
+          (max, module) => Math.max(max, module.order_index ?? 0),
+          0,
+        ) + 1;
+      const orderIndex = replacesFallback ? 1 : nextOrderIndex;
       const moduleTitle = normalizeModuleTitle(title, `Modul ${orderIndex}`);
 
       setIsModuleMutating(true);

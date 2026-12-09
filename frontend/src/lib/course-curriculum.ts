@@ -47,9 +47,9 @@ export function addModule(modules: IModulesData[], title: string): IModulesData[
 }
 
 export function removeModule(modules: IModulesData[], moduleId: string): IModulesData[] {
-  const next = modules
-    .filter((module) => module.uid !== moduleId)
-    .map((module, index) => ({ ...module, order_index: index + 1 }))
+  // Keep stored order_index values: renumbering locally desyncs them from the
+  // server, and the next added module then reuses an existing number.
+  const next = modules.filter((module) => module.uid !== moduleId)
 
   return next.length > 0 ? next : [createDefaultModule(1)]
 }

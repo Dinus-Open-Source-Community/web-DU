@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { GraduationCap, ShieldCheck } from 'lucide-react'
 import type { ICourseMentorItem } from '@/lib/types/user'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
@@ -8,6 +8,7 @@ import { Button } from '../ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DataEmptyState } from './DataEmptyState'
+import { SearchInput } from './SearchInput'
 import { TablePaginationFooter } from './TablePaginationFooter'
 import { CourseDetailTabSectionIntro } from '@/components/shared/course-detail-manage/CourseDetailTabSectionIntro'
 import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
@@ -91,23 +92,46 @@ export function CourseMentorTable({
   const canUnassign = isAdmin && Boolean(onRequestUnassignMentor)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     setCurrentPage(1)
+    setSearchInput('')
+    setSearch('')
   }, [courseUid])
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [searchInput])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search])
 
   const { data: mentorsResponse, isLoading } = useCourseMentors(
     courseUid ?? '',
-    courseUid ? { page: currentPage, per_page: pageSize } : undefined,
+    courseUid
+      ? { page: currentPage, per_page: pageSize, search: search || undefined }
+      : undefined,
   )
 
   // Kursus non-aktif tidak punya respons daftar mentor dari BE; pakai mentors
   // dari detail kursus agar hasil assign tetap tampil.
+  const fallbackMentors = useMemo(() => {
+    if (!search) return mentors
+    const keyword = search.toLowerCase()
+    return mentors.filter((mentor) =>
+      [mentor.name, mentor.email].join(' ').toLowerCase().includes(keyword),
+    )
+  }, [mentors, search])
+
   const displayedMentors: ICourseMentorItem[] =
-    mentorsResponse?.mentors ?? mentors
+    mentorsResponse?.mentors ?? fallbackMentors
 
   const totalCount =
-    mentorsResponse?.meta?.total ?? mentors.length
+    mentorsResponse?.meta?.total ?? fallbackMentors.length
 
   const totalPages =
     mentorsResponse?.meta?.total_pages ??
@@ -129,6 +153,14 @@ export function CourseMentorTable({
         }
       />
 
+      <SearchInput
+        className="mb-4"
+        value={searchInput}
+        onChange={setSearchInput}
+        placeholder="Cari nama atau email mentor..."
+        ariaLabel="Cari mentor"
+      />
+
       <section className={manageDetailLayout.tableSurface}>
       {isLoading && !mentorsResponse && courseUid ? (
         <div className="space-y-3 p-4" role="status" aria-label="Memuat data mentor">
@@ -142,8 +174,12 @@ export function CourseMentorTable({
         </div>
       ) : displayedMentors.length === 0 ? (
         <DataEmptyState
-          title="Belum ada mentor"
-          description="Tugaskan mentor agar peserta tahu siapa pengajar kursus ini."
+          title={search ? 'Tidak ada mentor yang cocok dengan pencarian' : 'Belum ada mentor'}
+          description={
+            search
+              ? 'Coba kata kunci nama atau email lain.'
+              : 'Tugaskan mentor agar peserta tahu siapa pengajar kursus ini.'
+          }
         />
       ) : (
         <>

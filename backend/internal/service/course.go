@@ -1058,6 +1058,7 @@ type CourseStudentSafeItem struct {
 	EnrollmentUid    uuid.UUID               `json:"enrollment_uid"`
 	StudentUid       uuid.UUID               `json:"student_uid"`
 	StudentName      string                  `json:"student_name"`
+	StudentEmail     string                  `json:"-"`
 	StudentAvatarURL string                  `json:"student_avatar_url,omitempty"`
 	EnrolledAt       time.Time               `json:"enrolled_at"`
 	Progress         float64                 `json:"progress"` // fraksi 0.0–1.0
@@ -1334,7 +1335,11 @@ func GetCourseStudentsFunc(c *gin.Context) {
 	// Parse pagination params
 	pageStr := c.DefaultQuery("page", "1")
 	perPageStr := c.DefaultQuery("per_page", "10")
-	nameFilter := strings.TrimSpace(c.Query("name"))
+	searchFilter := strings.ToLower(strings.TrimSpace(c.Query("search")))
+	if searchFilter == "" {
+		// Kompatibilitas parameter lama: name hanya mencari nama.
+		searchFilter = strings.ToLower(strings.TrimSpace(c.Query("name")))
+	}
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
@@ -1349,54 +1354,24 @@ func GetCourseStudentsFunc(c *gin.Context) {
 		perPage = maxPerPage
 	}
 
-	// Count total enrollments for this course
-	var total int64
-	countQuery := database.DB.Table("enrollments e").
-		Joins("JOIN users u ON u.uid = e.user_uid").
-		Where("e.course_uid = ?", course.Uid).
-		Where("u.role = ?", entity.StudentRole)
-
-	if nameFilter != "" {
-		nameLike := "%" + strings.ToLower(nameFilter) + "%"
-		countQuery = countQuery.Where("LOWER(u.name) LIKE ?", nameLike)
-	}
-
-	if err := countQuery.Count(&total).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false,
-			"message": "Failed to count students",
-			"data":    nil,
-			"error":   err.Error(),
-		})
-		return
-	}
-
-	// Get paginated enrollments
-	offset := (page - 1) * perPage
-	var students []CourseStudentSafeItem
-	studentQuery := database.DB.Table("enrollments e").
+	// Nama dan email user tersimpan terenkripsi, jadi pencarian dilakukan
+	// setelah dekripsi di memori; LIKE pada ciphertext tidak akan cocok.
+	var allStudents []CourseStudentSafeItem
+	if err := database.DB.Table("enrollments e").
 		Select(`
 			e.uid as enrollment_uid,
 			e.user_uid as student_uid,
 			u.name as student_name,
+			u.email as student_email,
 			u.avatar_url as student_avatar_url,
 			e.enrolled_at,
 			e.status
 		`).
 		Joins("JOIN users u ON u.uid = e.user_uid").
 		Where("e.course_uid = ?", course.Uid).
-		Where("u.role = ?", entity.StudentRole)
-
-	if nameFilter != "" {
-		nameLike := "%" + strings.ToLower(nameFilter) + "%"
-		studentQuery = studentQuery.Where("LOWER(u.name) LIKE ?", nameLike)
-	}
-
-	if err := studentQuery.
+		Where("u.role = ?", entity.StudentRole).
 		Order("e.enrolled_at DESC").
-		Limit(perPage).
-		Offset(offset).
-		Scan(&students).Error; err != nil {
+		Scan(&allStudents).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to retrieve students",
@@ -1406,11 +1381,39 @@ func GetCourseStudentsFunc(c *gin.Context) {
 		return
 	}
 
+	for i := range allStudents {
+		if decryptedName, decErr := utils.Decrypt(allStudents[i].StudentName); decErr == nil {
+			allStudents[i].StudentName = decryptedName
+		}
+		decryptedEmail, _ := utils.Decrypt(allStudents[i].StudentEmail)
+		allStudents[i].StudentEmail = decryptedEmail
+	}
+
+	if searchFilter != "" {
+		filtered := make([]CourseStudentSafeItem, 0, len(allStudents))
+		for _, student := range allStudents {
+			haystack := strings.ToLower(student.StudentName + " " + student.StudentEmail)
+			if strings.Contains(haystack, searchFilter) {
+				filtered = append(filtered, student)
+			}
+		}
+		allStudents = filtered
+	}
+
+	total := int64(len(allStudents))
+	offset := (page - 1) * perPage
+	if offset > len(allStudents) {
+		offset = len(allStudents)
+	}
+	end := offset + perPage
+	if end > len(allStudents) {
+		end = len(allStudents)
+	}
+	students := make([]CourseStudentSafeItem, end-offset)
+	copy(students, allStudents[offset:end])
+
 	enrollmentUIDs := make([]uuid.UUID, 0, len(students))
 	for i := range students {
-		if decryptedName, decErr := utils.Decrypt(students[i].StudentName); decErr == nil {
-			students[i].StudentName = decryptedName
-		}
 		enrollmentUIDs = append(enrollmentUIDs, students[i].EnrollmentUid)
 	}
 

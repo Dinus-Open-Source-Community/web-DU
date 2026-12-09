@@ -102,7 +102,9 @@ export function CourseCurriculumTab({ modules, editHref, editNavigationState }: 
           {displayModules.map((module, moduleIndex) => {
             const lessons = module.lessons ?? []
             const expanded = expandedModuleIds.has(module.uid)
-            const moduleNumber = module.order_index ?? moduleIndex + 1
+            // Number by position: stored order_index can repeat, so it is not a
+            // reliable display number.
+            const moduleNumber = moduleIndex + 1
             const ModuleChevron = expanded ? ChevronDown : ChevronRight
 
             return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BarChart3, CheckCircle, UserPlus, Users } from 'lucide-react'
 import type { IMentorCourseStudent } from '../../lib/types/course'
 import { Initials } from '../../lib/func/func'
@@ -16,6 +16,7 @@ import { useCourseStudents } from '@/hooks/use-course'
 import { useRemoveCourseParticipant } from '@/hooks/use-course-mutations'
 import { AddCourseParticipantDialog } from './AddCourseParticipantDialog'
 import { ConfirmDialog } from './ConfirmDialog'
+import { SearchInput } from './SearchInput'
 import { useAuth } from '@/providers/auth-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -41,6 +42,8 @@ export function CourseParticipantsSection({
 
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
   const [pendingRemoveParticipant, setPendingRemoveParticipant] =
     useState<IMentorCourseStudent | null>(null)
   const removeParticipant = useRemoveCourseParticipant()
@@ -61,19 +64,38 @@ export function CourseParticipantsSection({
 
   useEffect(() => {
     setCurrentPage(1)
+    setSearchInput('')
+    setSearch('')
   }, [courseUid])
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [searchInput])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search])
 
   const { data: studentsResponse, isLoading } = useCourseStudents(
     courseUid,
-    { page: currentPage, per_page: pageSize },
+    { page: currentPage, per_page: pageSize, search: search || undefined },
   )
+
+  const fallbackStudents = useMemo(() => {
+    if (!studentsData || !search) return studentsData ?? []
+    const keyword = search.toLowerCase()
+    return studentsData.filter((student) =>
+      student.student_name.toLowerCase().includes(keyword),
+    )
+  }, [search, studentsData])
 
   const studentsList: IMentorCourseStudent[] =
     studentsResponse?.enrollments ??
-    (studentsResponse ? [] : (studentsData ?? []))
+    (studentsResponse ? [] : fallbackStudents)
 
   const totalCount =
-    studentsResponse?.meta?.total ?? studentsData?.length ?? 0
+    studentsResponse?.meta?.total ?? fallbackStudents.length
 
   const totalPages =
     studentsResponse?.meta?.total_pages ??
@@ -111,6 +133,14 @@ export function CourseParticipantsSection({
         }
       />
 
+      <SearchInput
+        className="mb-4"
+        value={searchInput}
+        onChange={setSearchInput}
+        placeholder="Cari nama atau email peserta..."
+        ariaLabel="Cari peserta"
+      />
+
       {isLoading && !studentsResponse ? (
         <div className="space-y-3" role="status" aria-label="Memuat data peserta">
           {Array.from({ length: 5 }).map((_, index) => (
@@ -122,7 +152,13 @@ export function CourseParticipantsSection({
           ))}
         </div>
       ) : studentsList.length === 0 ? (
-        <DataEmptyState title="Belum ada peserta terdaftar untuk kursus ini." />
+        <DataEmptyState
+          title={
+            search
+              ? 'Tidak ada peserta yang cocok dengan pencarian.'
+              : 'Belum ada peserta terdaftar untuk kursus ini.'
+          }
+        />
       ) : (
         <>
           <div className={cn(manageDetailLayout.tableSurface, 'hidden md:block')}>
