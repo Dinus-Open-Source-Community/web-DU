@@ -87,7 +87,7 @@ func normalizeEnvelopeJSON(c *gin.Context, status int, body []byte) []byte {
 	} else {
 		detail := responseErrorDetail(payload["error"])
 		code := responseErrorCode(c, status)
-		payload["message"] = normalizeErrorMessage(status, rawMessage)
+		payload["message"] = normalizeErrorMessage(status, rawMessage, detail)
 		payload["error"] = code
 
 		// Error validasi rutin (4xx tanpa detail internal) tidak perlu masuk log;

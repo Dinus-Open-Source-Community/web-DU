@@ -88,15 +88,7 @@ export function UserPromoteDialog({
     if (!normalized) return candidates
 
     return candidates.filter((candidate) => {
-      const haystack = [
-        candidate.uid,
-        candidate.name,
-        candidate.email,
-        candidate.detail,
-        candidate.sourceRoleLabel,
-      ]
-        .join(' ')
-        .toLowerCase()
+      const haystack = [candidate.name, candidate.email].join(' ').toLowerCase()
       return haystack.includes(normalized)
     })
   }, [candidates, query])

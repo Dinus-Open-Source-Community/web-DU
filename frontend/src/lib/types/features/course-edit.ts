@@ -37,6 +37,9 @@ export interface ILessonContentDrafts {
 export type IEditableLesson = ILesson & {
   uid?: string
   contentDrafts?: ILessonContentDrafts
+  /** RFC3339. Kosong berarti sesi belum dijadwalkan. */
+  start_time?: string
+  end_time?: string
 }
 
 export type IEditableModule = Omit<ICourseDetailModule, 'lessons'> & {

@@ -1,6 +1,6 @@
 import type { IAuthorCourseItem, ICourseMentorItem } from '@/lib/types/user'
 
-export const DEFAULT_COURSE_PROFILE_AVATAR = '/Logo.svg'
+export const DEFAULT_COURSE_PROFILE_AVATAR = ''
 
 export type CourseProfile = {
   uid?: string

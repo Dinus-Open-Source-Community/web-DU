@@ -5,6 +5,7 @@ import (
 	"backend/internal/model/dto"
 	"backend/internal/model/entity"
 	"backend/internal/utils"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -33,6 +34,17 @@ func PostRegisterFunc(c *gin.Context) {
 			"message": "Invalid request data",
 			"data":    nil,
 			"error":   err.Error(),
+		})
+		return
+	}
+
+	req.Name = utils.NormalizeDisplayName(req.Name)
+	if req.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Invalid request data",
+			"data":    nil,
+			"error":   "name is required",
 		})
 		return
 	}
@@ -79,16 +91,31 @@ func PostRegisterFunc(c *gin.Context) {
 		userForMail := existingUser
 		userForMail.Email = req.Email
 		userForMail.Name = req.Name
+		otpSent := true
+		retryAfter := 0
 		if err := GenerateAndSendOTP(&userForMail, entity.PurposeVerifyAccount); err != nil {
 			log.Printf("[register] Gagal mengirim OTP: %v", err)
+			otpSent = false
+			retryAfter, _ = OTPRetryAfter(err)
+		}
+
+		message := "Akun kamu belum diverifikasi. Kode OTP verifikasi baru telah dikirim ke email kamu."
+		if !otpSent {
+			if retryAfter > 0 {
+				message = fmt.Sprintf("Akun kamu belum diverifikasi. Kode OTP sebelumnya masih berlaku. Tunggu %d detik untuk meminta kode baru. Coba lagi setelah itu.", retryAfter)
+			} else {
+				message = "Akun kamu belum diverifikasi, tetapi kode OTP gagal dikirim. Gunakan tombol kirim ulang kode OTP."
+			}
 		}
 
 		c.JSON(http.StatusOK, gin.H{
 			"success": true,
-			"message": "Akun kamu belum diverifikasi. Kode OTP verifikasi baru telah dikirim ke email kamu.",
+			"message": message,
 			"data": gin.H{
 				"email":                 req.Email,
 				"requires_verification": true,
+				"otp_sent":              otpSent,
+				"retry_after":           retryAfter,
 			},
 			"error": nil,
 		})
@@ -124,17 +151,32 @@ func PostRegisterFunc(c *gin.Context) {
 	userForMail := newUser
 	userForMail.Email = req.Email
 	userForMail.Name = req.Name
+	otpSent := true
+	retryAfter := 0
 	if err := GenerateAndSendOTP(&userForMail, entity.PurposeVerifyAccount); err != nil {
 		log.Printf("[register] Gagal mengirim OTP ke %s: %v", req.Email, err)
+		otpSent = false
+		retryAfter, _ = OTPRetryAfter(err)
+	}
+
+	message := "Pendaftaran berhasil! Kode verifikasi OTP telah dikirim ke email kamu."
+	if !otpSent {
+		if retryAfter > 0 {
+			message = fmt.Sprintf("Pendaftaran berhasil. Kode OTP sebelumnya masih berlaku. Tunggu %d detik untuk meminta kode baru.", retryAfter)
+		} else {
+			message = "Pendaftaran berhasil, tetapi kode OTP gagal dikirim. Gunakan tombol kirim ulang kode OTP di halaman verifikasi."
+		}
 	}
 
 	// 6. Kembalikan response sukses yang mengharuskan verifikasi OTP
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "Pendaftaran berhasil! Kode verifikasi OTP telah dikirim ke email kamu.",
+		"message": message,
 		"data": gin.H{
 			"email":                 req.Email,
 			"requires_verification": true,
+			"otp_sent":              otpSent,
+			"retry_after":           retryAfter,
 		},
 		"error": nil,
 	})

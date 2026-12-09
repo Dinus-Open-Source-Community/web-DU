@@ -97,4 +97,13 @@ describe('editableLessonContentVariants', () => {
     const payload = editableLessonToPayloadInput(lesson, 'module-1')
     expect(payload.contentVariants).toEqual(editableLessonContentVariants(lesson))
   })
+
+  it('uses the explicit order index from the module position', () => {
+    const payload = editableLessonToPayloadInput(
+      { ...baseLesson, order: 2 },
+      'module-1',
+      1,
+    )
+    expect(payload.order_index).toBe(1)
+  })
 })

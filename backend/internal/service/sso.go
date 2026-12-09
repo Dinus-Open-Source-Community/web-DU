@@ -290,7 +290,8 @@ func SSOCallbackHandler(c *gin.Context) {
 	// Upsert user lokal — pola sama dengan callback Google OAuth
 	email := strings.ToLower(strings.TrimSpace(info.Email))
 	emailHash := utils.GenerateBlindIndex(email)
-	encName, _ := utils.Encrypt(info.Name)
+	name := utils.NormalizeDisplayName(info.Name)
+	encName, _ := utils.Encrypt(name)
 	encEmail, _ := utils.Encrypt(email)
 
 	var user entity.User

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import type { Editor } from '@tiptap/core'
 import {
   ImagePlus,
@@ -23,6 +24,7 @@ import {
   ToolbarMenuButton,
   type ToolbarControlSize,
 } from './toolbar-primitives'
+import { TipTapTableDialog } from './TipTapTableDialog'
 
 type TipTapInsertMenuProps = {
   editor: Editor
@@ -41,12 +43,15 @@ export function TipTapInsertMenu({
   onInsertImage,
   onInsertYoutube,
 }: TipTapInsertMenuProps) {
+  const [tableDialogOpen, setTableDialogOpen] = useState(false)
+
   const openAfterMenuClose = (action: () => void) => {
     window.setTimeout(action, 0)
   }
 
   return (
-    <DropdownMenu
+    <>
+      <DropdownMenu
       onOpenChange={(open) => {
         if (open) onCaptureSelection?.()
       }}
@@ -75,11 +80,7 @@ export function TipTapInsertMenu({
           Video YouTube
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() =>
-            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-          }
-        >
+        <DropdownMenuItem onSelect={() => openAfterMenuClose(() => setTableDialogOpen(true))}>
           <Table2 className="size-4" />
           Tabel
         </DropdownMenuItem>
@@ -89,5 +90,11 @@ export function TipTapInsertMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <TipTapTableDialog
+      editor={editor}
+      open={tableDialogOpen}
+      onOpenChange={setTableDialogOpen}
+    />
+    </>
   )
 }

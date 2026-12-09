@@ -18,7 +18,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const maxLessonAssignmentSubmissionAttachmentBytes int64 = 10 * 1024 * 1024
+const maxLessonAssignmentSubmissionAttachmentBytes int64 = 5 * 1024 * 1024
 
 type submissionPayload struct {
 	PlainText       string
@@ -30,7 +30,7 @@ type submissionPayload struct {
 }
 
 // @Summary      Submit lesson assignment (Enrollment User)
-// @Description  Create your submission. Text assignments: multipart with optional file (max 10MB per file if allow_file_submission). Quiz assignments: JSON or multipart field quiz_answers — scored automatically vs quiz_payload (correctOptionId, passingScore).
+// @Description  Create your submission. Text assignments: multipart with optional file (max 5MB per file if allow_file_submission). Quiz assignments: JSON or multipart field quiz_answers — scored automatically vs quiz_payload (correctOptionId, passingScore).
 // @Tags         Lesson Assignment Submission
 // @Accept       json
 // @Accept       multipart/form-data
@@ -68,7 +68,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -117,10 +117,10 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	origName := ""
 	if payload.File != nil {
 		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 10MB", "data": nil, "error": nil})
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return
@@ -213,7 +213,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -278,10 +278,10 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	}
 	if payload.File != nil {
 		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 10MB", "data": nil, "error": nil})
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return
@@ -379,7 +379,7 @@ func GetMyLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -572,16 +572,15 @@ func GetLessonAssignmentSubmissionForStaffFunc(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Submission retrieved successfully", "data": submissionToResponse(row), "error": nil})
 }
 
-func assertAssignmentAcceptsSubmission(a *entity.LessonAssignment, now time.Time) error {
+func assertAssignmentAcceptsSubmission(a *entity.LessonAssignment, _ time.Time) error {
 	if a.Status == entity.LessonAssignmentStatusDitutup {
 		return errors.New("Tugas sudah ditutup.")
 	}
 	if a.Status != entity.LessonAssignmentStatusTerbit {
 		return errors.New("Tugas belum dibuka untuk pengumpulan.")
 	}
-	if now.After(a.DeadlineAt) {
-		return errors.New("Batas waktu pengumpulan sudah lewat.")
-	}
+	// Tugas yang sudah lewat tenggat tetap menerima pengumpulan. Frontend
+	// menandai kiriman tersebut sebagai terlambat.
 	return nil
 }
 
@@ -718,7 +717,7 @@ func validateSubmissionAgainstAssignment(a *entity.LessonAssignment, p *submissi
 			return errors.New("Unggahan file tidak diizinkan untuk tugas ini.")
 		}
 		if p.File != nil && p.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			return errors.New("Ukuran file maksimal 10 MB.")
+			return errors.New("Ukuran file maksimal 5 MB.")
 		}
 		hasPlain := len(strings.TrimSpace(p.PlainText)) > 0
 		hasRich := len(p.RichText) > 0 && string(p.RichText) != "null"

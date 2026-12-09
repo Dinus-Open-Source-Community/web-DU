@@ -126,6 +126,7 @@ export interface IMentorCourseStudent {
   student_name: string
   student_avatar_url: string
   enrolled_at: string
+  /** Fraksi 0–1 dari backend; normalisasi dengan `toLearningProgressPercent`. */
   progress: number
   status: MentorCourseStudentStatus
 }

@@ -1,6 +1,7 @@
 import type { Content, Editor } from '@tiptap/core'
 
 import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { resolveSafeExternalHref, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import type { SavedTextSelection } from '@/lib/tiptap-selection'
 import { restoreTextSelection } from '@/lib/tiptap-selection'
@@ -100,7 +101,11 @@ export function isValidHttpUrl(input: string): boolean {
 
 export function validateMediaUrl(kind: TiptapMediaKind, input: string): string | null {
   const trimmed = normalizeTiptapMediaUrl(input)
-  if (!trimmed) return 'URL wajib diisi.'
+  if (!trimmed) {
+    const label =
+      kind === 'image' ? 'URL gambar' : kind === 'youtube' ? 'URL video YouTube' : 'URL tautan'
+    return `${label} wajib diisi.`
+  }
   if (kind === 'link' && isPlaceholderLinkUrl(trimmed)) {
     return 'Masukkan URL tautan yang valid (http/https).'
   }
@@ -161,7 +166,9 @@ function insertMediaBlock(editor: Editor, content: Content): boolean {
 }
 
 export function insertTiptapImage(editor: Editor, rawUrl: string): boolean {
-  const src = normalizeTiptapMediaUrl(rawUrl)
+  const src =
+    normalizeStorageFileReference(normalizeTiptapMediaUrl(rawUrl)) ??
+    normalizeTiptapMediaUrl(rawUrl)
   if (!resolveSafeImageSrc(src)) return false
 
   return insertMediaBlock(editor, {

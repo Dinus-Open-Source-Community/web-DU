@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import TiptapImage from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Bold, Italic, FileCode2, ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,7 +10,7 @@ import { toast } from 'sonner'
 import { toRichTextEnvelope } from '@/lib/rich-text'
 import type { IRichTextEnvelope } from '@/lib/types/rich-text'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
-import { createTiptapCodeBlockExtension } from '@/lib/tiptap-extensions'
+import { createTiptapCodeBlockExtension, TiptapProxyImage } from '@/lib/tiptap-extensions'
 import { cn } from '@/lib/utils'
 import '@/styles/tiptap-editor.css'
 
@@ -23,15 +22,8 @@ type QuizQuestionTiptapEditorProps = {
 }
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
+// Batas khusus soal kuis agar payload editor tetap wajar.
+const MAX_PROMPT_HTML_LENGTH = 500_000
 
 export function QuizQuestionTiptapEditor({
   value,
@@ -58,7 +50,7 @@ export function QuizQuestionTiptapEditor({
         horizontalRule: false,
       }),
       createTiptapCodeBlockExtension(),
-      TiptapImage.configure({
+      TiptapProxyImage.configure({
         inline: true,
         allowBase64: true,
         HTMLAttributes: {
@@ -77,13 +69,16 @@ export function QuizQuestionTiptapEditor({
     },
   })
 
-  // Sync external changes if not currently focused
+  // Sync external changes if not currently focused. `emitUpdate: false` mencegah
+  // onChange palsu saat mount/discard yang membuat assignment langsung dirty.
   useEffect(() => {
-    if (!editor || editor.isFocused) return
+    if (!editor) return
+    const isHidden = editor.view.dom.offsetParent === null
+    if (editor.isFocused && !isHidden) return
     const currentHtml = typeof value === 'string' ? value : value?.contentHtml ?? ''
     const currentEditorHtml = editor.getHTML()
     if (currentHtml && currentHtml !== currentEditorHtml && currentEditorHtml !== `<p>${currentHtml}</p>`) {
-      editor.commands.setContent(currentHtml || '<p></p>')
+      editor.commands.setContent(currentHtml || '<p></p>', { emitUpdate: false })
     }
   }, [editor, value])
 
@@ -100,16 +95,36 @@ export function QuizQuestionTiptapEditor({
     if (!acceptedFiles.length) return
 
     const insertAt = editor.state.selection.to
-    const urls = await Promise.all(
+    // Jangan pernah fallback ke data URL base64: satu gambar 5MB menjadi >6MB
+    // HTML dan melewati batas prompt 500.000 karakter, sehingga simpan gagal.
+    const results = await Promise.all(
       acceptedFiles.map(async (file) => {
         try {
           return await uploadLessonAssignmentImage(file)
         } catch {
-          // Fallback ke data URL base64 jika service upload storage tidak tersedia
-          return readFileAsDataUrl(file)
+          return null
         }
       }),
     )
+    const urls = results.filter((url): url is string => Boolean(url))
+    const failedCount = results.length - urls.length
+
+    if (failedCount > 0) {
+      toast.error(
+        failedCount === 1
+          ? '1 gambar gagal diunggah. Coba lagi.'
+          : `${failedCount} gambar gagal diunggah. Coba lagi.`,
+      )
+    }
+    if (!urls.length) return
+
+    const projectedLength =
+      editor.getHTML().length +
+      urls.reduce((total, url) => total + url.length + 16, 0)
+    if (projectedLength > MAX_PROMPT_HTML_LENGTH) {
+      toast.error('Soal kuis terlalu panjang. Kurangi gambar atau pakai gambar lebih kecil.')
+      return
+    }
 
     editor
       .chain()

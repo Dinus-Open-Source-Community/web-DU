@@ -39,7 +39,7 @@ export function shouldShowTiptapBubbleMenu({
     return false
   }
 
-  if (editor.isActive('codeBlock') || editor.isActive('image')) {
+  if (editor.isActive('codeBlock')) {
     return false
   }
 

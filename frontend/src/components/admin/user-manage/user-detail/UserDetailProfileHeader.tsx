@@ -4,11 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AdminMetaLabel } from '@/lib/admin/status-label'
 import { Button } from '@/components/ui/button'
 import { userDetailLayout } from '@/lib/user-manage/user-detail-layout'
+import { getInitials, isUsableAvatarSrc } from '@/lib/user/initials'
 import type { ManagedUserDetailViewModel } from '@/lib/user-manage/user-detail-types'
-
-function getInitials(name: string) {
-  return name.trim().charAt(0).toUpperCase() || 'U'
-}
 
 type UserDetailProfileHeaderProps = {
   viewModel: ManagedUserDetailViewModel
@@ -30,7 +27,9 @@ export function UserDetailProfileHeader({
       <div className={`${userDetailLayout.surfacePadding} flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="flex min-w-0 items-start gap-4">
           <Avatar className="size-16 shrink-0">
-            <AvatarImage src={profile.avatar} alt={profile.name} />
+            {isUsableAvatarSrc(profile.avatar) ? (
+              <AvatarImage src={profile.avatar} alt={profile.name} />
+            ) : null}
             <AvatarFallback className={userDetailLayout.avatarFallback}>
               {getInitials(profile.name)}
             </AvatarFallback>

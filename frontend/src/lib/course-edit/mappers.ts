@@ -1,4 +1,5 @@
 import { isCoursePublished } from '@/lib/course-detail/publish-state'
+import { normalizeLessonScheduleIso } from '@/lib/course-edit/datetime-local'
 import { parseLessonContent, toCourseDetailLesson } from '@/lib/rich-text'
 import type { RichTextContentFormat } from '@/lib/types/rich-text'
 import type { ICourseDetailItem, ICourseDetailModule } from '@/lib/types/course'
@@ -36,6 +37,7 @@ export function createFallbackLesson(order = 1): EditableLesson {
     title: `Lesson ${order}`,
     order,
     durationMinutes: 10,
+    status: 'DRAFT',
     hasHomework: false,
     homeworkTitle: '',
     homeworkAssignmentUid: null,
@@ -127,6 +129,9 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     title: item.title ?? `Lesson ${fallbackOrder}`,
     order: Number(item.order_index ?? fallbackOrder) || fallbackOrder,
     durationMinutes: 10,
+    status: item.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(item.start_time),
+    end_time: normalizeLessonScheduleIso(item.end_time),
     hasHomework: hasAssignment,
     homeworkTitle: assignment?.title ?? item.title ?? `Lesson ${fallbackOrder}`,
     homeworkAssignmentUid: assignment?.uid ?? null,
@@ -173,6 +178,11 @@ export function mergeLessonDetailFromApi(
     ...hydrated,
     id: existing.id,
     uid: existing.uid ?? lessonUid,
+    status: existing.status ?? hydrated.status,
+    start_time:
+      existing.start_time !== undefined ? existing.start_time : hydrated.start_time,
+    end_time:
+      existing.end_time !== undefined ? existing.end_time : hydrated.end_time,
     hasHomework: existing.hasHomework || hydrated.hasHomework,
     homeworkTitle: existing.homeworkTitle || hydrated.homeworkTitle,
     homeworkAssignmentUid: existing.homeworkAssignmentUid ?? hydrated.homeworkAssignmentUid,
@@ -242,14 +252,16 @@ export function editableLessonContentVariants(
 export function editableLessonToPayloadInput(
   lesson: EditableLesson,
   moduleUid: string,
+  orderIndex = lesson.order,
 ): LessonPayloadInput {
   const deliveryType = lesson.contentType === 'video' ? 'video' : 'text'
 
   return {
     module_uid: moduleUid,
     title: lesson.title.trim(),
-    order_index: lesson.order,
+    order_index: orderIndex,
     deliveryType,
+    status: lesson.status ?? 'DRAFT',
     contentHtml: lesson.contentHtml ?? '',
     contentFormat: lesson.contentFormat ?? 'tiptap',
     contentVariants: editableLessonContentVariants(lesson),
@@ -257,6 +269,8 @@ export function editableLessonToPayloadInput(
       deliveryType === 'video' && lesson.contentType === 'video'
         ? lesson.videoUrl
         : undefined,
+    start_time: normalizeLessonScheduleIso(lesson.start_time),
+    end_time: normalizeLessonScheduleIso(lesson.end_time),
   }
 }
 
@@ -272,6 +286,13 @@ export function buildEditableLessonFromOutline(
     title: outlineLesson.title,
     order: outlineLesson.order_index ?? lessonIndex + 1,
     durationMinutes: prevLesson?.durationMinutes ?? 10,
+    status: prevLesson?.status ?? outlineLesson.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(
+      prevLesson?.start_time ?? outlineLesson.start_time,
+    ),
+    end_time: normalizeLessonScheduleIso(
+      prevLesson?.end_time ?? outlineLesson.end_time,
+    ),
     hasHomework: prevLesson?.hasHomework ?? false,
     homeworkTitle: prevLesson?.homeworkTitle ?? outlineLesson.title,
     homeworkAssignmentUid: prevLesson?.homeworkAssignmentUid ?? null,

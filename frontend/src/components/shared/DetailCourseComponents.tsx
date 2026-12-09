@@ -118,6 +118,7 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
               courseUid={courseUid}
               studentsData={dataStudents}
               adminStatusLabels
+              isCourseActive={isPublished}
             />
           </TabsContent>
 

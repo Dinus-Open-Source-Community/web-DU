@@ -1,4 +1,5 @@
 import { UserAvatarImage } from '@/components/shared/UserAvatarImage'
+import { getInitials } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
 function Profile({
@@ -20,7 +21,12 @@ function Profile({
         className,
       )}
     >
-      <UserAvatarImage src={image} alt={name} size={compact ? 24 : 28} />
+      <UserAvatarImage
+        src={image}
+        alt={name}
+        size={compact ? 24 : 28}
+        fallbackInitial={getInitials(name)}
+      />
       <p
         className={cn(
           'truncate text-left font-medium',

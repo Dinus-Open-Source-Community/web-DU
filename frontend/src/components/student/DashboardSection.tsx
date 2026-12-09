@@ -14,7 +14,7 @@ import { DeadlineCardSkeleton } from '@/components/student/dashboard/StudentDash
 import { PlayfulEmptyIllustration } from '@/components/playful/PublicLottieIllustration'
 import { appCardClassName, appToolbarPrimaryButtonClassName } from '@/lib/design/app-shell-tokens'
 import {
-  isLearningProgressInProgress,
+  isLearningProgressNotStarted,
   toLearningProgressPercent,
 } from '@/lib/learning/progress'
 import { studentDashboardLayout } from '@/lib/layout/student-dashboard-layout'
@@ -154,7 +154,11 @@ const DashboardSection = ({ Data }: DashboardSectionProps) => {
   }, [assignmentItems, now])
   const resumeCourses = useMemo(() => {
     return (Data?.joined_courses ?? [])
-      .filter((course) => isLearningProgressInProgress(course.progress))
+      .filter(
+        (course) =>
+          course.enrollment_status !== 'completed' &&
+          !isLearningProgressNotStarted(course.progress),
+      )
       .sort((a, b) => {
         const diff =
           toLearningProgressPercent(a.progress) -
@@ -171,7 +175,7 @@ const DashboardSection = ({ Data }: DashboardSectionProps) => {
     comment: review.comment,
     instructor: {
       name: Data.name,
-      avatar: Data.avatar_url || '/Logo.svg',
+      avatar: Data.avatar_url,
     },
   }))
 

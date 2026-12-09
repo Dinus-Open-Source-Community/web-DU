@@ -213,12 +213,12 @@ func RedeemCourseCodeFunc(c *gin.Context) {
 		return
 	}
 
-	if !course.IsPublished {
+	if !course.IsPublished || course.Status != entity.CourseStatusActive {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Kursus untuk kode redeem ini belum dipublikasikan.",
+			"message": "Kursus untuk kode redeem ini belum aktif.",
 			"data":    nil,
-			"error":   "Course not published",
+			"error":   "Course not active",
 		})
 		return
 	}
@@ -487,7 +487,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 	if err != nil || courseUUID == uuid.Nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Format course_uid tidak valid.",
+			"message": "Kursus yang dipilih tidak valid. Pilih kursus dari daftar.",
 			"data":    nil,
 			"error":   "Invalid course UID",
 		})
@@ -578,7 +578,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 		if err != nil || targetUUID == uuid.Nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
-				"message": "Format target_user_uid tidak valid.",
+				"message": "Pengguna tujuan yang dipilih tidak valid. Pilih pengguna dari daftar.",
 				"data":    nil,
 				"error":   "Invalid target user UID",
 			})
@@ -791,10 +791,10 @@ func ListRedeemCodesFunc(c *gin.Context) {
 
 	query := database.DB.Model(&entity.RedeemCode{}).Preload("Course")
 
-	// Filter per course jika diminta
+	// Filter per course jika diminta (UUID penuh atau prefix 8 karakter)
 	courseUIDParam := strings.TrimSpace(c.Query("course_uid"))
 	if courseUIDParam != "" {
-		if courseUID, err := uuid.Parse(courseUIDParam); err == nil && courseUID != uuid.Nil {
+		if courseUID, err := database.ResolveUID("courses", courseUIDParam); err == nil {
 			query = query.Where("course_uid = ?", courseUID)
 		}
 	}

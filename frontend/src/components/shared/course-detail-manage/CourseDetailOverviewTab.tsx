@@ -21,6 +21,7 @@ import {
 import { formatCourseRatingLabel, hasPublishedCourseReviews } from '@/lib/course-detail/course-rating'
 import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
 import { Initials } from '@/lib/func/func'
+import { formatLearningProgressLabel } from '@/lib/learning/progress'
 import type { ICourseDetailItem, IMentorCourseStudent, IModulesData } from '@/lib/types/course'
 import { cn } from '@/lib/utils'
 
@@ -244,7 +245,7 @@ export function CourseDetailOverviewTab({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink-900">{student.student_name}</p>
                     <p className="text-xs font-medium text-ink-500 tabular-nums">
-                      Progres {Math.round(student.progress ?? 0)}%
+                      Progres {formatLearningProgressLabel(student.progress)}
                     </p>
                   </div>
                 </li>

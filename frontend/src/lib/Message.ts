@@ -19,8 +19,12 @@ export const Message = {
     loginFailed: 'Gagal masuk. Periksa email dan kata sandi Anda.',
     registerSuccess: 'Pendaftaran berhasil. Selamat bergabung!',
     registerFailed: 'Pendaftaran gagal. Silakan coba lagi.',
-    resetPasswordUnavailable:
-      'Layanan atur ulang kata sandi belum tersedia. Hubungi admin jika perlu bantuan.',
+    resetPasswordEmailSent:
+      'Tautan atur ulang kata sandi telah dikirim. Cek inbox dan folder spam.',
+    resetPasswordSentFailed:
+      'Gagal mengirim tautan atur ulang kata sandi. Silakan coba lagi.',
+    resetPasswordSuccess:
+      'Kata sandi berhasil direset. Silakan masuk dengan kata sandi baru.',
     resetPasswordInvalid: 'Data atur ulang kata sandi tidak valid.',
     forgotPasswordInvalidEmail: 'Email tidak valid.',
     googleLoginFailed: 'Gagal masuk dengan Google. Silakan coba lagi.',
@@ -53,6 +57,12 @@ export const Message = {
       'Gagal menghubungkan akun DOSCOM. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
     doscomAlreadyBound: 'Akun sudah terhubung ke DOSCOM.',
     doscomBindStatusUnknown: 'Status koneksi DOSCOM tidak dapat diperiksa.',
+    googleBindSuccess: 'Akun Google berhasil dihubungkan.',
+    googleBindFailed: 'Gagal menghubungkan akun Google. Silakan coba lagi.',
+    googleBindCallbackFailed:
+      'Gagal menghubungkan akun Google. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
+    googleAlreadyBound: 'Akun sudah terhubung ke Google.',
+    googleBindStatusUnknown: 'Status koneksi Google tidak dapat diperiksa.',
   },
   course: {
     createdDraft: 'Kursus disimpan sebagai draf. Terbitkan lewat tombol Terbit.',
@@ -97,7 +107,7 @@ export const Message = {
   assignment: {
     titleRequired: 'Judul tugas wajib diisi.',
     deadlineRequired: 'Batas waktu wajib diisi dengan benar.',
-    deadlineInvalid: 'Batas waktu tidak valid.',
+    deadlineInvalid: 'Batas waktu pengumpulan tidak valid.',
     submitTypeRequired: 'Aktifkan minimal satu cara pengumpulan untuk peserta.',
     submitMethodRequired: 'Aktifkan minimal satu metode pengumpulan jawaban.',
     textDescriptionRequired: 'Deskripsi tugas wajib diisi.',
@@ -129,7 +139,6 @@ export const Message = {
     answerOrFileRequired: 'Isi jawaban atau unggah file terlebih dahulu.',
     closed: 'Tugas sudah ditutup.',
     notPublished: 'Tugas belum diterbitkan.',
-    deadlinePassed: 'Batas waktu pengumpulan sudah lewat.',
     attemptsExhausted: 'Batas percobaan pengumpulan sudah habis.',
     resubmitNotAllowed: 'Pengumpulan ulang tidak diizinkan untuk tugas ini.',
   },
@@ -138,6 +147,8 @@ export const Message = {
     saveFailed: 'Penilaian gagal disimpan. Silakan coba lagi.',
   },
   review: {
+    created: 'Ulasan berhasil dikirim.',
+    createFailed: 'Ulasan gagal dikirim. Silakan coba lagi.',
     replySent: 'Balasan ulasan berhasil dikirim.',
     replyFailed: 'Balasan ulasan gagal dikirim. Silakan coba lagi.',
   },

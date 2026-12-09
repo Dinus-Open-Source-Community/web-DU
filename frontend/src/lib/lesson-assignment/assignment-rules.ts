@@ -43,31 +43,13 @@ export function getAssignmentDeadlineAt(assignment: LessonDetailAssignment): str
   return assignment.deadline_at
 }
 
-export function parseAssignmentDeadlineMs(deadlineAt: string): number | null {
-  if (!deadlineAt.trim()) return null
-
-  const parsed = new Date(deadlineAt).getTime()
-  return Number.isNaN(parsed) ? null : parsed
-}
-
-/** Selaras `now.After(a.DeadlineAt)` — deadline masih valid saat waktu persis sama. */
-export function isAssignmentDeadlinePassed(
-  assignment: LessonDetailAssignment,
-  now = new Date(),
-): boolean {
-  const deadlineMs = parseAssignmentDeadlineMs(assignment.deadline_at)
-  if (deadlineMs == null) return true
-  return now.getTime() > deadlineMs
-}
-
-/** Selaras `assertAssignmentAcceptsSubmission` backend. */
+/** Selaras `assertAssignmentAcceptsSubmission` backend: tenggat lewat tetap menerima kiriman. */
 export function isAssignmentAcceptingSubmissions(
   assignment: LessonDetailAssignment,
-  now = new Date(),
 ): boolean {
   if (assignment.status === 'DITUTUP') return false
   if (assignment.status !== 'TERBIT') return false
-  return !isAssignmentDeadlinePassed(assignment, now)
+  return true
 }
 
 /** Selaras `maxSubmissionAttempts` di backend. */
@@ -88,7 +70,6 @@ export function hasRemainingSubmissionAttempts(
 export function getAssignmentSubmissionBlockReason(
   assignment: LessonDetailAssignment,
   submission: LessonAssignmentSubmissionRecord | null,
-  now = new Date(),
 ): string | null {
   if (assignment.status === 'DITUTUP') {
     return Message.assignment.closed
@@ -96,10 +77,6 @@ export function getAssignmentSubmissionBlockReason(
 
   if (assignment.status !== 'TERBIT') {
     return Message.assignment.notPublished
-  }
-
-  if (isAssignmentDeadlinePassed(assignment, now)) {
-    return Message.assignment.deadlinePassed
   }
 
   if (submission && !hasRemainingSubmissionAttempts(assignment, submission)) {
@@ -120,16 +97,14 @@ export function getAssignmentSubmissionBlockReason(
 export function canStartAssignmentWork(
   assignment: LessonDetailAssignment,
   submission: LessonAssignmentSubmissionRecord | null,
-  now = new Date(),
 ): boolean {
-  return getAssignmentSubmissionBlockReason(assignment, submission, now) === null
+  return getAssignmentSubmissionBlockReason(assignment, submission) === null
 }
 
 export function isAssignmentSubmissionOpen(
   assignment: LessonDetailAssignment,
-  now = new Date(),
 ): boolean {
-  return isAssignmentAcceptingSubmissions(assignment, now)
+  return isAssignmentAcceptingSubmissions(assignment)
 }
 
 export function canViewSubmissionDetail(submission: LessonAssignmentSubmissionRecord | null) {

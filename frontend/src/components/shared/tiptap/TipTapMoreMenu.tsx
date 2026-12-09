@@ -4,10 +4,6 @@ import type { Editor } from '@tiptap/core'
 import { useRef } from 'react'
 import { useTiptapState } from '@tiptap/react'
 import {
-  AlignCenter,
-  AlignJustify,
-  AlignLeft,
-  AlignRight,
   ChevronDown,
   Eraser,
   MoreHorizontal,
@@ -28,6 +24,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { TIPTAP_FONT_FAMILIES, TIPTAP_HIGHLIGHT_COLORS } from '@/lib/tiptap-extensions'
 import {
+  isNearWhiteColor,
+  resetTiptapTextColor,
+  toColorInputValue,
+} from '@/lib/rich-text-color'
+import {
   getSavedTextSelection,
   runTiptapCommandWithSelection,
   type SavedTextSelection,
@@ -35,6 +36,7 @@ import {
 import { selectTiptapToolbarState } from '@/lib/tiptap-toolbar-state'
 import { cn } from '@/lib/utils'
 
+import { TipTapAlignmentControls } from './TipTapAlignmentControls'
 import {
   ToolbarGroup,
   ToolbarIconButton,
@@ -82,26 +84,7 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
         <div className="space-y-4 p-3">
           <section className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Perataan</p>
-            <ToolbarGroup>
-              {(
-                [
-                  ['left', AlignLeft, toolbar.isAlignLeft],
-                  ['center', AlignCenter, toolbar.isAlignCenter],
-                  ['right', AlignRight, toolbar.isAlignRight],
-                  ['justify', AlignJustify, toolbar.isAlignJustify],
-                ] as const
-              ).map(([align, Icon, active]) => (
-                <ToolbarIconButton
-                  key={align}
-                  label={`Rata ${align}`}
-                  active={active}
-                  size="compact"
-                  onClick={() => editor.chain().focus().setTextAlign(align).run()}
-                >
-                  <Icon className="size-3.5" />
-                </ToolbarIconButton>
-              ))}
-            </ToolbarGroup>
+            <TipTapAlignmentControls editor={editor} size="compact" />
           </section>
 
           <section className="space-y-2">
@@ -158,12 +141,16 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
                 type="color"
                 className="size-9 cursor-pointer overflow-hidden rounded-full border border-input bg-card p-0 outline-none transition-[color,box-shadow,background-color] hover:border-line-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
                 aria-label="Warna teks"
+                value={toColorInputValue(toolbar.textColor)}
                 onMouseDown={rememberSelection}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const value = event.target.value
                   runWithSavedSelection(() =>
-                    editor.chain().focus().setColor(event.target.value).run(),
+                    isNearWhiteColor(value)
+                      ? resetTiptapTextColor(editor)
+                      : editor.chain().focus().setColor(value).run(),
                   )
-                }
+                }}
               />
               <Button
                 type="button"
@@ -172,7 +159,7 @@ export function TipTapMoreMenu({ editor, size = 'default' }: TipTapMoreMenuProps
                 className="h-9 gap-1.5 px-2.5 text-xs"
                 onMouseDown={(event) => {
                   event.preventDefault()
-                  runWithSavedSelection(() => editor.chain().focus().unsetColor().run())
+                  runWithSavedSelection(() => resetTiptapTextColor(editor))
                 }}
               >
                 <Eraser className="size-3.5" />

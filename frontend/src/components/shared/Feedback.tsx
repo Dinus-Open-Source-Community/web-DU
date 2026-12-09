@@ -1,4 +1,6 @@
 import { appCardClassName } from '@/lib/design/app-shell-tokens'
+import { UserAvatarImage } from '@/components/shared/UserAvatarImage'
+import { getInitials } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
 interface IFeedbackCardProps {
@@ -31,13 +33,12 @@ export default function FeedbackCard({ status, time, title, comment, instructor 
       </h4>
       <p className="mb-4 line-clamp-3 text-sm leading-relaxed text-ink-600">{comment}</p>
       <div className="flex min-w-0 items-center gap-2">
-        <img
-          src={instructor?.avatar || '/Logo.svg'}
+        <UserAvatarImage
+          src={instructor?.avatar}
           alt={instructor?.name ?? 'Instructor'}
-          width={24}
-          height={24}
-          loading="lazy"
-          className="h-6 w-6 shrink-0 rounded-full object-cover"
+          size={24}
+          fallbackInitial={getInitials(instructor?.name)}
+          className="h-6 w-6"
         />
         <span className="truncate text-[11px] font-bold uppercase tracking-wider text-ink-500">
           {instructor?.name ?? 'Instructor'}

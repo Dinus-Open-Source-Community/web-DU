@@ -7,6 +7,7 @@ import {
   updateGalleryItem,
   type IGalleryApiItem,
 } from '@/services/gallery'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 
 export type DummyGalleryVariant = 0 | 1 | 2 | 3 | 4 | 5
 
@@ -64,7 +65,7 @@ function mapApiToGalleryItem(item: IGalleryApiItem): DummyGalleryItem {
       : null
   return {
     uid: item.uid,
-    src: item.image_url,
+    src: normalizeStorageFileReference(item.image_url) ?? item.image_url,
     alt: item.caption,
     caption: item.caption,
     variant: validVariant,
@@ -123,6 +124,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
     () => !(isDefaultFirstPage && cachedGalleryItems && cachedGalleryItems.length > 0),
   )
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false)
+  const [error, setError] = useState<string | null>(null)
   const [meta, setMeta] = useState<GalleryMeta | undefined>(() =>
     isDefaultFirstPage && cachedFirstPageMeta ? cachedFirstPageMeta : undefined,
   )
@@ -139,6 +141,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
     if (!(isDefaultFirstPage && cachedGalleryItems && cachedGalleryItems.length > 0)) {
       setIsLoading(true)
     }
+    setError(null)
     try {
       const res = await fetchGalleriesOnce({
         page: targetPage,
@@ -162,7 +165,8 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
       setItems(mapped)
       setMeta(nextMeta)
     } catch {
-      // Keep existing state if backend request fails temporarily
+      // Jangan tampilkan empty-state palsu saat API gagal.
+      setError('Gagal memuat galeri. Periksa koneksi lalu coba lagi.')
     } finally {
       isFetchingRef.current = false
       setIsLoading(false)
@@ -200,7 +204,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
         total_pages: res.meta.total_pages,
       })
     } catch {
-      // Ignore transient loadMore error; user can scroll again to retry
+      setError('Gagal memuat galeri berikutnya. Coba lagi.')
     } finally {
       isFetchingRef.current = false
       setIsLoadingMore(false)
@@ -277,6 +281,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
     items,
     isLoading,
     isLoadingMore,
+    error,
     hasMore,
     loadMore,
     meta,

@@ -218,6 +218,7 @@ func studentProgressDistribution() []map[string]interface{} {
 }
 
 type MentorActivity struct {
+	MentorUID    string `gorm:"column:mentor_uid"`
 	MentorName   string `gorm:"column:mentor_name"`
 	CourseCount  int64  `gorm:"column:course_count"`
 	StudentCount int64  `gorm:"column:student_count"`
@@ -229,7 +230,7 @@ func topActiveMentors(limit int) []map[string]interface{} {
 		Joins("LEFT JOIN courses c ON c.mentor_uid = u.uid").
 		Joins("LEFT JOIN enrollments e ON e.course_uid = c.uid").
 		Where("u.role = ?", entity.MentorRole).
-		Select("u.name as mentor_name, COUNT(DISTINCT c.uid) as course_count, COUNT(DISTINCT e.uid) as student_count").
+		Select("u.uid::text as mentor_uid, u.name as mentor_name, COUNT(DISTINCT c.uid) as course_count, COUNT(DISTINCT e.uid) as student_count").
 		Group("u.uid, u.name").
 		Order("course_count DESC").
 		Limit(limit).
@@ -238,6 +239,7 @@ func topActiveMentors(limit int) []map[string]interface{} {
 	result := make([]map[string]interface{}, 0)
 	for _, m := range mentors {
 		result = append(result, map[string]interface{}{
+			"mentor_uid":  m.MentorUID,
 			"mentor_name": utils.DecryptOrSelf(m.MentorName),
 			"courses":     m.CourseCount,
 			"students":    m.StudentCount,
@@ -247,6 +249,7 @@ func topActiveMentors(limit int) []map[string]interface{} {
 }
 
 type RecentEnrollment struct {
+	StudentUID  string `gorm:"column:student_uid"`
 	StudentName string `gorm:"column:student_name"`
 	CourseName  string `gorm:"column:course_name"`
 	EnrolledAt  string `gorm:"column:enrolled_at"`
@@ -257,7 +260,7 @@ func recentEnrollments(limit int) []map[string]interface{} {
 	database.DB.Table("enrollments e").
 		Joins("JOIN users u ON u.uid = e.user_uid").
 		Joins("JOIN courses c ON c.uid = e.course_uid").
-		Select("u.name as student_name, c.title as course_name, DATE(e.enrolled_at) as enrolled_at").
+		Select("u.uid::text as student_uid, u.name as student_name, c.title as course_name, DATE(e.enrolled_at) as enrolled_at").
 		Order("e.enrolled_at DESC").
 		Limit(limit).
 		Scan(&enrollments)
@@ -265,6 +268,7 @@ func recentEnrollments(limit int) []map[string]interface{} {
 	result := make([]map[string]interface{}, 0)
 	for _, e := range enrollments {
 		result = append(result, map[string]interface{}{
+			"student_uid":  e.StudentUID,
 			"student_name": utils.DecryptOrSelf(e.StudentName),
 			"course_name":  utils.DecryptOrSelf(e.CourseName),
 			"enrolled_at":  e.EnrolledAt,

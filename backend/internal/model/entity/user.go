@@ -30,7 +30,11 @@ type User struct {
 	IsVerified  bool            `gorm:"default:false" json:"is_verified"`
 	AvatarURL   string          `gorm:"type:varchar(255)" json:"avatar_url"`
 	SocialLinks json.RawMessage `gorm:"type:jsonb;default:'[]'" json:"social_links"`
-	CreatedAt   time.Time       `gorm:"autoCreateTime" json:"created_at"`
+	// GoogleSub menyimpan subject Google yang terhubung ke akun ini. NULL berarti
+	// akun belum pernah di-bind ke Google.
+	GoogleSub      *string    `gorm:"type:varchar(255);uniqueIndex" json:"-"`
+	GoogleLinkedAt *time.Time `json:"-"`
+	CreatedAt      time.Time  `gorm:"autoCreateTime" json:"created_at"`
 
 	// Relations
 	Courses             []Course       `gorm:"foreignKey:MentorUid" json:"courses"`

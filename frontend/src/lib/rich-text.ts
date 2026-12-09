@@ -1,4 +1,8 @@
 import {
+  UNSCHEDULED_LESSON_ISO,
+  normalizeLessonScheduleIso,
+} from './course-edit/datetime-local'
+import {
   RICH_TEXT_CONTENT_VERSION,
   type ParsedRichTextContent,
   type RichTextContentFormat,
@@ -9,6 +13,7 @@ import type {
   LessonCreateRequest,
   LessonDeliveryType,
   LessonPayloadInput,
+  LessonStatus,
   LessonUpdateRequest,
 } from './types/lesson'
 
@@ -124,8 +129,9 @@ export function buildLessonCreatePayload(input: LessonPayloadInput): LessonCreat
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
     content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
-    start_time: input.start_time,
-    end_time: input.end_time,
+    status: input.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(input.start_time) || UNSCHEDULED_LESSON_ISO,
+    end_time: normalizeLessonScheduleIso(input.end_time) || UNSCHEDULED_LESSON_ISO,
     order_index: input.order_index,
   }
 }
@@ -142,8 +148,9 @@ export function buildLessonUpdatePayload(input: LessonPayloadInput): LessonUpdat
     content: buildLessonContentField(deliveryType, input.contentHtml ?? '', input.contentFormat),
     content_variants: input.contentVariants ?? null,
     video_url: videoUrl,
-    start_time: input.start_time,
-    end_time: input.end_time,
+    status: input.status,
+    start_time: normalizeLessonScheduleIso(input.start_time) || UNSCHEDULED_LESSON_ISO,
+    end_time: normalizeLessonScheduleIso(input.end_time) || UNSCHEDULED_LESSON_ISO,
     order_index: input.order_index,
   }
 }
@@ -159,6 +166,9 @@ export function toCourseDetailLesson(
     contentHtml?: string
     contentFormat?: RichTextContentFormat
     videoUrl?: string
+    status?: LessonStatus
+    start_time?: string
+    end_time?: string
   },
   moduleUid: string,
   index: number,
@@ -172,8 +182,9 @@ export function toCourseDetailLesson(
     content_type: deliveryType,
     content: buildLessonContentField(deliveryType, lesson.contentHtml ?? '', lesson.contentFormat),
     video_url: deliveryType === 'video' ? (lesson.videoUrl ?? '') : '',
-    start_time: '',
-    end_time: '',
+    status: lesson.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(lesson.start_time),
+    end_time: normalizeLessonScheduleIso(lesson.end_time),
     order_index: lesson.order ?? index + 1,
     created_at: '',
     updated_at: '',

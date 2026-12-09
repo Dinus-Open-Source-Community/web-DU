@@ -28,7 +28,7 @@ export const assignmentSubmissionFileSchema = z
   .refine((file) => file.size > 0, 'File jawaban tidak boleh kosong')
   .refine(
     (file) => file.size <= MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES,
-    'Ukuran file maksimal 10 MB',
+    'Ukuran file maksimal 5 MB',
   )
 
 export type LessonAssignmentSubmissionInput = {

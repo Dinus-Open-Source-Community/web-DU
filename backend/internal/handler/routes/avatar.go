@@ -13,6 +13,9 @@ func init() {
 }
 
 func StartAvatarRoutes(r *gin.Engine) {
+	// Publik: browser hanya butuh URL gambar, bukan akses ke host Garage internal.
+	r.GET("/avatars/:object", service.GetAvatarFunc)
+
 	avatarGroup := r.Group("/avatar")
 	avatarGroup.Use(middleware.AuthMiddleware())
 	{

@@ -11,7 +11,7 @@ import { useDummyGallery } from '@/lib/gallery/dummy-gallery'
 import type { GalleryImage } from '@/lib/landing/gallery'
 
 export default function GalleryPage() {
-  const { items, isLoading, isLoadingMore, hasMore, loadMore } = useDummyGallery({
+  const { items, isLoading, isLoadingMore, error, reload, hasMore, loadMore } = useDummyGallery({
     perPage: GALLERY_PREVIEW_COUNT,
   })
   const sentinelRef = useRef<HTMLDivElement | null>(null)
@@ -103,6 +103,18 @@ export default function GalleryPage() {
             </div>
 
             <div className="mt-10 lg:mt-14">
+              {error ? (
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-3 text-sm font-medium text-rose-800">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    onClick={() => void reload()}
+                    className="rounded-lg border-2 border-rose-900 bg-paper-white px-3 py-1 text-xs font-bold"
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              ) : null}
               <GalleryBentoGrid photos={photos} isLoading={isLoading} />
             </div>
 

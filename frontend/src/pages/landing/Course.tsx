@@ -5,17 +5,14 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Compass,
-  Layers,
-  Rocket,
   Search as SearchIcon,
-  Sparkles,
   Star,
   X,
-  type LucideIcon,
 } from 'lucide-react'
 
 import GuestLayout from '@/components/layouts/GuestLayouts'
+import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
+import { CourseCardProfiles } from '@/components/shared/CourseCardProfiles'
 import {
   Select,
   SelectContent,
@@ -24,9 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StickerTape, StickerStar, StickerSparkle } from '@/components/playful/Stickers'
 import HandUnderline from '@/components/playful/HandUnderline'
 import { apiLevelToUi, uiLevelToApi } from '@/lib/course-form/level'
+import { resolveCourseProfiles } from '@/lib/course-detail/course-profile'
+import { getPaginationItems } from '@/lib/pagination'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
 import type { CourseUiLevel } from '@/lib/types'
@@ -43,8 +43,6 @@ const CARD_ACCENTS = [
   { bg: 'bg-note-lavender' },
   { bg: 'bg-note-pink' },
 ] as const
-
-const FALLBACK_ICONS: LucideIcon[] = [BookOpen, Compass, Layers, Rocket, Sparkles]
 
 const TAPE_POSITIONS = [
   'absolute -top-2.5 left-6 -rotate-2',
@@ -314,16 +312,53 @@ export default function CoursePage() {
                       </button>
 
                       <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }).map((_, i) => {
-                          const pageNumber = i + 1
-                          const isActive = safeCurrentPage === pageNumber
+                        {getPaginationItems(safeCurrentPage, totalPages).map((item, index) => {
+                          if (item.type === 'ellipsis') {
+                            const firstHiddenPage = item.pages[0]
+                            const lastHiddenPage = item.pages[item.pages.length - 1]
+
+                            return (
+                              <Popover key={`ellipsis-${index}`}>
+                                <PopoverTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label={`Pilih halaman ${firstHiddenPage} sampai ${lastHiddenPage}`}
+                                    className="grid size-9 cursor-pointer place-items-center rounded-xl border-2 border-ink-900/20 bg-paper-white font-mono text-xs font-bold text-ink-500 transition-all hover:bg-note-yellow hover:text-ink-900 active:translate-x-[1px] active:translate-y-[1px]"
+                                  >
+                                    …
+                                  </button>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                  align="center"
+                                  sideOffset={6}
+                                  className="w-auto max-w-[min(18rem,calc(100vw-2rem))] gap-0 rounded-xl border-2 border-ink-900 bg-paper-white p-2 shadow-paper"
+                                >
+                                  <div className="grid max-h-56 grid-cols-5 gap-1 overflow-y-auto">
+                                    {item.pages.map((page) => (
+                                      <button
+                                        key={page}
+                                        type="button"
+                                        onClick={() => handlePageChange(page)}
+                                        aria-label={`Halaman ${page}`}
+                                        className="grid size-9 place-items-center rounded-lg font-mono text-xs font-bold text-ink-700 transition-colors hover:bg-note-yellow hover:text-ink-900"
+                                      >
+                                        {page}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </PopoverContent>
+                              </Popover>
+                            )
+                          }
+
+                          const isActive = safeCurrentPage === item.page
                           return (
                             <button
-                              key={pageNumber}
+                              key={item.page}
                               type="button"
-                              onClick={() => handlePageChange(pageNumber)}
+                              onClick={() => handlePageChange(item.page)}
                               disabled={isLoading}
-                              aria-label={`Halaman ${pageNumber}`}
+                              aria-label={`Halaman ${item.page}`}
                               aria-current={isActive ? 'page' : undefined}
                               className={cn(
                                 'grid size-9 place-items-center rounded-xl border-2 border-ink-900 font-mono text-xs font-bold transition-all active:translate-x-[1px] active:translate-y-[1px]',
@@ -332,7 +367,7 @@ export default function CoursePage() {
                                   : 'bg-paper-white text-ink-700 hover:bg-paper-panel hover:text-ink-900',
                               )}
                             >
-                              {pageNumber}
+                              {item.page}
                             </button>
                           )
                         })}
@@ -378,25 +413,28 @@ export default function CoursePage() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {paginatedCourses.map((course, i) => {
                     const accent = CARD_ACCENTS[i % CARD_ACCENTS.length]
-                    const FallbackIcon = FALLBACK_ICONS[i % FALLBACK_ICONS.length]
                     const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
                     const levelLabel = apiLevelToUi(course.level)
                     const detailHref = ROUTES.courseDetail(course.uid)
                     const ratingValue = course.rating !== undefined ? Number(course.rating) : null
                     const hasReviews = Boolean(ratingValue && ratingValue > 0 && course.total_reviews)
-                    const primaryMentor =
-                      course.mentors && course.mentors.length > 0 ? course.mentors[0] : null
+                    const mentorProfiles = resolveCourseProfiles(course)
+                    const primaryMentor = mentorProfiles[0] ?? null
                     const isEnrolled = ownedCourseUids.has(course.uid)
 
                     return (
-                      <Link
+                      <article
                         key={course.uid}
-                        to={detailHref}
-                        className="group relative flex h-full flex-col justify-between rounded-[20px] border-2 border-ink-900 bg-paper-white p-4 shadow-paper transition-[translate] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 motion-reduce:transition-none outline-none focus-visible:ring-4 focus-visible:ring-brand-blue/50 focus-visible:ring-inset"
+                        className="group relative flex h-full flex-col justify-between rounded-[20px] border-2 border-ink-900 bg-paper-white p-4 shadow-paper transition-[translate] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
                       >
-                        <StickerTape className={tapeClass} />
+                        <Link
+                          to={detailHref}
+                          aria-label={`Lihat detail kursus ${course.title}`}
+                          className="absolute inset-0 z-0 rounded-[20px] outline-none focus-visible:ring-4 focus-visible:ring-brand-blue/50 focus-visible:ring-inset"
+                        />
+                        <StickerTape className={cn(tapeClass, 'pointer-events-none')} />
 
-                        <div>
+                        <div className="pointer-events-none relative z-1">
                           {/* Visual Cover Frame */}
                           <div
                             className={cn(
@@ -404,9 +442,11 @@ export default function CoursePage() {
                               accent.bg,
                             )}
                           >
-                            <div className="absolute inset-0 flex items-center justify-center p-3 select-none opacity-30">
-                              <FallbackIcon className="size-8 text-ink-900" />
-                            </div>
+                            <CourseCardCoverFallback
+                              name={course.title}
+                              className="absolute inset-0 rounded-none bg-transparent p-3"
+                              letterClassName="text-5xl text-ink-900/25"
+                            />
 
                             {course.cover_url || course.thumbnail_url ? (
                               <img
@@ -458,8 +498,16 @@ export default function CoursePage() {
                         </div>
 
                         {/* Footer: Mentor & Action Arrow */}
-                        <div className="mt-4 flex items-center justify-between border-t border-dashed border-ink-900/15 pt-3">
-                          {primaryMentor ? (
+                        <div className="pointer-events-none relative z-1 mt-4 flex items-center justify-between border-t border-dashed border-ink-900/15 pt-3">
+                          {mentorProfiles.length > 1 ? (
+                            <div className="pointer-events-auto min-w-0">
+                              <CourseCardProfiles
+                                profiles={mentorProfiles}
+                                compact
+                                showCount={false}
+                              />
+                            </div>
+                          ) : primaryMentor ? (
                             <div className="flex items-center gap-2 min-w-0">
                               {primaryMentor.avatar_url ? (
                                 <img
@@ -489,7 +537,7 @@ export default function CoursePage() {
                             <ArrowRight className="size-3.5" />
                           </span>
                         </div>
-                      </Link>
+                      </article>
                     )
                   })}
                 </div>

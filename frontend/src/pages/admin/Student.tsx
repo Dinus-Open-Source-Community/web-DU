@@ -14,7 +14,7 @@ export default function AdminStudentsPage() {
     [pageState.users],
   )
 
-  const isInitialLoading = pageState.isLoading && rows.length === 0
+  const isInitialLoading = pageState.isInitialLoading
 
   return (
     <UserManagePageShell
@@ -25,6 +25,7 @@ export default function AdminStudentsPage() {
       <UserManagePanel
         kind="student"
         rows={rows}
+        initialSearch={pageState.search}
         totalUsers={pageState.meta?.total}
         isLoading={pageState.isLoading}
         page={pageState.page}

@@ -64,6 +64,7 @@ const CardCourse = ({
         <CourseCardCover
           src={data.cover_url}
           alt={data.title}
+          name={data.title}
           fill
           loading={coverLoading}
           fetchPriority={coverFetchPriority}

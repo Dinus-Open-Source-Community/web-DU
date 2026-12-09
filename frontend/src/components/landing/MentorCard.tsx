@@ -3,7 +3,9 @@ import { ArrowRight } from 'lucide-react'
 import Reveal from '@/components/playful/Reveal'
 import { StickerTape } from '@/components/playful/Stickers'
 import MentorDetailModal from '@/components/landing/MentorDetailModal'
+import { MentorPortrait } from '@/components/landing/MentorPortrait'
 import type { LandingMentor } from '@/lib/landing/mentors'
+import { formatRoleLabel } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
 /** Latar fallback di belakang foto (terlihat saat gambar lambat/gagal). */
@@ -21,7 +23,10 @@ type MentorCardProps = {
  * Klik membuka modal profil lengkap.
  */
 export default function MentorCard({ mentor, index = 0, className }: MentorCardProps) {
-  const roleDisplay = mentor.role && mentor.role !== 'mentor' ? mentor.role : 'Mentor Praktisi'
+  const roleDisplay =
+    mentor.role && mentor.role !== 'mentor'
+      ? formatRoleLabel(mentor.role)
+      : 'Mentor Praktisi'
 
   return (
     <Reveal delay={(index % 4) * 0.08} className={cn('w-full', className)}>
@@ -44,14 +49,10 @@ export default function MentorCard({ mentor, index = 0, className }: MentorCardP
                     FALLBACK_BG[index % FALLBACK_BG.length],
                   )}
                 >
-                  <img
-                    src={mentor.photo}
-                    alt={mentor.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-[center_25%]"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                    }}
+                  <MentorPortrait
+                    name={mentor.name}
+                    photo={mentor.photo}
+                    initialsClassName="sm:text-6xl"
                   />
                 </div>
 

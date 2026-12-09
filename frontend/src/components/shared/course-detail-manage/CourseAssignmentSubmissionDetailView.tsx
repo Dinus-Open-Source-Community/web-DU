@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
-import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, UserX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { CourseAssignmentSubmissionStudentSidebar } from '@/components/shared/course-detail-manage/CourseAssignmentSubmissionStudentSidebar'
@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { CourseAssignmentSubmissionDetailPageViewModel } from '@/lib/course-detail/course-assignment-submission-detail-view-model'
 import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
 import { Initials } from '@/lib/func/func'
+import { getSubmissionLateness } from '@/lib/lesson-assignment/lateness'
 import { AdminStatusLabel } from '@/lib/admin/status-label'
 import { isAdminStaffRole } from '@/lib/admin/staff-shell'
 import { cn } from '@/lib/utils'
@@ -100,7 +101,7 @@ function SubmissionDetailMain({
     isLoading,
     isError,
     errorMessage,
-    backHref,
+    activeRosterRow,
     staffViewer,
     onSubmitScore,
     onSubmitFeedback,
@@ -112,7 +113,13 @@ function SubmissionDetailMain({
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div
+        className={cn(
+          manageDetailLayout.sectionCard,
+          manageDetailLayout.sectionPadding,
+          'space-y-4',
+        )}
+      >
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
       </div>
@@ -121,45 +128,59 @@ function SubmissionDetailMain({
 
   if (isError) {
     return (
-      <p className={manageDetailLayout.flatError} role="alert">
-        {errorMessage ?? 'Gagal memuat jawaban siswa.'}
-      </p>
-    )
-  }
-
-  if (!submission || !assignment) {
-    return (
-      <div className={manageDetailLayout.flatEmpty}>
-        <p className="font-medium text-slate-700">Jawaban tidak ditemukan.</p>
-        <p className="mt-1">
-          Kiriman mungkin sudah dihapus atau UID tidak valid.
+      <div className={cn(manageDetailLayout.sectionCard, manageDetailLayout.sectionPadding)}>
+        <p className={manageDetailLayout.flatError} role="alert">
+          {errorMessage ?? 'Gagal memuat jawaban siswa.'}
         </p>
       </div>
     )
   }
 
+  if (!submission || !assignment) {
+    const student = activeRosterRow?.student
+
+    return (
+      <div className={cn(manageDetailLayout.sectionCard, manageDetailLayout.sectionPadding)}>
+        <header className="space-y-1 border-b border-line-light pb-5">
+          <h1 className="text-xl font-semibold tracking-tight text-ink-900 sm:text-2xl">
+            {assignment?.title ?? 'Tugas'}
+          </h1>
+          <p className="text-sm text-ink-500">
+            {moduleTitle} - {lessonTitle}
+          </p>
+        </header>
+
+        <div className="mt-6 rounded-xl border border-line-light bg-paper-paper/60 px-4 py-10 text-center">
+          <UserX className="mx-auto size-8 text-ink-400" aria-hidden />
+          <p className="mt-3 font-medium text-ink-800">
+            {student
+              ? `${student.student_name} belum mengumpulkan tugas ini.`
+              : 'Jawaban tidak ditemukan.'}
+          </p>
+          <p className="mt-1 text-sm text-ink-500">
+            {student
+              ? 'Jawaban akan tampil di sini setelah siswa mengumpulkan tugas.'
+              : 'Kiriman mungkin sudah dihapus atau tautan tidak valid.'}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const isTextAssignment = submission.taskType === 'text'
+  const lateness = getSubmissionLateness(
+    assignment.deadline_at,
+    submission.submittedAt,
+  )
 
   return (
-    <div className="flex flex-col">
-      <Button
-        asChild
-        type="button"
-        variant="ghost"
-        className="mb-4 -ml-2 h-9 w-fit px-3 text-slate-600 hover:text-slate-900"
-      >
-        <Link to={backHref}>
-          <ArrowLeft className="size-4" aria-hidden />
-          Kembali ke daftar pengumpulan
-        </Link>
-      </Button>
-
-      <header className="space-y-5 border-b border-slate-200 pb-5">
+    <div className={cn(manageDetailLayout.sectionCard, manageDetailLayout.sectionPadding)}>
+      <header className="space-y-5 border-b border-line-light pb-5">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-ink-900 sm:text-2xl">
             {assignment.title}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             {moduleTitle} - {lessonTitle}
           </p>
         </div>
@@ -176,14 +197,22 @@ function SubmissionDetailMain({
               <AvatarFallback>{Initials(submission.student.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-slate-900">
+              <p className="truncate text-base font-semibold text-ink-900">
                 {submission.student.name}
               </p>
-              <p className="mt-0.5 text-sm text-slate-500">
+              <p className="mt-0.5 text-sm text-ink-500">
                 Attempt {submission.attemptCount} -{' '}
                 {format(new Date(submission.submittedAt), 'd MMM yyyy HH:mm', {
                   locale: id,
                 })}
+                {lateness.isLate && lateness.label ? (
+                  <>
+                    {' '}
+                    <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      {lateness.label}
+                    </span>
+                  </>
+                ) : null}
               </p>
             </div>
           </div>
@@ -228,24 +257,44 @@ export function CourseAssignmentSubmissionDetailView({
     onSidebarSearchQueryChange,
     buildSubmissionDetailHref,
     isLoading,
+    backHref,
   } = view
 
   return (
-    <div className={manageDetailLayout.submissionDetailShell}>
-      <main className={manageDetailLayout.submissionDetailMain}>
-        <SubmissionDetailMain view={view} />
-      </main>
+    <div className={cn(manageDetailLayout.page, 'animate-in fade-in duration-500')}>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <aside
+          className={cn(
+            manageDetailLayout.sectionCard,
+            'order-2 w-full shrink-0 overflow-hidden lg:order-1 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:w-80',
+          )}
+        >
+          <CourseAssignmentSubmissionStudentSidebar
+            rows={sidebarRows}
+            activeSubmissionUid={activeSubmissionUid}
+            searchQuery={sidebarSearchQuery}
+            onSearchQueryChange={onSidebarSearchQueryChange}
+            buildSubmissionDetailHref={buildSubmissionDetailHref}
+            isLoading={isLoading}
+          />
+        </aside>
 
-      <aside className="border-t border-slate-200 lg:border-t-0 lg:border-l">
-        <CourseAssignmentSubmissionStudentSidebar
-          rows={sidebarRows}
-          activeSubmissionUid={activeSubmissionUid}
-          searchQuery={sidebarSearchQuery}
-          onSearchQueryChange={onSidebarSearchQueryChange}
-          buildSubmissionDetailHref={buildSubmissionDetailHref}
-          isLoading={isLoading}
-        />
-      </aside>
+        <main className="order-1 min-w-0 flex-1 lg:order-2">
+          <Button
+            asChild
+            type="button"
+            variant="ghost"
+            className="mb-4 -ml-2 h-9 w-fit px-3 text-ink-600 hover:text-ink-900"
+          >
+            <Link to={backHref}>
+              <ArrowLeft className="size-4" aria-hidden />
+              Kembali ke daftar pengumpulan
+            </Link>
+          </Button>
+
+          <SubmissionDetailMain view={view} />
+        </main>
+      </div>
     </div>
   )
 }

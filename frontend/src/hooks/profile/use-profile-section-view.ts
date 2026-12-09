@@ -44,7 +44,9 @@ export function useProfileSectionView({
 
   const onPhotoChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.currentTarget.files?.[0] || null
+      // Simpan elemen sebelum await: React mengosongkan currentTarget setelah handler selesai.
+      const input = event.currentTarget
+      const file = input.files?.[0] || null
       const validation = avatarFileSchema.safeParse(file)
       if (!validation.success) {
         onValidationError?.(getValidationMessage(validation.error, 'Foto profil tidak valid'))
@@ -53,7 +55,7 @@ export function useProfileSectionView({
 
       await updatePhoto(validation.data)
       await onAvatarUpdated?.()
-      event.currentTarget.value = ''
+      input.value = ''
     },
     [onAvatarUpdated, onValidationError, updatePhoto],
   )

@@ -153,6 +153,81 @@
   outline-offset: 3px;
 }
 
+/* Resize handle untuk gambar & YouTube (ResizableNodeView TipTap). */
+.tiptap-editor-root .ProseMirror [data-resize-container] {
+  max-width: 100%;
+}
+
+.tiptap-editor-root .ProseMirror [data-resize-wrapper] {
+  max-width: 100%;
+}
+
+.tiptap-editor-root .ProseMirror .tiptap-resize-handle,
+.tiptap-editor-root .ProseMirror [data-resize-handle] {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ring, #0a84dc);
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 120ms ease;
+}
+
+.tiptap-editor-root .ProseMirror [data-resize-container]:hover [data-resize-handle],
+.tiptap-editor-root .ProseMirror [data-resize-container].ProseMirror-selectednode [data-resize-handle] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tiptap-editor-root .ProseMirror [data-resize-handle*='bottom'] {
+  cursor: nwse-resize;
+}
+
+.tiptap-editor-root .ProseMirror [data-resize-container].ProseMirror-selectednode [data-youtube-video] {
+  outline: 3px solid var(--ring, #0a84dc);
+  outline-offset: 3px;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tiptap-youtube,
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tiptap-youtube-frame {
+  width: 100%;
+  height: 100%;
+}
+
+.tiptap-editor-root .ProseMirror .tiptap-youtube-frame {
+  display: block;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+/* Column resize handle tabel (prosemirror-tables). */
+.tiptap-editor-root .ProseMirror .tableWrapper {
+  position: relative;
+  overflow-x: auto;
+}
+
+.tiptap-editor-root .ProseMirror td,
+.tiptap-editor-root .ProseMirror th {
+  position: relative;
+}
+
+.tiptap-editor-root .ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background: var(--ring, #0a84dc);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.tiptap-editor-root .ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
 .tiptap-editor-root .ProseMirror div[data-youtube-video] {
   margin: 1rem 0;
 }
@@ -211,8 +286,25 @@
 
 .tiptap-preview .ProseMirror table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin: 1rem 0;
+}
+
+.tiptap-preview .ProseMirror iframe,
+.lesson-html-raw iframe {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.tiptap-preview .ProseMirror div[data-youtube-video],
+.lesson-html-raw div[data-youtube-video] {
+  margin: 1rem 0;
+  max-width: 100%;
 }
 
 .tiptap-preview .ProseMirror th,
@@ -345,7 +437,6 @@
 
 .tiptap-preview .ProseMirror img {
   display: block;
-  width: 100%;
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
@@ -353,10 +444,9 @@
 
 .tiptap-preview .ProseMirror div[data-youtube-video] {
   position: relative;
-  width: 100% !important;
+  width: fit-content;
   max-width: 100%;
   margin: 1.25rem 0;
-  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 0.5rem;
   border: 1px solid var(--border, #dcdcdc);
@@ -364,25 +454,22 @@
 
 .tiptap-preview .ProseMirror iframe {
   display: block;
-  width: 100%;
   max-width: 100%;
+  height: auto;
   margin: 1.25rem 0;
-  min-height: min(50vh, 420px);
   aspect-ratio: 16 / 9;
   border-radius: 0.5rem;
   border: 1px solid var(--border, #dcdcdc);
 }
 
 .tiptap-preview .ProseMirror div[data-youtube-video] iframe {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
+  height: auto;
   margin: 0;
   min-height: 0;
-  aspect-ratio: auto;
+  aspect-ratio: 16 / 9;
   border: 0;
   border-radius: 0;
+  max-width: 100%;
 }
 
 .tiptap-preview .ProseMirror a {
@@ -423,7 +510,7 @@
   line-height: inherit;
   background: transparent;
   border: none;
-  margin: 0;
+  margin: 0.75rem 0;
   padding: 0;
 }
 
@@ -928,4 +1015,63 @@
   padding: 0.1rem 0.3rem;
   font-size: 0.8125rem;
   font-family: ui-monospace, monospace;
+}
+
+/* Media berjejer: semua blok full-width, kecuali gambar/YouTube/tabel.
+   flex-wrap otomatis menurunkan item berikutnya saat ruang tidak cukup. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror,
+.tiptap-preview .ProseMirror {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.75rem;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > *,
+.tiptap-preview .ProseMirror > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > [data-resize-container],
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > .tableWrapper,
+.tiptap-preview .ProseMirror > img,
+.tiptap-preview .ProseMirror > div[data-youtube-video],
+.tiptap-preview .ProseMirror > table {
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin-block: 0.5rem;
+}
+
+/* Perataan media (gambar/YouTube/tabel). ProseMirror adalah flex container;
+   margin auto memusatkan item flex, margin-start auto mendorong ke kanan. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > [data-resize-container][data-align='center'],
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > .tableWrapper[data-align='center'],
+.tiptap-preview .ProseMirror > img[data-align='center'],
+.tiptap-preview .ProseMirror > div[data-youtube-video][data-align='center'],
+.tiptap-preview .ProseMirror > table[data-align='center'] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > [data-resize-container][data-align='right'],
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror > .tableWrapper[data-align='right'],
+.tiptap-preview .ProseMirror > img[data-align='right'],
+.tiptap-preview .ProseMirror > div[data-youtube-video][data-align='right'],
+.tiptap-preview .ProseMirror > table[data-align='right'] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* Tabel di editor berada di dalam div.tableWrapper (item flex); atribut
+   data-align ada di <table>, jadi margin dipasang di tabelnya. */
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tableWrapper > table[data-align='center'] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tiptap-editor-root:not(.tiptap-preview) .ProseMirror .tableWrapper > table[data-align='right'] {
+  margin-left: auto;
+  margin-right: 0;
 }

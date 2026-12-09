@@ -7,7 +7,7 @@ import type {
   IUpdateProfilePayload,
 } from '@/lib/types/user'
 import { Message, resolveApiActionError } from '@/lib/Message'
-import { getDoscomBindStatus } from '@/services/auth'
+import { getAuthProviders, getDoscomBindStatus, getGoogleBindStatus } from '@/services/auth'
 import {
   confirmUserEmailChange,
   requestUserEmailChange,
@@ -17,10 +17,30 @@ import {
 } from '@/services/user'
 import { authKeys } from './query-keys'
 
-export function useDoscomBindStatus() {
+export function useAuthProviders() {
+  return useQuery({
+    queryKey: authKeys.providers,
+    queryFn: getAuthProviders,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
+export function useDoscomBindStatus(enabled = true) {
   return useQuery({
     queryKey: authKeys.doscomBindStatus,
     queryFn: getDoscomBindStatus,
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+export function useGoogleBindStatus(enabled = true) {
+  return useQuery({
+    queryKey: authKeys.googleBindStatus,
+    queryFn: getGoogleBindStatus,
+    enabled,
     staleTime: 60_000,
     retry: false,
   })

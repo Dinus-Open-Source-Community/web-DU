@@ -20,6 +20,7 @@ func StartLessonAssignmentRoutes(r *gin.Engine) {
 		lessonAssignmentGroup.POST("/assignment/upload-attachment", service.UploadLessonAssignmentAttachmentFunc)
 		lessonAssignmentGroup.POST("/:id/assignment", service.CreateLessonAssignmentFunc)
 		lessonAssignmentGroup.GET("/:id/assignment", service.GetLessonAssignmentFunc)
+		lessonAssignmentGroup.POST("/:id/assignment/view", service.MarkLessonAssignmentViewedFunc)
 		lessonAssignmentGroup.PUT("/:id/assignment", service.UpdateLessonAssignmentFunc)
 		lessonAssignmentGroup.DELETE("/:id/assignment", service.DeleteLessonAssignmentFunc)
 	}

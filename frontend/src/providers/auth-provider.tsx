@@ -1,5 +1,6 @@
 import Cookies from 'js-cookie'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { getAuthenticatedUser, loginWithEmail, registerWithEmail, startDoscomSSO, startGoogleOAuth, verifyOtp } from '../services/auth'
 import { AUTH_COOKIE_TOKEN, getApiAuthToken, setApiAuthToken } from '../services/axios'
 import type { IAuthResult, IAuthSessionUser, ILoginPayload, IRegisterPayload, IRegisterResponse, IVerifyOtpPayload } from '../lib/types/auth'
@@ -159,6 +160,7 @@ function clearAuthSession() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<IAuthSessionUser | null>(() => getAuthUser())
   const [rawProfile, setRawProfile] = useState<IUserData | null>(null)
   const { profile: resolvedProfile, isResolvingImages } = useResolvedAuthProfile(rawProfile)
@@ -177,10 +179,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     clearAuthSession()
+    // Hapus cache query, termasuk blob file terproteksi milik sesi sebelumnya.
+    queryClient.clear()
     setUser(null)
     setRawProfile(null)
     setToken(null)
-  }, [])
+  }, [queryClient])
 
   const refreshProfile = useCallback(async () => {
     const currentToken = getAuthToken()
@@ -189,7 +193,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!currentToken || isAuthTokenExpired(currentToken)) {
       setUser(null)
       setRawProfile(null)
-      if (currentToken) clearAuthSession()
+      if (currentToken) signOut()
+      else queryClient.clear()
       return null
     }
 
@@ -202,7 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut()
       return null
     }
-  }, [applySession, signOut])
+  }, [applySession, queryClient, signOut])
 
   const refreshUser = useCallback(async () => {
     const nextProfile = await refreshProfile()
@@ -211,13 +216,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithToken = useCallback(
     async (accessToken: string, expiresAt?: string) => {
+      // Jangan bawa cache/file milik sesi lama ke akun yang baru masuk.
+      queryClient.clear()
       setAuthToken(accessToken, expiresAt)
       setToken(accessToken)
 
       const nextProfile = await getAuthenticatedUser()
       return applySession(toSessionUser(nextProfile), nextProfile)
     },
-    [applySession],
+    [applySession, queryClient],
   )
 
   const signIn = useCallback(
@@ -252,13 +259,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentToken = getAuthToken()
       setApiAuthToken(currentToken)
       setUser(getAuthUser())
-      if (!currentToken) setRawProfile(null)
+      if (!currentToken) {
+        setRawProfile(null)
+        // Cookie dihapus dari tab lain: buang cache agar file sesi lama tidak tersisa.
+        queryClient.clear()
+      }
       setToken(currentToken)
     }
 
     window.addEventListener(AUTH_CHANGE_EVENT, syncAuthState)
     return () => window.removeEventListener(AUTH_CHANGE_EVENT, syncAuthState)
-  }, [refreshUser])
+  }, [queryClient, refreshUser])
 
   const value = useMemo<AuthContextValue>(
     () => ({

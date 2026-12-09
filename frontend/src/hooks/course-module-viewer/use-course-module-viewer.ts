@@ -20,9 +20,10 @@ import {
   resolveActiveLessonDetail,
 } from '@/lib/course-module-viewer/resolve-active-lesson'
 import { useLessonDetails } from '@/hooks/course-module-viewer/use-lesson-details'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { fetchLessonsByModuleUid } from '@/services/lessons'
-import { lessonKeys } from '@/hooks/query-keys'
+import { markLessonAssignmentViewed } from '@/services/lesson-assignment'
+import { courseKeys, lessonKeys, studentAssignmentKeys } from '@/hooks/query-keys'
 import {
   buildLessonSearchItems,
   filterLessonSearchItems,
@@ -97,8 +98,12 @@ export function useCourseModuleViewer({
   const searchContext = useOptionalNavbarSearch()
   const localSearchInputRef = useRef<HTMLInputElement>(null)
   const { theme } = useAppTheme()
+  const queryClient = useQueryClient()
 
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set())
+  const [locallyViewedAssignmentIds, setLocallyViewedAssignmentIds] = useState<Set<string>>(
+    () => new Set(),
+  )
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true)
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const [isLocalSearchOpen, setIsLocalSearchOpen] = useState(false)
@@ -634,6 +639,71 @@ export function useCourseModuleViewer({
     assignmentLesson,
   ])
 
+  const completedAssignmentIds = useMemo(() => {
+    const ids = new Set(submittedAssignmentIds)
+
+    // Tugas yang menu-nya sudah dibuka ikut dihitung untuk progress.
+    const assignmentItems = studentAssignmentsQuery.data?.assignments ?? []
+    for (const item of assignmentItems) {
+      if (!item.assignment?.viewed_at) continue
+      if (item.assignment.uid) ids.add(item.assignment.uid)
+      if (item.assignment.lesson_uid) ids.add(item.assignment.lesson_uid)
+    }
+
+    // Baru dibuka pada sesi ini, sebelum query selesai refresh.
+    for (const id of locallyViewedAssignmentIds) ids.add(id)
+
+    return ids
+  }, [
+    submittedAssignmentIds,
+    studentAssignmentsQuery.data?.assignments,
+    locallyViewedAssignmentIds,
+  ])
+
+  const viewedAssignmentRequestRef = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (!isStudent || !effectiveActiveLessonId) return
+    if (
+      viewerPane !== 'assignment' &&
+      viewerPane !== 'assignment-detail' &&
+      viewerPane !== 'assignment-work'
+    ) {
+      return
+    }
+
+    // Jangan tunggu daftar tugas selesai dimuat. Klik pertama pada menu tugas
+    // harus langsung tercatat.
+    const assignment = assignmentByLessonUid.get(effectiveActiveLessonId)
+    if (assignment?.viewed_at) return
+    if (viewedAssignmentRequestRef.current.has(effectiveActiveLessonId)) return
+    viewedAssignmentRequestRef.current.add(effectiveActiveLessonId)
+
+    void markLessonAssignmentViewed(effectiveActiveLessonId)
+      .then(() => {
+        setLocallyViewedAssignmentIds((previous) => {
+          const next = new Set(previous)
+          if (assignment?.uid) next.add(assignment.uid)
+          next.add(effectiveActiveLessonId)
+          return next
+        })
+        void queryClient.invalidateQueries({ queryKey: studentAssignmentKeys.all })
+        void queryClient.invalidateQueries({
+          queryKey: courseKeys.progress(courseUid),
+        })
+      })
+      .catch(() => {
+        viewedAssignmentRequestRef.current.delete(effectiveActiveLessonId)
+      })
+  }, [
+    assignmentByLessonUid,
+    courseUid,
+    effectiveActiveLessonId,
+    isStudent,
+    queryClient,
+    viewerPane,
+  ])
+
   return {
     courseUid,
     variant,
@@ -650,7 +720,7 @@ export function useCourseModuleViewer({
       : lessonDetailQuery.isLoading && !lessonDetailQuery.data,
     isAssignmentLoading,
     readLessonIds,
-    submittedAssignmentIds,
+    completedAssignmentIds,
     completedLessonsCount,
     progressPercent,
     effectiveExpandedModules,

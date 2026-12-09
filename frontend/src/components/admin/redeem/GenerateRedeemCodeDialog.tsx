@@ -39,6 +39,7 @@ import {
   useRedeemCandidateStudents,
 } from '@/hooks/use-redeem-codes'
 import type { ICandidateStudentUser, IRedeemCodeItem } from '@/services/redeem'
+import { getCourseInitial } from '@/lib/course-cover'
 import { cn } from '@/lib/utils'
 
 interface GenerateRedeemCodeDialogProps {
@@ -69,7 +70,9 @@ function CourseOptionContent({ course }: { course: CourseOption }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
       <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-900/10 bg-paper-paper">
-        <BookOpen className="size-4 text-ink-400" />
+        <span className="font-display text-base font-bold text-ink-500" aria-hidden>
+          {getCourseInitial(course.title)}
+        </span>
         {cover ? (
           <img
             src={cover}

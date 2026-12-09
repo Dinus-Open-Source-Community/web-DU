@@ -24,7 +24,10 @@ export function useCourseAssignmentsOverview(
     queryKey: courseKeys.assignments(courseUid, params),
     queryFn: () => fetchCourseAssignments(courseUid, params),
     enabled: enabled && Boolean(courseUid),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
     retry: false,
   })
 
@@ -43,7 +46,10 @@ export function useCourseAssignmentsOverview(
       queryKey: lessonAssignmentKeys.overviewSubmissions(assignment.lessonUid),
       queryFn: () => fetchSubmissionSummariesForAssignment(assignment),
       enabled: enabled && bulkQuery.isSuccess,
-      staleTime: 30_000,
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+      refetchInterval: 15_000,
       retry: false,
     })),
   })

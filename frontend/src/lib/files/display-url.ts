@@ -2,7 +2,7 @@ export function isPassThroughDisplayUrl(reference: string): boolean {
   const trimmed = reference.trim()
   if (!trimmed) return true
   if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) return true
-  if (trimmed.startsWith('/') && !trimmed.startsWith('/files/')) return true
+  if (trimmed.startsWith('/') && !trimmed.includes('/files/')) return true
   return false
 }
 

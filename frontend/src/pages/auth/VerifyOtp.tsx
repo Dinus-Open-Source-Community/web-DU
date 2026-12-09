@@ -10,8 +10,14 @@ import { GlobalInput } from '@/components/shared/Input'
 import { Button } from '@/components/ui/button'
 import { RequiredMark } from '@/components/ui/label'
 import AuthLayout from '@/components/layouts/AuthLayouts'
+import {
+  getOtpRetryAfter,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  parseResendCooldownSeconds,
+} from '@/lib/auth/otp-cooldown'
 import { ROUTES } from '@/lib/routes'
 import { resolveSafeRedirectPath } from '@/lib/security/safe-redirect'
+import { emailSchema } from '@/lib/validator/common'
 import { resendOtp } from '@/services/auth'
 import { getApiErrorMessage, resolveAppErrorSource } from '@/services/api-error'
 import { useAuth } from '@/providers/auth-provider'
@@ -23,25 +29,53 @@ export default function VerifyOtpPage() {
 
   // Ambil email dari location.state atau query parameter ?email=...
   const searchParams = new URLSearchParams(location.search)
-  const initialEmail = (location.state?.email as string) || searchParams.get('email') || ''
+  const initialEmail = (
+    (location.state?.email as string) || searchParams.get('email') || ''
+  )
+    .trim()
+    .toLowerCase()
+  const initialOtpSent = location.state?.otpSent !== false
+  const initialRetryAfter = Number(location.state?.retryAfter) || 0
 
+  const [savedEmail, setSavedEmail] = useState(initialEmail)
   const [email, setEmail] = useState(initialEmail)
   const [isEditingEmail, setIsEditingEmail] = useState(!initialEmail)
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', ''])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
-  const [countdown, setCountdown] = useState(60)
+  const [isSavingEmail, setIsSavingEmail] = useState(false)
+  const [countdown, setCountdown] = useState(() => {
+    if (initialRetryAfter > 0) return initialRetryAfter
+    return initialOtpSent ? OTP_RESEND_COOLDOWN_SECONDS : 0
+  })
+  const [resendAvailableAt, setResendAvailableAt] = useState(() => {
+    const seconds = initialRetryAfter > 0 ? initialRetryAfter : initialOtpSent ? OTP_RESEND_COOLDOWN_SECONDS : 0
+    return seconds > 0 ? Date.now() + seconds * 1000 : 0
+  })
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
-  // Timer cooldown pengiriman ulang OTP
+  // Countdown berbasis deadline supaya tidak melar karena interval melambat.
   useEffect(() => {
-    if (countdown <= 0) return
-    const timer = setInterval(() => {
-      setCountdown((prev) => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [countdown])
+    if (resendAvailableAt <= 0) {
+      setCountdown(0)
+      return
+    }
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000))
+      setCountdown(remaining)
+      if (remaining === 0) setResendAvailableAt(0)
+    }
+
+    tick()
+    const timer = window.setInterval(tick, 250)
+    return () => window.clearInterval(timer)
+  }, [resendAvailableAt])
+
+  const startResendCooldown = (seconds: number) => {
+    setResendAvailableAt(Date.now() + seconds * 1000)
+  }
 
   // Auto-focus pada kotak pertama saat dimuat
   useEffect(() => {
@@ -105,7 +139,7 @@ export default function VerifyOtpPage() {
     e.preventDefault()
     if (!isComplete || isSubmitting) return
 
-    if (!email.trim()) {
+    if (!savedEmail) {
       toast.error('Masukkan alamat email kamu terlebih dahulu.')
       setIsEditingEmail(true)
       return
@@ -114,7 +148,7 @@ export default function VerifyOtpPage() {
     setIsSubmitting(true)
     try {
       const { redirectPath } = await verifyOtp({
-        email: email.trim(),
+        email: savedEmail,
         otp: otpCode,
       })
       toast.success('Akun kamu berhasil diverifikasi! Selamat belajar.')
@@ -133,9 +167,51 @@ export default function VerifyOtpPage() {
     }
   }
 
+  const showResendError = (err: unknown, fallback: string) => {
+    const appErr = resolveAppErrorSource(err instanceof Error ? err : null)
+    const errorMsg = appErr ? getApiErrorMessage(appErr, fallback) : fallback
+    toast.error(errorMsg)
+
+    const retryAfter = getOtpRetryAfter(err) ?? parseResendCooldownSeconds(errorMsg)
+    if (retryAfter) startResendCooldown(retryAfter)
+  }
+
+  const handleEmailSave = async () => {
+    if (isSavingEmail || isResending) return
+
+    const parsedEmail = emailSchema.safeParse(email)
+    if (!parsedEmail.success) {
+      toast.error(parsedEmail.error.issues[0]?.message ?? 'Format email tidak valid.')
+      return
+    }
+
+    const nextEmail = parsedEmail.data
+    if (nextEmail === savedEmail) {
+      setEmail(savedEmail)
+      setIsEditingEmail(false)
+      return
+    }
+
+    setIsSavingEmail(true)
+    try {
+      await resendOtp({ email: nextEmail })
+      setSavedEmail(nextEmail)
+      setEmail(nextEmail)
+      setIsEditingEmail(false)
+      setDigits(['', '', '', '', '', ''])
+      startResendCooldown(OTP_RESEND_COOLDOWN_SECONDS)
+      inputRefs.current[0]?.focus()
+      toast.success('Kode OTP baru telah dikirim ke email kamu.')
+    } catch (err) {
+      showResendError(err, 'Gagal mengirim kode OTP ke email baru.')
+    } finally {
+      setIsSavingEmail(false)
+    }
+  }
+
   const handleResend = async () => {
-    if (countdown > 0 || isResending) return
-    if (!email.trim()) {
+    if (countdown > 0 || isResending || isSavingEmail) return
+    if (!savedEmail) {
       toast.error('Masukkan alamat email kamu terlebih dahulu.')
       setIsEditingEmail(true)
       return
@@ -143,17 +219,13 @@ export default function VerifyOtpPage() {
 
     setIsResending(true)
     try {
-      await resendOtp({ email: email.trim() })
+      await resendOtp({ email: savedEmail })
       toast.success('Kode OTP baru telah dikirim ke email kamu.')
-      setCountdown(60)
+      startResendCooldown(OTP_RESEND_COOLDOWN_SECONDS)
       setDigits(['', '', '', '', '', ''])
       inputRefs.current[0]?.focus()
     } catch (err) {
-      const appErr = resolveAppErrorSource(err instanceof Error ? err : null)
-      const errorMsg = appErr
-        ? getApiErrorMessage(appErr, 'Gagal mengirim ulang kode OTP.')
-        : 'Gagal mengirim ulang kode OTP.'
-      toast.error(errorMsg)
+      showResendError(err, 'Gagal mengirim ulang kode OTP.')
     } finally {
       setIsResending(false)
     }
@@ -187,22 +259,37 @@ export default function VerifyOtpPage() {
                     value={email}
                     placeholder="nama@email.com"
                     onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void handleEmailSave()
+                      }
+                    }}
                     variant="auth"
                     className="flex-1 text-sm"
                     required
                   />
-                  {email.trim() && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsEditingEmail(false)}
-                      className="border-line-medium text-xs font-semibold"
-                    >
-                      Selesai
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleEmailSave()}
+                    disabled={isSavingEmail || isResending || !email.trim()}
+                    className="border-line-medium text-xs font-semibold"
+                  >
+                    {isSavingEmail ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                        Mengirim...
+                      </>
+                    ) : (
+                      'Simpan & kirim kode'
+                    )}
+                  </Button>
                 </div>
+                <p className="text-xs leading-relaxed text-ink-500">
+                  Mengganti email akan mengirim kode OTP baru ke alamat tersebut.
+                </p>
               </div>
             ) : (
               <div className="flex items-center justify-between gap-3">
@@ -212,12 +299,15 @@ export default function VerifyOtpPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs text-ink-500">Kode dikirim ke</p>
-                    <p className="truncate text-sm font-semibold text-ink-900">{email}</p>
+                    <p className="truncate text-sm font-semibold text-ink-900">{savedEmail}</p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsEditingEmail(true)}
+                  onClick={() => {
+                    setEmail(savedEmail)
+                    setIsEditingEmail(true)
+                  }}
                   className="shrink-0 text-xs font-semibold text-primary hover:underline"
                 >
                   Ubah
@@ -274,7 +364,10 @@ export default function VerifyOtpPage() {
           </Button>
 
           {/* Resend Cooldown Section */}
-          <div className="flex flex-col items-center justify-center gap-1.5 text-center text-xs text-ink-500">
+          <div
+            className="flex flex-col items-center justify-center gap-1.5 text-center text-xs text-ink-500"
+            aria-live="polite"
+          >
             {countdown > 0 ? (
               <p>
                 Tidak menerima kode? Kirim ulang dalam{' '}
@@ -284,7 +377,7 @@ export default function VerifyOtpPage() {
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={isResending}
+                disabled={isResending || isSavingEmail}
                 className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline disabled:opacity-50"
               >
                 {isResending ? (

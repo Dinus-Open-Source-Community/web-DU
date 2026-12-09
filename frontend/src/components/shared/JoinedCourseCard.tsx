@@ -78,6 +78,7 @@ const JoinedCourseCard = ({
         <CourseCardCover
           src={image}
           alt={data.title}
+          name={data.title}
           fill
           sizes="(max-width: 768px) 100vw, 384px"
           imgClassName="rounded-t-xl rounded-b-none transition-transform duration-500 group-hover:scale-[1.03]"

@@ -61,8 +61,15 @@ export async function persistLesson({
     modifiedModuleUids.delete(moduleUid)
   }
 
+  // Urutan harus mengikuti posisi nyata di modul. Placeholder fallback bisa
+  // membuat lesson.order bernilai 2 saat modul belum punya lesson tersimpan.
+  const lessonPosition = workingModule.lessons.findIndex(
+    (item) => (item.uid ?? item.id) === previousLessonId,
+  )
+  const orderIndex = lessonPosition >= 0 ? lessonPosition + 1 : lesson.order
+
   const payload = parseLessonPayloadInput(
-    editableLessonToPayloadInput(lesson, moduleUid),
+    editableLessonToPayloadInput(lesson, moduleUid, orderIndex),
     'Data materi tidak valid',
   )
 

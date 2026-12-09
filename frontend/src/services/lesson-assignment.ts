@@ -28,6 +28,13 @@ function isAlreadySubmittedError(error: unknown) {
   return isConflictFromError(error)
 }
 
+export async function markLessonAssignmentViewed(lessonUid: string) {
+  return withApiErrorHandling(async () => {
+    const validatedLessonUid = parseLessonUidParam(lessonUid)
+    await api.post(API_ROUTES.lessons.assignment.viewByLessonUid(validatedLessonUid))
+  }, 'Gagal menandai tugas dibuka')
+}
+
 export async function fetchMyLessonAssignmentSubmission(
   lessonUid: string,
 ): Promise<LessonAssignmentSubmissionBundle | null> {

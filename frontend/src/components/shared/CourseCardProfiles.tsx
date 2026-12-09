@@ -4,6 +4,7 @@ import type { CourseProfile } from '@/lib/course-detail/course-profile'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
 import { Profile } from '../ui/profile'
 import { UserAvatarImage } from './UserAvatarImage'
+import { formatRoleLabel, getInitials } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 
 type CourseCardProfilesProps = {
@@ -60,6 +61,7 @@ export function CourseCardProfiles({ profiles, compact = false, showCount = true
                 src={profile.avatar_url?.trim() ?? ''}
                 alt={profile.name}
                 size={compact ? 24 : 28}
+                fallbackInitial={getInitials(profile.name)}
                 className="ring-2 ring-white"
               />
             ))}
@@ -96,12 +98,13 @@ export function CourseCardProfiles({ profiles, compact = false, showCount = true
                 src={profile.avatar_url?.trim() ?? ''}
                 alt={profile.name}
                 size={40}
+                fallbackInitial={getInitials(profile.name)}
                 className="ring-2 ring-border/50"
               />
               <div className="flex flex-col">
                 <span className="font-medium text-ink-900">{profile.name}</span>
                 {profile.role && (
-                  <span className="text-xs text-ink-500">{profile.role}</span>
+                  <span className="text-xs text-ink-500">{formatRoleLabel(profile.role)}</span>
                 )}
               </div>
             </div>

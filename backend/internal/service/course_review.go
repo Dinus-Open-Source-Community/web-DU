@@ -84,6 +84,10 @@ func CreateCourseReviewFunc(c *gin.Context) {
 		return
 	}
 
+	if !ensureCourseActiveForStudent(c, courseUid) {
+		return
+	}
+
 	// Check if user already reviewed this course
 	var existingReview entity.CourseReview
 	if err := database.DB.Where("user_uid = ? AND course_uid = ?",

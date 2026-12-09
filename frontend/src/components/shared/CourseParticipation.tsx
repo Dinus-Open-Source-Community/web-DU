@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, CheckCircle, Users } from 'lucide-react'
+import { BarChart3, CheckCircle, UserPlus, Users } from 'lucide-react'
 import type { IMentorCourseStudent } from '../../lib/types/course'
 import { Initials } from '../../lib/func/func'
 import { TablePaginationFooter } from './TablePaginationFooter'
 import { DataEmptyState } from './DataEmptyState'
+import { Button } from '../ui/button'
 import { ProgressBar } from '../ui/bar'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { AdminParticipantStatusLabel } from '@/lib/admin/status-label'
@@ -21,6 +22,7 @@ type CourseParticipantsSectionProps = {
   studentsData?: IMentorCourseStudent[]
   adminStatusLabels?: boolean
   canManageParticipants?: boolean
+  isCourseActive?: boolean
 }
 
 export function CourseParticipantsSection({
@@ -28,6 +30,7 @@ export function CourseParticipantsSection({
   studentsData,
   adminStatusLabels = false,
   canManageParticipants = true,
+  isCourseActive = true,
 }: CourseParticipantsSectionProps) {
   const { role } = useAuth()
   const isAuthorizedRole =
@@ -70,8 +73,20 @@ export function CourseParticipantsSection({
         description="Lihat siswa yang terdaftar beserta status dan kemajuan belajar."
         aside={
           isManageAllowed ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <AddCourseParticipantDialog courseUid={courseUid} />
+            <div className="flex flex-col items-end gap-1.5">
+              {isCourseActive ? (
+                <AddCourseParticipantDialog courseUid={courseUid} />
+              ) : (
+                <>
+                  <Button type="button" disabled>
+                    <UserPlus className="size-4" aria-hidden />
+                    Tambah Peserta
+                  </Button>
+                  <p className="text-xs text-ink-500">
+                    Tambah peserta hanya bisa dilakukan saat kursus sudah aktif.
+                  </p>
+                </>
+              )}
             </div>
           ) : null
         }

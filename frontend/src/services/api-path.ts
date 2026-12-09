@@ -46,13 +46,18 @@ const withQuery = (path: string, params?: IQueryParamsPayload) => {
 
 export const API_ROUTES = {
   auth: {
+    providers: `/auth/providers`,
     login: `/login`,
     register: `/register`,
     verifyOtp: `/verify-otp`,
     resendOtp: `/resend-otp`,
+    forgotPassword: `/forgot-password`,
+    resetPassword: `/reset-password`,
     oauth: {
       googleLogin: `/oauth/google`,
       googleCallback: `/oauth/google/callback`,
+      googleBind: `/oauth/google/bind`,
+      googleBindStatus: `/oauth/google/bind/status`,
       ssoLogin: `/auth/sso/login`,
       ssoBind: `/auth/sso/bind`,
       ssoBindStatus: `/auth/sso/bind/status`,
@@ -179,6 +184,7 @@ export const API_ROUTES = {
     },
     assignment: {
       getByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
+      viewByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment/view`,
       createByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       updateByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       deleteByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,

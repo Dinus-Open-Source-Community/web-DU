@@ -19,6 +19,7 @@ type LessonCreateRequest struct {
 	Content         interface{} `json:"content"` // accepts any JSON value
 	ContentVariants interface{} `json:"content_variants"`
 	VideoURL        string      `json:"video_url"`
+	Status          string      `json:"status"`
 	StartTime       string      `json:"start_time"` // RFC3339 format
 	EndTime         string      `json:"end_time"`   // RFC3339 format
 	OrderIndex      int         `json:"order_index"`
@@ -32,6 +33,7 @@ type LessonUpdateRequest struct {
 	Content         interface{} `json:"content"` // accepts any JSON value
 	ContentVariants interface{} `json:"content_variants"`
 	VideoURL        string      `json:"video_url"`
+	Status          string      `json:"status"`
 	StartTime       string      `json:"start_time"` // RFC3339 format
 	EndTime         string      `json:"end_time"`   // RFC3339 format
 	OrderIndex      int         `json:"order_index"`
@@ -52,6 +54,7 @@ type LessonResponse struct {
 	Content         json.RawMessage          `json:"content"`
 	ContentVariants json.RawMessage          `json:"content_variants,omitempty"`
 	VideoURL        string                   `json:"video_url"`
+	Status          entity.LessonStatus      `json:"status"`
 	StartTime       time.Time                `json:"start_time"`
 	EndTime         time.Time                `json:"end_time"`
 	OrderIndex      int                      `json:"order_index"`
@@ -74,6 +77,7 @@ func NewLessonResponse(l entity.Lesson, isReading bool) LessonResponse {
 		Content:         l.Content,
 		ContentVariants: l.ContentVariants,
 		VideoURL:        l.VideoURL,
+		Status:          l.Status,
 		StartTime:       l.StartTime,
 		EndTime:         l.EndTime,
 		OrderIndex:      l.OrderIndex,

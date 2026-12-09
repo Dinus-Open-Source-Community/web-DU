@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 
 import { editLayout } from '@/lib/course-edit/edit-layout'
 import { ASSIGNMENT_STATUS_META } from '@/lib/course-edit/homework-panel.constants'
-import { AssignmentDeadlinePicker } from './homework/AssignmentDeadlinePicker'
+import { DateTimePicker } from './DateTimePicker'
 
 const STATUS_OPTIONS: { value: LessonAssignmentStatus; label: string; hint: string }[] = [
   { value: 'DRAFT', label: 'Draft', hint: 'Belum terlihat oleh peserta' },
@@ -174,8 +174,11 @@ export function AssignmentRulesSection({
                 onChange({ status: value as LessonAssignmentStatus })
               }
             >
-              <SelectTrigger id="assignment-status" className="w-full">
-                <SelectValue placeholder="Pilih status" />
+              <SelectTrigger
+                id="assignment-status"
+                className={editLayout.selectTrigger}
+              >
+                <SelectValue className="truncate" placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent>
                 {STATUS_OPTIONS.map((option) => (
@@ -195,7 +198,7 @@ export function AssignmentRulesSection({
               Tenggat waktu
               <RequiredMark />
             </label>
-            <AssignmentDeadlinePicker
+            <DateTimePicker
               id="assignment-deadline"
               value={rules.deadlineAt}
               onChange={(deadlineAt) => onChange({ deadlineAt })}
@@ -274,12 +277,11 @@ export function AssignmentRulesSection({
         description="Atur apakah peserta boleh mengirim ulang sebelum tenggat."
         icon={<RefreshCw className="size-4" />}
       >
-        <div className="space-y-2">
+        <div className="space-y-3">
           <RuleToggleRow
             id="allow-resubmit"
             label="Izinkan pengumpulan ulang"
             checked={rules.allowResubmit}
-            className="py-1.5"
             onCheckedChange={(checked) =>
               onChange({
                 allowResubmit: checked,
@@ -289,28 +291,37 @@ export function AssignmentRulesSection({
           />
 
           {rules.allowResubmit ? (
-            <div className="space-y-2 pl-7">
-              <label htmlFor="max-resubmit-count" className={editLayout.fieldLabel}>
-                Maks. pengumpulan ulang
-                <RequiredMark />
-              </label>
+            <div className="ml-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-line-light bg-paper-paper px-3.5 py-3">
+              <div className="min-w-0 flex-1">
+                <label
+                  htmlFor="max-resubmit-count"
+                  className="flex items-center text-sm font-medium text-ink-700"
+                >
+                  Maks. pengumpulan ulang
+                  <RequiredMark />
+                </label>
+                <p
+                  id="max-resubmit-count-hint"
+                  className={cn(editLayout.meta, 'mt-1')}
+                >
+                  Total percobaan maksimal: {maxAttempts}x (1 awal + ulang).
+                </p>
+              </div>
               <Input
                 id="max-resubmit-count"
                 type="number"
                 min={1}
                 max={20}
                 value={rules.maxResubmitCount ?? ''}
+                aria-describedby="max-resubmit-count-hint"
                 onChange={(event) => {
                   const parsed = Number.parseInt(event.target.value, 10)
                   onChange({
                     maxResubmitCount: Number.isNaN(parsed) ? null : Math.max(1, parsed),
                   })
                 }}
-                className="max-w-[8rem] rounded-lg"
+                className="w-20 shrink-0 rounded-lg text-center font-semibold tabular-nums"
               />
-              <p className={editLayout.meta}>
-                Total percobaan maksimal: {maxAttempts}x (1 awal + ulang).
-              </p>
             </div>
           ) : null}
         </div>

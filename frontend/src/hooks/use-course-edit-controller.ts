@@ -12,6 +12,7 @@ import {
   renameModule,
 } from "@/lib/course-curriculum";
 import { switchLessonDeliveryType } from "@/lib/course-edit/switch-lesson-delivery-type";
+import { resolveExpandedModuleId } from "@/lib/course-edit/module-expansion";
 import {
   findModuleForLesson,
   getFirstEditableLessonId,
@@ -84,7 +85,7 @@ import { useLessonByUid, useLessonsByModule } from "@/hooks/use-lessons";
 import { deleteLesson, updateLesson } from "@/services/lessons";
 
 type PendingNavigation =
-  | { type: "lesson"; lessonId: string; label: string }
+  | { type: "lesson"; lessonId: string; moduleId?: string; label: string }
   | { type: "module"; moduleId: string; label: string };
 
 function applyLessonContentBaseline(
@@ -101,6 +102,8 @@ function applyLessonContentBaseline(
     contentFormat:
       contentType === "text" ? baseline.textFormat : baseline.videoFormat,
     videoUrl: baseline.videoUrl,
+    start_time: baseline.startTime,
+    end_time: baseline.endTime,
     contentDrafts: {
       textContentHtml: baseline.textHtml,
       textContentFormat: baseline.textFormat,
@@ -126,6 +129,9 @@ export function useCourseEditController({
     modulesRef.current = modules;
   }, [modules]);
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
+  // Modul tambahan yang sedang dibuka untuk ditinjau. Modul aktif selalu ikut
+  // terbuka; nilai ini hanya menyimpan target kedua.
+  const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [loadedModuleIds, setLoadedModuleIds] = useState<Set<string>>(
     () => new Set(),
@@ -157,8 +163,27 @@ export function useCourseEditController({
   const initialLessonModuleMapRef = useRef<Map<string, string>>(new Map());
   const lessonBaselinesRef = useRef<Map<string, LessonContentBaseline>>(new Map());
   const assignmentBaselinesRef = useRef<Map<string, AssignmentBaseline>>(new Map());
+  const activeLessonIdRef = useRef<string | null>(activeLessonId);
+  const persistedLessonUidsRef = useRef(persistedLessonUids);
+  const modifiedModuleUidsRef = useRef(modifiedModuleUids);
+  // Satu penyimpanan lesson berjalan pada satu waktu. Panggilan berikutnya
+  // menunggu hasil sebelumnya, lalu menyimpan state terbaru dari ref.
+  const saveInFlightRef = useRef<Promise<PersistLessonResult> | null>(null);
+  const lessonKeyRemapRef = useRef<Map<string, string>>(new Map());
   const lastHydratedLessonRef = useRef<string | null>(null);
   const lastHydratedAssignmentRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeLessonIdRef.current = activeLessonId;
+  }, [activeLessonId]);
+
+  useEffect(() => {
+    persistedLessonUidsRef.current = persistedLessonUids;
+  }, [persistedLessonUids]);
+
+  useEffect(() => {
+    modifiedModuleUidsRef.current = modifiedModuleUids;
+  }, [modifiedModuleUids]);
 
   const shouldLoadAssignment = Boolean(
     activeLessonId &&
@@ -173,7 +198,12 @@ export function useCourseEditController({
 
   const hasCourseModules = sourceModules.length > 0;
 
-  const moduleLessonsQuery = useLessonsByModule(activeModuleId ?? "", {
+  // Modul fallback belum punya UID backend (format `module-<uuid>`), jadi jangan
+  // dipakai sebagai query param. Backend hanya menerima UUID/prefix hex.
+  const loadableModuleId =
+    activeModuleId && loadedModuleIds.has(activeModuleId) ? activeModuleId : null;
+
+  const moduleLessonsQuery = useLessonsByModule(loadableModuleId ?? "", {
     per_page: 100,
   });
 
@@ -242,6 +272,7 @@ export function useCourseEditController({
       const fallbackModule = createFallbackModule(1);
       setModules([fallbackModule]);
       setActiveModuleId(fallbackModule.uid ?? null);
+      setExpandedModuleId(fallbackModule.uid ?? null);
       setActiveLessonId(getLessonKey(fallbackModule.lessons[0]));
       setEditorReady(true);
       setIsInitialized(true);
@@ -285,6 +316,7 @@ export function useCourseEditController({
       : null;
 
     setActiveModuleId(initialModule?.uid ?? null);
+    setExpandedModuleId(initialModule?.uid ?? null);
     setActiveLessonId(firstLessonId);
     setEditorReady(false);
     setIsInitialized(true);
@@ -526,9 +558,14 @@ export function useCourseEditController({
 
   const handleModulesChange = useCallback(
     (nextOutlineModules: ICourseDetailModule[]) => {
-      setModules((previous) =>
-        mergeOutlineModules(previous, nextOutlineModules),
+      // Gabungkan dengan ref, bukan state render, supaya dua perubahan cepat
+      // (misalnya tambah dua lesson) tidak saling menimpa.
+      const nextModules = mergeOutlineModules(
+        modulesRef.current,
+        nextOutlineModules,
       );
+      modulesRef.current = nextModules;
+      setModules(nextModules);
     },
     [],
   );
@@ -576,17 +613,28 @@ export function useCourseEditController({
       lessonId: string,
       opts?: { silent?: boolean; lesson?: EditableLesson },
     ): Promise<PersistLessonResult | null> => {
-      if (isSaving) return null;
+      const previousSave = saveInFlightRef.current;
 
-      const lesson = opts?.lesson ?? findLesson(modules, lessonId);
-      const moduleForLesson = findModuleForLesson(modules, lessonId);
+      const task = (async (): Promise<PersistLessonResult> => {
+        // Penyimpanan baru menunggu yang sedang berjalan, lalu memakai state
+        // terbaru. Jangan berhenti diam-diam saat isSaving masih true.
+        if (previousSave) {
+          await previousSave.catch(() => undefined);
+        }
 
-      if (!lesson || !moduleForLesson?.uid) {
-        throw new Error("Lesson tidak ditemukan.");
-      }
+        const resolvedLessonId =
+          lessonKeyRemapRef.current.get(lessonId) ?? lessonId;
+        const lesson =
+          opts?.lesson ?? findLesson(modulesRef.current, resolvedLessonId);
+        const moduleForLesson = findModuleForLesson(
+          modulesRef.current,
+          resolvedLessonId,
+        );
 
-      setIsSaving(true);
-      try {
+        if (!lesson || !moduleForLesson?.uid) {
+          throw new Error("Lesson tidak ditemukan.");
+        }
+
         const courseUid = courseData.uid;
         if (!courseUid) throw new Error("UID kursus tidak ditemukan.");
 
@@ -595,40 +643,64 @@ export function useCourseEditController({
           module: moduleForLesson,
           lesson,
           persistedModuleUids: persistedModuleUidsRef.current,
-          persistedLessonUids: new Set(persistedLessonUids),
-          modifiedModuleUids: new Set(modifiedModuleUids),
+          persistedLessonUids: new Set(persistedLessonUidsRef.current),
+          modifiedModuleUids: new Set(modifiedModuleUidsRef.current),
         });
 
-        setModules((previous) => {
-          let next = previous.map((module) => {
-            if (module.uid !== moduleForLesson.uid) return module;
-            return {
-              ...result.module,
-              lessons: module.lessons.map((item) =>
-                getLessonKey(item) === result.previousLessonId
-                  ? result.lesson
-                  : item,
-              ),
-            };
-          });
+        lessonKeyRemapRef.current.set(
+          result.previousLessonId,
+          result.nextLessonId,
+        );
 
-          if (result.previousLessonId !== result.nextLessonId) {
-            next = remapLessonIdInModules(
-              next,
-              result.previousLessonId,
-              result.nextLessonId,
-            );
-          }
+        // Bandingkan dengan state saat ini, bukan snapshot yang dikirim.
+        // Edit yang masuk selama request tidak boleh tertimpa hasil server.
+        const currentLesson = findLesson(
+          modulesRef.current,
+          result.previousLessonId,
+        );
+        const hasNewerEdits = Boolean(
+          currentLesson &&
+            (currentLesson.title !== lesson.title ||
+              !isLessonContentEqual(currentLesson, lesson)),
+        );
 
-          return next;
+        let nextModules = modulesRef.current.map((module) => {
+          if (module.uid !== moduleForLesson.uid) return module;
+          return {
+            ...module,
+            ...result.module,
+            lessons: module.lessons.map((item) => {
+              if (getLessonKey(item) !== result.previousLessonId) return item;
+              // Pertahankan field lokal (judul, konten, tugas) yang mungkin
+              // berubah selama request; hanya identitas server yang diambil.
+              return {
+                ...item,
+                uid: result.lesson.uid,
+                id: result.lesson.id,
+                order: result.lesson.order,
+              };
+            }),
+          };
         });
 
-        setPersistedLessonUids((previous) => {
-          const next = new Set(previous);
-          next.delete(result.previousLessonId);
-          next.add(result.nextLessonId);
-          return next;
-        });
+        if (result.previousLessonId !== result.nextLessonId) {
+          nextModules = remapLessonIdInModules(
+            nextModules,
+            result.previousLessonId,
+            result.nextLessonId,
+          );
+        }
+
+        // Update ref lebih dulu supaya penyimpanan berikutnya di antrean
+        // melihat ID dan konten terbaru tanpa menunggu render.
+        modulesRef.current = nextModules;
+        setModules(nextModules);
+
+        const nextPersistedLessonUids = new Set(persistedLessonUidsRef.current);
+        nextPersistedLessonUids.delete(result.previousLessonId);
+        nextPersistedLessonUids.add(result.nextLessonId);
+        persistedLessonUidsRef.current = nextPersistedLessonUids;
+        setPersistedLessonUids(nextPersistedLessonUids);
 
         initialLessonModuleMapRef.current.set(
           result.nextLessonId,
@@ -645,18 +717,21 @@ export function useCourseEditController({
 
         setModifiedLessons((previous) => {
           const next = new Set(previous);
-          next.delete(result.previousLessonId);
-          next.delete(result.nextLessonId);
+          const wasPreviousModified = next.delete(result.previousLessonId);
+          const wasNextModified = next.delete(result.nextLessonId);
+          if (hasNewerEdits && (wasPreviousModified || wasNextModified)) {
+            next.add(result.nextLessonId);
+          }
           return next;
         });
 
-        setModifiedModuleUids((previous) => {
-          const next = new Set(previous);
-          if (result.module.uid) next.delete(result.module.uid);
-          return next;
-        });
+        const nextModifiedModuleUids = new Set(modifiedModuleUidsRef.current);
+        if (result.module.uid) nextModifiedModuleUids.delete(result.module.uid);
+        modifiedModuleUidsRef.current = nextModifiedModuleUids;
+        setModifiedModuleUids(nextModifiedModuleUids);
 
-        if (activeLessonId === result.previousLessonId) {
+        if (activeLessonIdRef.current === result.previousLessonId) {
+          activeLessonIdRef.current = result.nextLessonId;
           setActiveLessonId(result.nextLessonId);
         }
 
@@ -666,10 +741,12 @@ export function useCourseEditController({
 
         lastHydratedLessonRef.current = result.nextLessonId;
 
-        await Promise.all([
+        // Refresh query di latar belakang. Menunggu refetch membuat tombol
+        // simpan terlihat menggantung saat backend lambat.
+        void Promise.all([
           queryClient.invalidateQueries({
             queryKey: lessonKeys.byModule(
-              result.module.uid ?? activeModuleId ?? '',
+              result.module.uid ?? moduleForLesson.uid!,
             ),
           }),
           queryClient.invalidateQueries({
@@ -685,36 +762,43 @@ export function useCourseEditController({
           queryClient.invalidateQueries({
             queryKey: courseKeys.detail(courseUid),
           }),
-        ])
+        ]).catch(() => undefined);
 
         if (!opts?.silent) toast.success(Message.lesson.saved);
         return result;
+      })();
+
+      saveInFlightRef.current = task;
+      setIsSaving(true);
+
+      try {
+        return await task;
       } catch (error) {
         toast.error(
           resolveActionError(error instanceof Error ? error : null, Message.lesson.saveFailed),
         );
         throw error;
       } finally {
-        setIsSaving(false);
+        if (saveInFlightRef.current === task) {
+          saveInFlightRef.current = null;
+          setIsSaving(false);
+        }
       }
     },
-    [
-      activeLessonId,
-      activeModuleId,
-      courseData.uid,
-      isSaving,
-      modifiedModuleUids,
-      modules,
-      persistedLessonUids,
-      queryClient,
-    ],
+    [courseData.uid, queryClient],
   );
 
   const proceedSelectLesson = useCallback(
-    (lessonId: string) => {
+    (lessonId: string, moduleId?: string) => {
       setActiveLessonId(lessonId);
-      const moduleForLesson = findModuleByLessonId(outlineModules, lessonId);
-      if (moduleForLesson?.uid) setActiveModuleId(moduleForLesson.uid);
+      const moduleForLesson =
+        (moduleId
+          ? outlineModules.find((module) => module.uid === moduleId)
+          : undefined) ?? findModuleByLessonId(outlineModules, lessonId);
+      if (moduleForLesson?.uid) {
+        setActiveModuleId(moduleForLesson.uid);
+        setExpandedModuleId(moduleForLesson.uid);
+      }
     },
     [outlineModules],
   );
@@ -722,6 +806,7 @@ export function useCourseEditController({
   const proceedSelectModule = useCallback(
     (moduleId: string) => {
       setActiveModuleId(moduleId);
+      setExpandedModuleId(moduleId);
       const targetModule = modules.find((module) => module.uid === moduleId);
       const firstLessonId = targetModule
         ? getFirstEditableLessonId(targetModule)
@@ -750,7 +835,7 @@ export function useCourseEditController({
       }
 
       if (navigation.type === "lesson") {
-        proceedSelectLesson(navigation.lessonId);
+        proceedSelectLesson(navigation.lessonId, navigation.moduleId);
       } else {
         proceedSelectModule(navigation.moduleId);
       }
@@ -782,20 +867,14 @@ export function useCourseEditController({
 
   const handleSelectModule = useCallback(
     (moduleId: string) => {
-      if (moduleId === activeModuleId) {
-        setActiveModuleId(null);
-        return;
-      }
-      const targetModule = outlineModules.find(
-        (module) => module.uid === moduleId,
+      // Modul aktif tidak boleh ikut tertutup saat modul lain dibuka. Yang
+      // berganti hanya target kedua; modul aktif baru berpindah saat lesson
+      // dipilih lewat handleSelectLesson.
+      setExpandedModuleId((previous) =>
+        resolveExpandedModuleId(moduleId, activeModuleId, previous),
       );
-      requestNavigation({
-        type: "module",
-        moduleId,
-        label: `pindah ke "${targetModule?.title ?? "modul lain"}"`,
-      });
     },
-    [activeModuleId, outlineModules, requestNavigation],
+    [activeModuleId],
   );
 
   const handleSaveCurrentLesson = useCallback(async () => {
@@ -1025,7 +1104,10 @@ export function useCourseEditController({
     if (!pendingNavigation) return;
 
     if (pendingNavigation.type === "lesson") {
-      proceedSelectLesson(pendingNavigation.lessonId);
+      proceedSelectLesson(
+        pendingNavigation.lessonId,
+        pendingNavigation.moduleId,
+      );
     } else {
       proceedSelectModule(pendingNavigation.moduleId);
     }
@@ -1124,6 +1206,10 @@ export function useCourseEditController({
           }
           if (shouldRestoreAssignment) {
             nextLesson = applyHomeworkFromAssignment(nextLesson, assignment);
+            assignmentBaselinesRef.current.set(
+              lessonId,
+              createAssignmentBaseline(nextLesson),
+            );
           }
           return nextLesson;
         }),
@@ -1227,8 +1313,62 @@ export function useCourseEditController({
       );
 
       if (!persistedModuleUidsRef.current.has(moduleId)) {
-        setModifiedModuleUids((previous) => new Set([...previous, moduleId]));
-        return;
+        const courseUid = courseData.uid
+        if (!courseUid) {
+          toast.error(Message.module.courseNotFound)
+          return
+        }
+
+        // Modul fallback belum ada di server. Simpan sekarang agar nama barunya
+        // tidak hilang saat modul berikutnya dibuat.
+        setIsModuleMutating(true)
+        try {
+          const created = await createPersistedModule({
+            courseUid,
+            title: nextTitle,
+            orderIndex: targetModule.order_index,
+          })
+
+          persistedModuleUidsRef.current.add(created.uid)
+          setModules((previous) =>
+            previous.map((module) =>
+              module.uid === moduleId
+                ? {
+                    ...module,
+                    uid: created.uid,
+                    course_uid: courseUid,
+                    order_index: created.order_index,
+                    title: nextTitle,
+                  }
+                : module,
+            ),
+          )
+          setModifiedModuleUids((previous) => {
+            const next = new Set(previous)
+            next.delete(moduleId)
+            return next
+          })
+          if (activeModuleId === moduleId) {
+            setActiveModuleId(created.uid)
+          }
+          setExpandedModuleId((previous) =>
+            previous === moduleId ? created.uid : previous,
+          )
+
+          await invalidateModuleQueries(courseUid, created.uid)
+          toast.success(Message.module.renamed)
+        } catch (error) {
+          applyOutlineUpdate((current) =>
+            renameModule(current, moduleId, previousTitle),
+          )
+          toast.error(
+            resolveActionError(error instanceof Error ? error : null, Message.module.renameFailed),
+          )
+          throw error
+        } finally {
+          setIsModuleMutating(false)
+        }
+        return
       }
 
       if (nextTitle === previousTitle) return;
@@ -1265,7 +1405,13 @@ export function useCourseEditController({
         setIsModuleMutating(false);
       }
     },
-    [applyOutlineUpdate, courseData.uid, invalidateModuleQueries, modules],
+    [
+      activeModuleId,
+      applyOutlineUpdate,
+      courseData.uid,
+      invalidateModuleQueries,
+      modules,
+    ],
   );
 
   const handleRequestDeleteModule = useCallback(
@@ -1346,8 +1492,13 @@ export function useCourseEditController({
       const fallbackModule = nextOutline[0];
       if (activeModuleId === moduleId) {
         setActiveModuleId(fallbackModule?.uid ?? null);
+        setExpandedModuleId(fallbackModule?.uid ?? null);
         setActiveLessonId(
           fallbackModule ? getFirstLessonId(fallbackModule) : null,
+        );
+      } else {
+        setExpandedModuleId((previous) =>
+          previous === moduleId ? null : previous,
         );
       }
 
@@ -1382,7 +1533,10 @@ export function useCourseEditController({
       const targetModuleId = moduleId ?? activeOutlineModule?.uid;
       if (!targetModuleId) return;
 
-      const nextOutline = addLesson(outlineModules, targetModuleId);
+      const nextOutline = addLesson(
+        toOutlineModules(modulesRef.current),
+        targetModuleId,
+      );
       handleModulesChange(nextOutline);
       const updatedModule = nextOutline.find(
         (module) => module.uid === targetModuleId,
@@ -1395,6 +1549,7 @@ export function useCourseEditController({
         requestNavigation({
           type: "lesson",
           lessonId: lastLessonId,
+          moduleId: targetModuleId,
           label: `pindah ke "${lastLesson?.title ?? "lesson baru"}"`,
         });
       }
@@ -1402,7 +1557,6 @@ export function useCourseEditController({
     [
       activeOutlineModule,
       handleModulesChange,
-      outlineModules,
       requestNavigation,
     ],
   );
@@ -1444,10 +1598,9 @@ export function useCourseEditController({
           return;
         }
 
-        await saveLesson(lessonId, {
-          silent: true,
-          lesson: { ...currentLesson, title: trimmed },
-        });
+        // Lesson baru belum ada di server: simpan judul secara lokal saja.
+        // Ubah nama tidak boleh memaksa validasi konten/tugas yang belum diisi.
+        // Judul akan ikut tersimpan saat lesson disimpan.
         toast.success(Message.lesson.renamed);
       } catch (error) {
         setModules((previous) =>
@@ -1472,7 +1625,6 @@ export function useCourseEditController({
       modules,
       persistedLessonUids,
       queryClient,
-      saveLesson,
     ],
   );
 
@@ -1654,6 +1806,7 @@ export function useCourseEditController({
     course,
     outlineModules,
     activeModuleId,
+    expandedModuleId,
     activeLessonId,
     activeLesson,
     activeOutlineModule,

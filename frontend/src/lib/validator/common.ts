@@ -18,7 +18,7 @@ export const userNameSchema = requiredStringSchema('Nama')
 /** Selaras `entity.Module.Title` / `entity.Lesson.Title` — varchar(200). */
 export const moduleTitleSchema = requiredStringSchema('Judul modul').max(200, 'Judul modul maksimal 200 karakter')
 
-export const lessonTitleSchema = requiredStringSchema('Judul lesson').max(200, 'Judul materi maksimal 200 karakter')
+export const lessonTitleSchema = requiredStringSchema('Judul materi').max(200, 'Judul materi maksimal 200 karakter')
 
 export const passwordSchema = z
   .string()
@@ -44,15 +44,20 @@ export const HEX_UID_PREFIX_REGEX = /^[0-9a-fA-F]{4,32}$/
 /**
  * UID yang bisa di-resolve BE: full UUID atau prefix hex (>=4 karakter).
  * Selaras `backend/internal/database/uid.go` — `ResolveUID`.
+ * Gunakan label yang dilihat pengguna agar pesan tidak menyebut istilah "UID".
  */
-export const beResolvableUidSchema = z
-  .string({ message: 'Referensi data wajib diisi' })
-  .trim()
-  .min(1, 'Referensi data wajib diisi')
-  .refine(
-    (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
-    'Referensi data tidak valid',
-  )
+export function resolvableUidSchema(label = 'Data yang dipilih') {
+  return z
+    .string({ message: `${label} wajib diisi` })
+    .trim()
+    .min(1, `${label} wajib diisi`)
+    .refine(
+      (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
+      `${label} tidak valid`,
+    )
+}
+
+export const beResolvableUidSchema = resolvableUidSchema()
 
 export const paginationPageSchema = z
   .number({ message: 'Halaman harus berupa angka' })
@@ -93,8 +98,8 @@ export const nonNegativeIntSchema = z
   .int('Nilai harus bilangan bulat')
   .min(0, 'Nilai tidak boleh negatif')
 
-/** Selaras `utils.MaxLessonAssignmentSubmissionAttachmentBytes` di BE — 10 MiB per file. */
-export const MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES = 10 * 1024 * 1024
+/** Selaras `maxLessonAssignmentSubmissionAttachmentBytes` di BE — 5 MiB per file. */
+export const MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES = 5 * 1024 * 1024
 
 /** Selaras `entity.LessonAssignment.Title` — varchar(200). */
 export const MAX_ASSIGNMENT_TITLE_LENGTH = 200
@@ -123,6 +128,12 @@ export const imageUploadFileSchema = z
     isAllowedImageUpload,
     'Format gambar harus JPEG (jpg/jpeg/jfif), PNG, WebP, atau GIF',
   )
+
+/** Cover kursus: JPG/PNG/WebP, max 5 MiB, GIF/SVG ditolak. */
+export const courseCoverFileSchema = imageUploadFileSchema.refine(
+  (file) => file.type !== 'image/gif',
+  'GIF tidak didukung untuk cover kursus. Gunakan JPG, PNG, atau WebP.',
+)
 
 /** Selaras `utils.ValidateAndReencodeAvatar` — jpg/jpeg/png/gif, max 5 MiB. */
 export const avatarUploadFileSchema = z

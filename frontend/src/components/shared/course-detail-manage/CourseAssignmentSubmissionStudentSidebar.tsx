@@ -8,6 +8,7 @@ import { DataEmptyState } from "@/components/shared/DataEmptyState";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Initials } from "@/lib/func/func";
+import { rosterRowKey } from "@/lib/course-detail/course-assignment-navigation";
 import type { ICourseAssignmentRosterRow } from "@/lib/types/features/course-detail-assignments";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ export function CourseAssignmentSubmissionStudentSidebar({
   isLoading = false,
 }: CourseAssignmentSubmissionStudentSidebarProps) {
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col md:w-80 lg:w-96">
+    <div className="flex min-h-0 w-full flex-col">
       <div className="space-y-2 border-b border-line-light px-4 py-4">
         <p className="text-sm font-semibold text-ink-900">Daftar siswa</p>
         <Label htmlFor="submission-sidebar-search" className="sr-only">
@@ -63,8 +64,8 @@ export function CourseAssignmentSubmissionStudentSidebar({
           <ul className="divide-y divide-border">
             {rows.map((row) => {
               const submission = row.submission;
-              const isActive = submission?.uid === activeSubmissionUid;
-              const isClickable = row.status === "submitted" && submission;
+              const rowKey = rosterRowKey(row);
+              const isActive = rowKey === activeSubmissionUid;
 
               const content = (
                 <>
@@ -96,22 +97,13 @@ export function CourseAssignmentSubmissionStudentSidebar({
                 </>
               );
 
-              if (!isClickable) {
-                return (
-                  <li key={row.student.enrollment_uid}>
-                    <div className="flex items-center gap-3 px-4 py-3 text-ink-500">
-                      {content}
-                    </div>
-                  </li>
-                );
-              }
-
               return (
                 <li key={row.student.enrollment_uid}>
                   <Link
-                    to={buildSubmissionDetailHref(submission.uid)}
+                    to={buildSubmissionDetailHref(rowKey)}
                     className={cn(
                       "flex items-center gap-3 px-4 py-3 transition-colors",
+                      !submission && "text-ink-500",
                       isActive
                         ? "bg-paper-paper text-ink-900 shadow-[inset_3px_0_0_0_var(--color-primary)]"
                         : "hover:bg-paper-paper/80",
@@ -126,6 +118,6 @@ export function CourseAssignmentSubmissionStudentSidebar({
           </ul>
         )}
       </div>
-    </aside>
+    </div>
   );
 }

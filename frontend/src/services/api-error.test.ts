@@ -46,6 +46,12 @@ describe('isUserFacingMessage', () => {
       isUserFacingMessage('Kode redeem ini khusus untuk alamat email rahasia@contoh.com.'),
     ).toBe(false)
   })
+
+  it('menerima pesan validasi panjang konten', () => {
+    expect(
+      isUserFacingMessage('Konten materi terlalu panjang (maksimal 500.000 karakter)'),
+    ).toBe(true)
+  })
 })
 
 describe('getApiErrorMessage', () => {
@@ -71,6 +77,12 @@ describe('getApiErrorMessage', () => {
 
     expect(getApiErrorMessage(error, fallback)).toBe(DEFAULT_ERROR_MESSAGES.serverError)
     expect(resolveActionError(error, fallback)).toBe(DEFAULT_ERROR_MESSAGES.serverError)
+  })
+
+  it('menampilkan pesan validasi lokal apa adanya', () => {
+    const message = 'Konten materi terlalu panjang (maksimal 500.000 karakter)'
+
+    expect(resolveActionError(new Error(message), 'Tugas gagal disimpan.')).toBe(message)
   })
 
   it('tidak pernah menampilkan pesan bawaan axios', () => {

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -8,7 +9,7 @@ import (
 // defaultErrorMessageByStatus adalah pesan cadangan yang selalu aman
 // ditampilkan ke pengguna ketika pesan dari handler tidak layak tampil.
 var defaultErrorMessageByStatus = map[int]string{
-	400: "Permintaan tidak dapat diproses. Periksa kembali data yang Anda kirim.",
+	400: "Data yang dikirim belum lengkap atau tidak valid. Periksa kembali isian Anda.",
 	401: "Sesi Anda sudah berakhir. Silakan masuk kembali.",
 	403: "Anda tidak memiliki akses untuk tindakan ini.",
 	404: "Data yang Anda cari tidak ditemukan.",
@@ -17,7 +18,7 @@ var defaultErrorMessageByStatus = map[int]string{
 	409: "Data ini sudah ada atau tidak dapat diproses saat ini.",
 	413: "Ukuran berkas terlalu besar.",
 	415: "Format berkas tidak didukung.",
-	422: "Data belum lengkap atau tidak valid.",
+	422: "Data yang dikirim belum lengkap atau tidak valid. Periksa kembali isian Anda.",
 	429: "Terlalu banyak permintaan. Coba lagi nanti.",
 	500: "Server sedang mengalami gangguan. Coba lagi beberapa saat lagi.",
 	502: "Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi.",
@@ -49,6 +50,7 @@ var errorMessageTranslations = map[string]string{
 	"Authorization header missing":                                               "Anda perlu masuk terlebih dahulu.",
 	"Invalid Authorization header format":                                        "Sesi Anda tidak valid. Silakan masuk lagi.",
 	"Avatar file size exceeds 5MB limit":                                         "Ukuran foto profil maksimal 5MB.",
+	"Cannot delete the last super admin":                                         "Super admin terakhir tidak dapat dihapus.",
 	"Cannot delete your own account":                                             "Anda tidak dapat menghapus akun sendiri.",
 	"Cannot grade quiz submission":                                               "Kuis dinilai otomatis dan tidak dapat dinilai manual.",
 	"Category is used by courses; archive them before deleting":                  "Kategori masih digunakan oleh kursus. Arsipkan kursus terkait sebelum menghapus.",
@@ -60,7 +62,7 @@ var errorMessageTranslations = map[string]string{
 	"Delete course access denied: Super Admin or Admin only":                     "Hanya super admin atau admin yang dapat menghapus kursus.",
 	"Email already registered":                                                   "Email sudah terdaftar.",
 	"Email cannot be empty":                                                      "Email wajib diisi.",
-	"File exceeds maximum size of 10MB":                                          "Ukuran berkas maksimal 10 MB.",
+	"File exceeds maximum size of 5MB":                                           "Ukuran berkas maksimal 5 MB.",
 	"Invalid credentials":                                                        "Email atau kata sandi salah.",
 	"Invalid email format":                                                       "Format email tidak valid.",
 	"Invalid lesson assignment payload":                                          "Data tugas tidak valid.",
@@ -69,9 +71,9 @@ var errorMessageTranslations = map[string]string{
 	"Invalid lesson payload":                                                     "Data materi tidak valid.",
 	"Invalid old password":                                                       "Kata sandi saat ini salah.",
 	"Invalid or unsupported avatar image":                                        "Format foto profil tidak didukung. Gunakan JPG, PNG, atau GIF.",
-	"Invalid request":                                                            "Permintaan tidak valid. Periksa kembali data yang Anda kirim.",
-	"Invalid request body":                                                       "Permintaan tidak valid. Periksa kembali data yang Anda kirim.",
-	"Invalid request data":                                                       "Permintaan tidak valid. Periksa kembali data yang Anda kirim.",
+	"Invalid request":                                                            "Data yang dikirim belum lengkap atau tidak valid. Periksa kembali isian Anda.",
+	"Invalid request body":                                                       "Data yang dikirim belum lengkap atau tidak valid. Periksa kembali isian Anda.",
+	"Invalid request data":                                                       "Data yang dikirim belum lengkap atau tidak valid. Periksa kembali isian Anda.",
 	"Invalid role. Must be one of: admin, mentor, student":                       "Peran pengguna tidak valid.",
 	"Invalid social links":                                                       "Tautan media sosial tidak valid.",
 	"Lesson assignment not found":                                                "Tugas pada materi ini tidak ditemukan.",
@@ -105,6 +107,7 @@ var errorMessageTranslations = map[string]string{
 	"Update course access denied: Super Admin or Admin only":                                 "Hanya super admin atau admin yang dapat mengubah kursus.",
 	"Update course status access denied: Super Admin or Admin only":                          "Hanya super admin atau admin yang dapat mengubah status kursus.",
 	"User not found":                                                                         "Pengguna tidak ditemukan.",
+	"User still has related data; deletion was canceled":                                     "Pengguna masih terhubung dengan data lain. Penghapusan dibatalkan.",
 	"You already submitted this assignment; use PUT /lessons/{id}/assignment/submission to update": "Anda sudah mengumpulkan tugas ini. Gunakan tombol perbarui jawaban.",
 	"You have already reviewed this course":                                                        "Anda sudah memberi ulasan untuk kursus ini.",
 	"You must be enrolled in this course":                                                          "Anda harus terdaftar di kursus ini.",
@@ -146,10 +149,110 @@ var technicalMessagePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\berror\b`),
 }
 
+// bindingFieldLabels memetakan nama field struct DTO ke label yang dilihat
+// pengguna. Dipakai agar error binding dari Gin/validator tidak berubah menjadi
+// pesan generik "Permintaan tidak valid" tanpa menyebut isian mana yang salah.
+var bindingFieldLabels = map[string]string{
+	"Title":           "Judul",
+	"Subtitle":        "Subtitle",
+	"Description":     "Deskripsi",
+	"CategoryUid":     "Kategori kursus",
+	"ClassTypeUid":    "Tipe kursus",
+	"CourseTypeUid":   "Tipe kursus",
+	"Level":           "Level",
+	"WhatYouLearn":    "Poin pembelajaran",
+	"Slot":            "Kuota peserta",
+	"Cover":           "Cover kursus",
+	"Name":            "Nama",
+	"Email":           "Email",
+	"Password":        "Kata sandi",
+	"OldPassword":     "Kata sandi saat ini",
+	"NewPassword":     "Kata sandi baru",
+	"Role":            "Peran pengguna",
+	"UserUids":        "Pengguna",
+	"MentorUids":      "Mentor",
+	"CourseUid":       "Kursus",
+	"ModuleUid":       "Modul",
+	"OrderIndex":      "Urutan",
+	"Code":            "Kode redeem",
+	"Body":            "Isi pesan",
+	"Comment":         "Komentar",
+	"Rating":          "Rating",
+	"TaskType":        "Tipe tugas",
+	"TaskDescription": "Deskripsi tugas",
+	"DeadlineAt":      "Batas waktu pengumpulan",
+	"Quiz":            "Soal kuis",
+	"Status":          "Status",
+	"ScorePercent":    "Nilai",
+	"OTP":             "Kode OTP",
+	"Token":           "Token",
+	"Caption":         "Caption",
+	"FileDescription": "Deskripsi file",
+	"InstructionNote": "Catatan instruksi",
+	"IsPublished":     "Status terbit",
+	"StartTime":       "Waktu mulai",
+	"EndTime":         "Waktu selesai",
+	"VideoUrl":        "URL video",
+	"ContentType":     "Tipe materi",
+	"Content":         "Konten materi",
+	"ContentVariants": "Varian konten materi",
+	"ReviewUid":       "Ulasan",
+	"ThreadUid":       "Diskusi",
+	"MaxUsage":        "Maksimal penggunaan",
+	"ExpiresAt":       "Tanggal kedaluwarsa",
+	"Phone":           "Nomor telepon",
+	"Bio":             "Bio",
+	"SocialLinks":     "Tautan media sosial",
+	"FileName":        "Nama file",
+	"File":            "Berkas",
+}
+
+var bindingFieldErrorPattern = regexp.MustCompile(`Field validation for '([^']+)' failed on the '([^']+)' tag`)
+
+// bindingFieldMessage mengubah detail validator Gin menjadi pesan yang
+// menyebut isian spesifik. Hanya dipakai jika field dikenali; selain itu
+// pemanggil memakai fallback umum.
+func bindingFieldMessage(detail string) (string, bool) {
+	matches := bindingFieldErrorPattern.FindStringSubmatch(detail)
+	if len(matches) < 3 {
+		return "", false
+	}
+
+	field := matches[1]
+	if dotIndex := strings.LastIndex(field, "."); dotIndex >= 0 {
+		field = field[dotIndex+1:]
+	}
+	if bracketIndex := strings.Index(field, "["); bracketIndex >= 0 {
+		field = field[:bracketIndex]
+	}
+
+	label, ok := bindingFieldLabels[field]
+	if !ok {
+		return "", false
+	}
+
+	switch matches[2] {
+	case "required":
+		return fmt.Sprintf("%s wajib diisi.", label), true
+	case "email":
+		return "Format email tidak valid.", true
+	case "url":
+		return fmt.Sprintf("Format %s tidak valid.", strings.ToLower(label)), true
+	default:
+		return fmt.Sprintf("%s tidak valid.", label), true
+	}
+}
+
 // normalizeErrorMessage mengubah pesan handler menjadi pesan yang aman dan
 // mudah dipahami pengguna. Pesan teknis atau berbahasa Inggris diganti dengan
-// terjemahan atau pesan default sesuai status HTTP.
-func normalizeErrorMessage(status int, raw string) string {
+// terjemahan, pesan field dari validator, atau pesan default sesuai status HTTP.
+func normalizeErrorMessage(status int, raw string, detail string) string {
+	// Error binding menyebut field yang salah, jadi lebih jelas daripada pesan
+	// handler yang generik seperti "Input tidak valid" / "Invalid request body".
+	if fieldMessage, ok := bindingFieldMessage(detail); ok {
+		return fieldMessage
+	}
+
 	message := strings.TrimSpace(raw)
 	if message != "" {
 		if translated, ok := errorMessageTranslations[message]; ok {

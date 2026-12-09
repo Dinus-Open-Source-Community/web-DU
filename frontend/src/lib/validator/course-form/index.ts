@@ -53,6 +53,23 @@ export function parseCourseUidParam(uid: string, fallback = 'Data kursus tidak v
 
 export function getCourseFormValidationMessage(values: CourseFormValues): string | null {
   const result = courseFormValuesSchema.safeParse(values)
-  if (!result.success) return getValidationMessage(result.error)
-  return null
+  if (result.success) return null
+
+  // Ambil satu pesan per field; issue lanjutan (mis. refine setelah min)
+  // biasanya hanya akibat dari issue pertama pada field yang sama.
+  const messageByPath = new Map<string, string>()
+  for (const issue of result.error.issues) {
+    const path = issue.path.join('.')
+    if (!messageByPath.has(path)) messageByPath.set(path, issue.message)
+  }
+
+  const messages = [...messageByPath.values()]
+  if (messages.length <= 1) return getValidationMessage(result.error)
+
+  // Tampilkan semua isian yang bermasalah sekaligus agar pengguna tidak
+  // memperbaiki form satu per satu.
+  const detail = messages
+    .map((message) => (message.endsWith('.') ? message : `${message}.`))
+    .join(' ')
+  return `Lengkapi form kursus: ${detail}`
 }

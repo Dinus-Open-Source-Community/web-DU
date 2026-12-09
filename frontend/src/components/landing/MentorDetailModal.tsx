@@ -10,9 +10,13 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { StickerTape, StickerSquiggle } from '@/components/playful/Stickers'
+import { MentorPortrait } from '@/components/landing/MentorPortrait'
 import { SOCIAL_ICONS } from '@/components/profile/SettingsSocialSection'
 import type { LandingMentor } from '@/lib/landing/mentors'
+import { getCourseInitial } from '@/lib/course-cover'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { socialPlatformLabel } from '@/lib/profile/social-links'
+import { formatRoleLabel } from '@/lib/user/initials'
 import { cn } from '@/lib/utils'
 import { ROUTES } from '@/lib/routes'
 import { fetchPublicMentor } from '@/services/mentor'
@@ -43,7 +47,10 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
   })
   const assignments = detailQuery.data?.assignments ?? mentor.assignments ?? []
   const resolvedRole = detailQuery.data?.role || mentor.role
-  const roleDisplay = resolvedRole && resolvedRole !== 'mentor' ? resolvedRole : 'Mentor Praktisi'
+  const roleDisplay =
+    resolvedRole && resolvedRole !== 'mentor'
+      ? formatRoleLabel(resolvedRole)
+      : 'Mentor Praktisi'
   const resolvedName = detailQuery.data?.name || mentor.name
   const resolvedPhoto = detailQuery.data?.avatar_url || mentor.photo
   const resolvedEmail = detailQuery.data?.email || mentor.email
@@ -94,14 +101,10 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                       FALLBACK_BG[index % FALLBACK_BG.length],
                     )}
                   >
-                    <img
-                      src={resolvedPhoto}
-                      alt={`${resolvedName} — ${resolvedRole}`}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-[center_25%]"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
+                    <MentorPortrait
+                      name={resolvedName}
+                      photo={resolvedPhoto}
+                      initialsClassName="sm:text-7xl"
                     />
                   </div>
 
@@ -238,21 +241,35 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                         Memuat kurikulum kelas...
                       </li>
                     ) : assignments.length > 0 ? (
-                      assignments.map((course) => (
+                      assignments.map((course) => {
+                        const thumbnail = normalizeStorageFileReference(
+                          course.thumbnail_url || course.cover_url,
+                        )
+                        return (
                         <li key={course.course_uid}>
                           <Link
                             to={ROUTES.courseDetail(course.course_uid)}
                             className="group flex items-center gap-3.5 rounded-xl border-2 border-ink-900 bg-paper-white p-2.5 text-sm font-medium text-ink-900 shadow-paper transition-colors hover:bg-paper-panel outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
                           >
-                            <img
-                              src={course.thumbnail_url || course.cover_url}
-                              alt=""
-                              loading="lazy"
-                              className="size-14 sm:size-16 shrink-0 rounded-lg border border-ink-900/20 object-cover shadow-2xs"
-                              onError={(event) => {
-                                event.currentTarget.style.display = 'none'
-                              }}
-                            />
+                            <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-ink-900/20 bg-paper-paper shadow-2xs sm:size-16">
+                              <span
+                                className="font-display text-xl font-bold text-ink-500"
+                                aria-hidden
+                              >
+                                {getCourseInitial(course.course_title)}
+                              </span>
+                              {thumbnail ? (
+                                <img
+                                  src={thumbnail}
+                                  alt=""
+                                  loading="lazy"
+                                  className="absolute inset-0 size-full object-cover"
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = 'none'
+                                  }}
+                                />
+                              ) : null}
+                            </span>
                             <div className="min-w-0 flex-1 pr-2">
                               <span className="block truncate font-display text-sm sm:text-base font-bold text-ink-900">
                                 {course.course_title}
@@ -266,7 +283,8 @@ export default function MentorDetailModal({ mentor, index = 0, children }: Mento
                             </span>
                           </Link>
                         </li>
-                      ))
+                        )
+                      })
                     ) : (
                       <li className="rounded-xl border border-dashed border-ink-900/20 bg-paper-panel p-4 text-center font-mono text-xs text-ink-500">
                         Belum ada kelas aktif yang ditugaskan saat ini.

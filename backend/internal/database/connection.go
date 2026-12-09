@@ -63,6 +63,7 @@ func ConnectDB() {
 		&entity.LessonAssignment{},
 		&entity.LessonAssignmentSubmission{},
 		&entity.LessonAssignmentSubmissionAttempt{},
+		&entity.LessonAssignmentView{},
 		&entity.Enrollment{},
 		&entity.CourseReview{},
 		&entity.CourseReviewReply{},
@@ -72,10 +73,13 @@ func ConnectDB() {
 		&entity.CourseQaReply{},
 		&entity.OTP{},
 		&entity.EmailChangeRequest{},
+		&entity.PasswordResetRequest{},
 		&entity.RedeemCode{},
 		&entity.RedeemCodeUsage{},
 	)
 	dropLegacyCourseSlugColumn(DB)
+	NormalizeStoredUserNames(DB)
+	ResetDraftCourseProgress(DB)
 	log.Println("[Success] Berhasil terhubung ke database")
 }
 

@@ -1,4 +1,5 @@
 import type { RichTextContentFormat } from '@/lib/types/rich-text'
+import { normalizeLessonScheduleIso } from './datetime-local'
 import type { EditableLesson } from './types'
 
 export type LessonContentBaseline = {
@@ -8,6 +9,9 @@ export type LessonContentBaseline = {
   videoHtml: string
   videoFormat: RichTextContentFormat
   videoUrl: string
+  status: string
+  startTime: string
+  endTime: string
 }
 
 export type AssignmentBaseline = {
@@ -89,7 +93,17 @@ export function normalizeRichText(html?: string | null): string {
   )
 }
 
-type LessonContentVariantSnapshot = Omit<LessonContentBaseline, 'contentType'>
+type LessonContentVariantSnapshot = Omit<
+  LessonContentBaseline,
+  'contentType' | 'status' | 'startTime' | 'endTime'
+>
+
+function lessonScheduleSnapshot(lesson: EditableLesson) {
+  return {
+    startTime: normalizeLessonScheduleIso(lesson.start_time),
+    endTime: normalizeLessonScheduleIso(lesson.end_time),
+  }
+}
 
 function lessonContentVariantSnapshot(
   lesson: EditableLesson,
@@ -120,6 +134,8 @@ export function createLessonContentBaseline(
   return {
     contentType: lesson.contentType,
     ...lessonContentVariantSnapshot(lesson),
+    status: lesson.status ?? 'DRAFT',
+    ...lessonScheduleSnapshot(lesson),
   }
 }
 
@@ -132,13 +148,18 @@ export function isLessonContentEqual(
 
   const snapshotA = lessonContentVariantSnapshot(a)
   const snapshotB = lessonContentVariantSnapshot(b)
+  const scheduleA = lessonScheduleSnapshot(a)
+  const scheduleB = lessonScheduleSnapshot(b)
 
   return (
     snapshotA.textHtml === snapshotB.textHtml &&
     snapshotA.textFormat === snapshotB.textFormat &&
     snapshotA.videoHtml === snapshotB.videoHtml &&
     snapshotA.videoFormat === snapshotB.videoFormat &&
-    snapshotA.videoUrl.trim() === snapshotB.videoUrl.trim()
+    snapshotA.videoUrl.trim() === snapshotB.videoUrl.trim() &&
+    (a.status ?? 'DRAFT') === (b.status ?? 'DRAFT') &&
+    scheduleA.startTime === scheduleB.startTime &&
+    scheduleA.endTime === scheduleB.endTime
   )
 }
 
@@ -150,13 +171,17 @@ export function isLessonContentChanged(
   if (current.contentType !== baseline.contentType) return true
 
   const snapshot = lessonContentVariantSnapshot(current)
+  const schedule = lessonScheduleSnapshot(current)
 
   return (
     snapshot.textHtml !== baseline.textHtml ||
     snapshot.textFormat !== baseline.textFormat ||
     snapshot.videoHtml !== baseline.videoHtml ||
     snapshot.videoFormat !== baseline.videoFormat ||
-    snapshot.videoUrl.trim() !== baseline.videoUrl.trim()
+    snapshot.videoUrl.trim() !== baseline.videoUrl.trim() ||
+    (current.status ?? 'DRAFT') !== baseline.status ||
+    schedule.startTime !== baseline.startTime ||
+    schedule.endTime !== baseline.endTime
   )
 }
 
@@ -215,7 +240,7 @@ export function isAssignmentEqual(
 ): boolean {
   if (a === b) return true
   if (Boolean(a.hasHomework) !== Boolean(b.hasHomework)) return false
-  if ((a.homeworkTitle ?? '').trim() !== (b.homeworkTitle ?? '').trim()) return false
+  if ((a.homeworkTitle ?? '') !== (b.homeworkTitle ?? '')) return false
   if ((a.homeworkType ?? 'text') !== (b.homeworkType ?? 'text')) return false
 
   const descA = normalizeRichText(a.homeworkDescriptionHtml)

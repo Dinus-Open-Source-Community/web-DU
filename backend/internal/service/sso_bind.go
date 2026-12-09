@@ -177,7 +177,7 @@ func currentSSOBindUser(c *gin.Context) (*entity.User, bool) {
 	}
 
 	var user entity.User
-	if err := database.DB.Select("uid", "name", "email").First(&user, uid).Error; err != nil {
+	if err := database.DB.Select("uid", "name", "email", "google_sub").First(&user, uid).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"success": false,
 			"message": "Pengguna tidak ditemukan",

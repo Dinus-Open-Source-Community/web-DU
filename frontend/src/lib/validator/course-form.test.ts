@@ -43,6 +43,22 @@ describe('getCourseFormValidationMessage', () => {
     }
   })
 
+  it('menyebut semua isian yang kosong sekaligus', () => {
+    const message = getCourseFormValidationMessage(
+      buildValues({ categoryUid: '', courseTypeUid: '' }),
+    )
+
+    expect(message).toContain('Lengkapi form kursus:')
+    expect(message).toContain('Kategori kursus wajib dipilih')
+    expect(message).toContain('Tipe kursus wajib dipilih')
+  })
+
+  it('menyebut konteks kursus saat judul kosong', () => {
+    expect(getCourseFormValidationMessage(buildValues({ title: '' }))).toBe(
+      'Judul kursus wajib diisi',
+    )
+  })
+
   it('lolos untuk nilai form yang lengkap', () => {
     expect(getCourseFormValidationMessage(buildValues())).toBeNull()
   })

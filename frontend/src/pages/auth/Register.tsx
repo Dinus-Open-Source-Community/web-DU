@@ -13,6 +13,7 @@ import { GlobalInput } from '@/components/shared/Input'
 import OauthButton from '@/components/shared/OauthButton'
 import { Button } from '@/components/ui/button'
 import AuthLayout from '@/components/layouts/AuthLayouts'
+import { useAuthProviders } from '@/hooks/use-user'
 import { Message, resolveActionError } from '@/lib/Message'
 import { EvaluatePassword } from '@/lib/func/func'
 import { ROUTES } from '@/lib/routes'
@@ -24,6 +25,8 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signUp, startGoogleOAuth, startDoscomSSO } = useAuth()
+  const authProviders = useAuthProviders()
+  const hasOAuth = authProviders.data?.google === true || authProviders.data?.doscom === true
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [name, setName] = useState('')
@@ -46,10 +49,29 @@ export default function RegisterPage() {
         { name, email, password, confirmPassword },
         Message.common.validationFailed,
       )
-      await signUp(payload)
-      toast.success('Pendaftaran berhasil! Silakan periksa email kamu untuk kode OTP verifikasi.')
+      const result = await signUp(payload)
+      const otpSent = result.otp_sent !== false
+      const retryAfter = result.retry_after ?? 0
+
+      if (otpSent) {
+        toast.success('Pendaftaran berhasil! Silakan periksa email kamu untuk kode OTP verifikasi.')
+      } else if (retryAfter > 0) {
+        toast.error(
+          `Kode OTP sebelumnya masih berlaku. Tunggu ${retryAfter} detik untuk meminta kode baru.`,
+        )
+      } else {
+        toast.error(
+          'Akun berhasil dibuat, tetapi kode OTP gagal dikirim. Silakan kirim ulang kode dari halaman verifikasi.',
+        )
+      }
+
       navigate(ROUTES.verifyOtp, {
-        state: { email: payload.email, from: location.state?.from },
+        state: {
+          email: payload.email,
+          from: location.state?.from,
+          otpSent,
+          retryAfter,
+        },
       })
     } catch (err) {
       toast.error(
@@ -175,21 +197,26 @@ export default function RegisterPage() {
             )}
           </Button>
 
-          <AuthDivider label="Atau daftar dengan" />
+          {hasOAuth ? (
+            <>
+              <AuthDivider label="Atau daftar dengan" />
 
-          <OauthButton
-            isSubmitting={isSubmitting}
-            onGoogleSignIn={() => {
-              const from = resolveSafeRedirectPath(location.state?.from, '')
-              if (from) sessionStorage.setItem('auth-redirect-path', from)
-              startGoogleOAuth()
-            }}
-            onDoscomSignIn={() => {
-              const from = resolveSafeRedirectPath(location.state?.from, '')
-              if (from) sessionStorage.setItem('auth-redirect-path', from)
-              startDoscomSSO()
-            }}
-          />
+              <OauthButton
+                isSubmitting={isSubmitting}
+                providers={authProviders.data}
+                onGoogleSignIn={() => {
+                  const from = resolveSafeRedirectPath(location.state?.from, '')
+                  if (from) sessionStorage.setItem('auth-redirect-path', from)
+                  startGoogleOAuth()
+                }}
+                onDoscomSignIn={() => {
+                  const from = resolveSafeRedirectPath(location.state?.from, '')
+                  if (from) sessionStorage.setItem('auth-redirect-path', from)
+                  startDoscomSSO()
+                }}
+              />
+            </>
+          ) : null}
         </form>
       </AuthFormPanel>
     </AuthLayout>

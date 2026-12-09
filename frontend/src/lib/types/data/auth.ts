@@ -20,6 +20,8 @@ export interface IAuthTokenResponse {
 export interface IRegisterResponse {
   email?: string
   requires_verification?: boolean
+  otp_sent?: boolean
+  retry_after?: number
   token?: string
   expires_at?: string
 }
@@ -31,6 +33,15 @@ export interface IVerifyOtpPayload {
 
 export interface IResendOtpPayload {
   email: string
+}
+
+export interface IForgotPasswordPayload {
+  email: string
+}
+
+export interface IResetPasswordPayload {
+  token: string
+  password: string
 }
 
 export interface IAuthUser {
@@ -62,4 +73,10 @@ export interface IAuthResult {
 export interface IOAuthTokenPayload {
   token: string
   expiresAt?: string
+}
+
+/** Provider login/bind yang kredensialnya tersedia di server. */
+export interface IAuthProviders {
+  google: boolean
+  doscom: boolean
 }

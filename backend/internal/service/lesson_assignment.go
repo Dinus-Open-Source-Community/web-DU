@@ -154,6 +154,84 @@ func GetLessonAssignmentFunc(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Lesson assignment retrieved successfully", "data": assignment, "error": nil})
 }
 
+// @Summary      Mark assignment menu as opened (Student)
+// @Description  Record that the authenticated student opened the assignment menu. Opened assignments count toward course progress even before submission.
+// @Tags         Lesson Assignment
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id  path  string  true  "Lesson UID"
+// @Success      200  {object}  map[string]any  "Assignment already marked as opened"
+// @Success      201  {object}  map[string]any  "Assignment marked as opened"
+// @Failure      403  {object}  map[string]any  "Access denied: must be enrolled in the course"
+// @Failure      404  {object}  map[string]any  "Lesson, module, or published assignment not found"
+// @Router       /lessons/{id}/assignment/view [post]
+func MarkLessonAssignmentViewedFunc(c *gin.Context) {
+	user, ok := getAuthenticatedUser(c)
+	if !ok {
+		return
+	}
+
+	lesson, module, ok := loadLessonAndModuleForAssignment(c)
+	if !ok {
+		return
+	}
+
+	var assignment entity.LessonAssignment
+	if err := database.DB.
+		Where("lesson_uid = ? AND status = ?", lesson.Uid, entity.LessonAssignmentStatusTerbit).
+		First(&assignment).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Published assignment not found", "data": nil, "error": err.Error()})
+		return
+	}
+
+	if hasAdminAccess(user.Role) || user.Role == entity.MentorRole {
+		c.JSON(http.StatusOK, gin.H{"success": true, "message": "Assignment view not tracked for admin/mentor role", "data": nil, "error": nil})
+		return
+	}
+
+	if !ensureCourseActiveForStudent(c, module.CourseUid) {
+		return
+	}
+
+	var enrollment entity.Enrollment
+	if err := database.DB.
+		Where("user_uid = ? AND course_uid = ? AND status IN ?", user.Uid, module.CourseUid, []entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted}).
+		First(&enrollment).Error; err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Access denied: you must be enrolled in this course", "data": nil, "error": nil})
+		return
+	}
+
+	var existing entity.LessonAssignmentView
+	err := database.DB.
+		Where("lesson_assignment_uid = ? AND user_uid = ?", assignment.Uid, user.Uid).
+		First(&existing).Error
+	if err == nil {
+		c.JSON(http.StatusOK, gin.H{"success": true, "message": "Assignment already marked as opened", "data": existing, "error": nil})
+		return
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to check assignment view", "data": nil, "error": err.Error()})
+		return
+	}
+
+	view := entity.LessonAssignmentView{
+		LessonAssignmentUid: assignment.Uid,
+		UserUid:             user.Uid,
+	}
+	if err := database.DB.Create(&view).Error; err != nil {
+		if isPostgresUniqueViolation(err) {
+			_ = database.DB.Where("lesson_assignment_uid = ? AND user_uid = ?", assignment.Uid, user.Uid).First(&existing).Error
+			c.JSON(http.StatusOK, gin.H{"success": true, "message": "Assignment already marked as opened", "data": existing, "error": nil})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to mark assignment as opened", "data": nil, "error": err.Error()})
+		return
+	}
+
+	cache.InvalidateNamespaces(cache.NamespaceAssignmentConfig, cache.NamespaceCourseDetail)
+	c.JSON(http.StatusCreated, gin.H{"success": true, "message": "Assignment marked as opened", "data": view, "error": nil})
+}
+
 // @Summary      Update lesson assignment (Admin/Mentor)
 // @Description  Update assignment configuration for a lesson.
 // @Tags         Lesson Assignment
@@ -261,6 +339,10 @@ func deleteLessonAssignmentWithCascadeTx(tx *gorm.DB, lessonUID uuid.UUID) error
 		}
 	}
 
+	if err := tx.Where("lesson_assignment_uid IN ?", assignmentIDs).Delete(&entity.LessonAssignmentView{}).Error; err != nil {
+		return err
+	}
+
 	return tx.Where("uid IN ?", assignmentIDs).Delete(&entity.LessonAssignment{}).Error
 }
 
@@ -323,6 +405,14 @@ func loadLessonAndModuleForAssignment(c *gin.Context) (entity.Lesson, entity.Mod
 	var module entity.Module
 	if err := database.DB.First(&module, lesson.ModuleUid).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
+		return entity.Lesson{}, entity.Module{}, false
+	}
+
+	user, ok := getAuthenticatedUser(c)
+	if !ok {
+		return entity.Lesson{}, entity.Module{}, false
+	}
+	if !ensureLessonPublishedForStudent(c, user, lesson) {
 		return entity.Lesson{}, entity.Module{}, false
 	}
 
@@ -526,7 +616,7 @@ func UploadLessonAssignmentImageFunc(c *gin.Context) {
 	}
 
 	bucket := utils.GetBucketAssignments()
-	url, err := utils.UploadFile(file, bucket)
+	url, err := utils.UploadFileForUser(file, bucket, user.Uid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -614,7 +704,7 @@ func UploadLessonAssignmentAttachmentFunc(c *gin.Context) {
 	}
 
 	bucket := utils.GetBucketAssignments()
-	url, err := utils.UploadFile(file, bucket)
+	url, err := utils.UploadFileForUser(file, bucket, user.Uid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

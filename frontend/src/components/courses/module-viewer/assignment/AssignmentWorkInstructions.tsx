@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 
-import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { parseLessonContent } from '@/lib/rich-text'
 import type { LessonDetailAssignment } from '@/lib/types/lesson'
@@ -38,8 +38,9 @@ export function AssignmentWorkInstructions({ assignment, theme }: AssignmentWork
         <ul className="space-y-2">
           {attachments.map((attachment, index) => (
             <li key={`${attachment.url}-${index}`}>
-              <SafeExternalLink
+              <ProtectedFileLink
                 href={attachment.url}
+                fileName={attachment.name}
                 className={cn(
                   'inline-flex items-center gap-1.5 text-sm font-medium hover:underline',
                   isDark ? 'text-sky-300' : 'text-primary',
@@ -47,7 +48,7 @@ export function AssignmentWorkInstructions({ assignment, theme }: AssignmentWork
               >
                 <ExternalLink className="size-3.5" aria-hidden />
                 {attachment.name || attachment.url}
-              </SafeExternalLink>
+              </ProtectedFileLink>
             </li>
           ))}
         </ul>

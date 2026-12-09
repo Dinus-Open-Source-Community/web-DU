@@ -96,6 +96,14 @@ func main() {
 	// Setup all routes
 	setup.SetupAllRoutes(r)
 
+	// Health check ringan untuk Docker/uptime probe. Jangan memakai Swagger
+	// sebagai target health check karena memuat HTML dokumentasi.
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status": "ok",
+		})
+	})
+
 	// Swagger endpoint (dynamic host/scheme for devtunnels/https)
 	r.GET("/swagger/*any", func(c *gin.Context) {
 		forwardedProto := strings.ToLower(c.GetHeader("X-Forwarded-Proto"))

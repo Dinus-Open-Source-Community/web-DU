@@ -2,7 +2,7 @@ import { CheckCircle2, ClipboardList, ExternalLink } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
-import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { getAssignmentDeadlineAt } from '@/lib/lesson-assignment/assignment-rules'
 import { formatAssignmentDeadlineLabel } from '@/lib/lesson-assignment/deadline-format'
 import { normalizeQuizPayload } from '@/lib/lesson-assignment/quiz-payload'
@@ -122,8 +122,9 @@ export function LessonAssignmentOverview({
               <ul className="space-y-2">
                 {instructionAttachments.map((attachment, index) => (
                   <li key={`${attachment.url}-${index}`}>
-                    <SafeExternalLink
+                    <ProtectedFileLink
                       href={attachment.url}
+                      fileName={attachment.name}
                       className={cn(
                         'inline-flex items-center gap-1.5 text-sm font-medium hover:underline',
                         isDark ? 'text-sky-300' : 'text-primary',
@@ -131,7 +132,7 @@ export function LessonAssignmentOverview({
                     >
                       <ExternalLink className="size-3.5" aria-hidden />
                       {attachment.name || attachment.url}
-                    </SafeExternalLink>
+                    </ProtectedFileLink>
                   </li>
                 ))}
               </ul>

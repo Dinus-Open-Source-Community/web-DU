@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { isPassThroughDisplayUrl } from '@/lib/files/display-url'
 import { parseProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { fetchProtectedFileObjectUrl } from '@/services/file-proxy'
 
 import { protectedFileKeys } from './file-keys'
@@ -22,7 +23,8 @@ export function useProtectedFile(
 ) {
   const { enabled = true } = options
   const authEnabled = useProtectedFilesEnabled()
-  const trimmedReference = fileReference?.trim() ?? ''
+  const trimmedReference =
+    normalizeStorageFileReference(fileReference) ?? ''
   const isPassThrough = isPassThroughDisplayUrl(trimmedReference)
   const parsed = useMemo(
     () =>

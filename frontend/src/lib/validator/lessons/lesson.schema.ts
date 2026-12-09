@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { getLessonScheduleValidationError } from '@/lib/course-edit/datetime-local'
 import { isYoutubeLiveUrl, normalizeYoutubeWatchUrl } from '@/lib/tiptap-media'
-import { beResolvableUidSchema, lessonTitleSchema } from '../common'
+import { lessonTitleSchema, resolvableUidSchema } from '../common'
 import { richTextContentFormatSchema, richTextEnvelopeSchema } from './rich-text.schema'
 
 /** Selaras `backend/internal/service/lessons.go` — youtubeURLRegex */
@@ -10,7 +11,11 @@ export const lessonDeliveryTypeSchema = z.enum(['text', 'video'], {
   message: 'Tipe materi tidak valid',
 })
 
-export const uidSchema = beResolvableUidSchema
+export const lessonStatusSchema = z.enum(['DRAFT', 'TERBIT', 'DITUTUP'], {
+  message: 'Status materi tidak valid',
+})
+
+export const uidSchema = resolvableUidSchema('Modul')
 
 export const orderIndexSchema = z
   .number({ message: 'Urutan materi wajib diisi' })
@@ -22,7 +27,7 @@ export const rfc3339DateTimeSchema = z
   .string()
   .trim()
   .min(1)
-  .refine((value) => !Number.isNaN(Date.parse(value)), 'Format waktu tidak valid')
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'Format waktu materi tidak valid')
 
 export const youtubeUrlSchema = z
   .string({ message: 'URL video YouTube wajib diisi' })
@@ -40,7 +45,7 @@ const optionalRfc3339Schema = z.union([rfc3339DateTimeSchema, z.literal('')]).op
 
 export const lessonContentVariantSchema = z
   .object({
-    contentHtml: z.string().max(500_000, 'Konten terlalu panjang').default(''),
+    contentHtml: z.string().default(''),
     contentFormat: richTextContentFormatSchema,
     videoUrl: z.string().max(2048).optional(),
   })
@@ -133,7 +138,8 @@ export const lessonPayloadInputSchema = z
     title: lessonTitleSchema,
     order_index: orderIndexSchema,
     deliveryType: lessonDeliveryTypeSchema,
-    contentHtml: z.string().max(500_000, 'Konten terlalu panjang').optional(),
+    status: lessonStatusSchema.optional(),
+    contentHtml: z.string().optional(),
     contentFormat: richTextContentFormatSchema.optional(),
     contentVariants: lessonContentVariantsSchema.optional(),
     videoUrl: z.string().max(2048).optional(),
@@ -141,6 +147,18 @@ export const lessonPayloadInputSchema = z
     end_time: optionalRfc3339Schema,
   })
   .superRefine((data, ctx) => {
+    const scheduleError = getLessonScheduleValidationError(
+      data.start_time,
+      data.end_time,
+    )
+    if (scheduleError) {
+      ctx.addIssue({
+        code: 'custom',
+        message: scheduleError,
+        path: ['end_time'],
+      })
+    }
+
     if (data.deliveryType === 'text') {
       const html = (data.contentHtml ?? '').trim()
       if (!html) {
@@ -204,6 +222,7 @@ export const lessonCreateRequestSchema = z
     module_uid: uidSchema,
     title: lessonTitleSchema,
     content_type: lessonDeliveryTypeSchema.optional(),
+    status: lessonStatusSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
     content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional().default(''),
@@ -245,6 +264,7 @@ export const lessonUpdateRequestSchema = z
     module_uid: uidSchema.optional(),
     title: lessonTitleSchema.optional(),
     content_type: lessonDeliveryTypeSchema.optional(),
+    status: lessonStatusSchema.optional(),
     content: richTextEnvelopeSchema.nullable().optional(),
     content_variants: lessonContentVariantsSchema.nullable().optional(),
     video_url: z.string().max(2048).optional(),

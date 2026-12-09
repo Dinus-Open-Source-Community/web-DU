@@ -34,14 +34,14 @@ type LessonAssignment struct {
 	TaskType                 LessonAssignmentTaskType `gorm:"type:varchar(20);default:'text';not null" json:"task_type"`
 	TaskDescription          json.RawMessage          `gorm:"type:jsonb" json:"task_description"`
 	QuizPayload              json.RawMessage          `gorm:"type:jsonb" json:"quiz_payload"`
-	AllowFileSubmission      bool                     `gorm:"default:true" json:"allow_file_submission"`
-	AllowPlainTextSubmission bool                     `gorm:"default:false" json:"allow_plain_text_submission"`
-	AllowRichTextSubmission  bool                     `gorm:"default:true" json:"allow_rich_text_submission"`
-	RequireFileDescription   bool                     `gorm:"default:false" json:"require_file_description"`
+	AllowFileSubmission      bool                     `gorm:"not null" json:"allow_file_submission"`
+	AllowPlainTextSubmission bool                     `gorm:"not null" json:"allow_plain_text_submission"`
+	AllowRichTextSubmission  bool                     `gorm:"not null" json:"allow_rich_text_submission"`
+	RequireFileDescription   bool                     `gorm:"not null" json:"require_file_description"`
 	InstructionAttachments   json.RawMessage          `gorm:"type:jsonb" json:"instruction_attachments"`
 	DeadlineAt               time.Time                `json:"deadline_at"`
 	Status                   LessonAssignmentStatus   `gorm:"type:varchar(20);default:'DRAFT';not null" json:"status"`
-	AutoCloseAfterDeadline   bool                     `gorm:"default:true" json:"auto_close_after_deadline"`
+	AutoCloseAfterDeadline   bool                     `gorm:"not null" json:"auto_close_after_deadline"`
 	AllowResubmit            bool                     `gorm:"default:false" json:"allow_resubmit"`
 	MaxResubmitCount         *int                     `json:"max_resubmit_count"`
 	CreatedAt                time.Time                `gorm:"autoCreateTime" json:"created_at"`

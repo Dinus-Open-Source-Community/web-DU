@@ -7,6 +7,7 @@ export const courseKeys = {
   adminList: (params?: IQueryParamsPayload) => ['courses', 'admin', params] as const,
   infiniteList: (params?: IQueryParamsPayload) => ['courses', 'infinite', params] as const,
   detail: (uid: string) => ['courses', uid] as const,
+  staffDetail: (uid: string) => ['courses', 'staff', uid] as const,
   students: (courseUid: string, params?: IQueryParamsPayload) =>
     ['course-students', courseUid, params] as const,
   candidateStudents: (courseUid: string, params?: IQueryParamsPayload) =>
@@ -58,7 +59,9 @@ export const adminDashboardKeys = {
 
 export const authKeys = {
   session: ['auth', 'session'] as const,
+  providers: ['auth', 'providers'] as const,
   doscomBindStatus: ['auth', 'doscom-bind-status'] as const,
+  googleBindStatus: ['auth', 'google-bind-status'] as const,
 }
 
 export const userManageKeys = {
