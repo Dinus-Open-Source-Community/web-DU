@@ -13,7 +13,9 @@ import { cn } from '@/lib/utils'
 import { CourseParticipantStatusBadge } from '../ui/badge'
 import { CourseDetailTabSectionIntro } from './course-detail-manage/CourseDetailTabSectionIntro'
 import { useCourseStudents } from '@/hooks/use-course'
+import { useRemoveCourseParticipant } from '@/hooks/use-course-mutations'
 import { AddCourseParticipantDialog } from './AddCourseParticipantDialog'
+import { ConfirmDialog } from './ConfirmDialog'
 import { useAuth } from '@/providers/auth-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -39,6 +41,23 @@ export function CourseParticipantsSection({
 
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [pendingRemoveParticipant, setPendingRemoveParticipant] =
+    useState<IMentorCourseStudent | null>(null)
+  const removeParticipant = useRemoveCourseParticipant()
+  const canRemoveParticipants = isManageAllowed && isCourseActive
+
+  const handleConfirmRemoveParticipant = () => {
+    if (!pendingRemoveParticipant) return
+    void removeParticipant
+      .mutateAsync({
+        courseUid,
+        studentUid: pendingRemoveParticipant.student_uid,
+      })
+      .then(() => setPendingRemoveParticipant(null))
+      .catch(() => {
+        // Pesan kegagalan sudah ditampilkan oleh hook mutasi.
+      })
+  }
 
   useEffect(() => {
     setCurrentPage(1)
@@ -123,6 +142,11 @@ export function CourseParticipantsSection({
                       Kemajuan belajar
                     </span>
                   </TableHead>
+                  {canRemoveParticipants ? (
+                    <TableHead className={cn('px-5 py-3 text-right', manageDetailLayout.tableHead)}>
+                      Kelola
+                    </TableHead>
+                  ) : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -150,6 +174,20 @@ export function CourseParticipantsSection({
                     <TableCell className="min-w-44 px-5 py-4">
                       <ProgressBar value={student.progress} />
                     </TableCell>
+                    {canRemoveParticipants ? (
+                      <TableCell className="px-5 py-4 text-right">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-xl border-line-light px-3 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          disabled={removeParticipant.isPending}
+                          onClick={() => setPendingRemoveParticipant(student)}
+                        >
+                          Hapus
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>
@@ -193,6 +231,18 @@ export function CourseParticipantsSection({
                         <p className={manageDetailLayout.tableHead}>Kemajuan belajar</p>
                         <ProgressBar value={student.progress} />
                       </div>
+                      {canRemoveParticipants ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-4 h-9 w-full rounded-xl border-line-light text-sm font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          disabled={removeParticipant.isPending}
+                          onClick={() => setPendingRemoveParticipant(student)}
+                        >
+                          Hapus peserta
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </li>
@@ -217,6 +267,22 @@ export function CourseParticipantsSection({
           </div>
         </>
       )}
+
+      {pendingRemoveParticipant ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setPendingRemoveParticipant(null)
+          }}
+          title="Hapus peserta dari kursus?"
+          description={`${pendingRemoveParticipant.student_name} akan dihapus dari kursus ini beserta riwayat progres belajarnya.`}
+          confirmLabel={removeParticipant.isPending ? 'Menghapus...' : 'Hapus peserta'}
+          cancelLabel="Batal"
+          variant="destructive"
+          onConfirm={handleConfirmRemoveParticipant}
+          onCancel={() => setPendingRemoveParticipant(null)}
+        />
+      ) : null}
     </div>
   )
 }

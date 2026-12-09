@@ -325,3 +325,16 @@ export async function addCourseParticipants(
   )
   return unwrapApiResponse(response.data, 'Gagal menambahkan peserta ke kursus')
 }
+
+export interface RemoveCourseParticipantResponse {
+  course_uid: string
+  student_uid: string
+}
+
+export async function removeCourseParticipant(courseUid: string, studentUid: string) {
+  const validatedUid = parseCourseUidParam(courseUid)
+  const response = await api.delete<IResponse<RemoveCourseParticipantResponse>>(
+    API_ROUTES.courses.removeParticipantByUid(validatedUid, studentUid),
+  )
+  return unwrapApiResponse(response.data, 'Gagal menghapus peserta dari kursus')
+}

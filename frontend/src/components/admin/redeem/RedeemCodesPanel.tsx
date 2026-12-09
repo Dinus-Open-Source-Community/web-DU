@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { DashboardError } from '@/components/Admin/Dashboard/DashboardError'
 import { GenerateRedeemCodeDialog } from '@/components/admin/redeem/GenerateRedeemCodeDialog'
-import { RedeemCodesPageSkeleton } from '@/components/admin/redeem/RedeemCodesSkeleton'
+import { RedeemCodesTableSkeleton } from '@/components/admin/redeem/RedeemCodesSkeleton'
 import { UserIdentityCell } from '@/components/admin/user-manage/UserIdentityCell'
 import { Button } from '@/components/ui/button'
 import {
@@ -339,10 +339,6 @@ export function RedeemCodesPanel() {
     }
   }
 
-  if (isLoading) {
-    return <RedeemCodesPageSkeleton variant={isMentor ? 'mentor' : 'admin'} />
-  }
-
   return (
     <>
       {/* Header Section */}
@@ -504,7 +500,9 @@ export function RedeemCodesPanel() {
       )}
 
       {/* Data Table */}
-      {isError ? (
+      {isLoading ? (
+        <RedeemCodesTableSkeleton variant="admin" rows={pageSize} />
+      ) : isError ? (
         <DashboardError
           message={resolveActionError(error, 'Gagal memuat daftar kode redeem.')}
           onRetry={() => void refetch()}

@@ -15,6 +15,7 @@ import {
   createCourse,
   createCourseReview,
   deleteCourse,
+  removeCourseParticipant,
   replyToCourseReview,
   updateCourse,
   updateCourseStatus,
@@ -212,6 +213,30 @@ export function useAddCourseParticipants() {
     },
     onError: (error: Error) => {
       toast.error(resolveActionError(error, 'Gagal menambahkan peserta ke kursus'))
+    },
+  })
+}
+
+export function useRemoveCourseParticipant() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      courseUid,
+      studentUid,
+    }: {
+      courseUid: string
+      studentUid: string
+    }) => removeCourseParticipant(courseUid, studentUid),
+    onSuccess: (_data, { courseUid }) => {
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseUid) })
+      void queryClient.invalidateQueries({ queryKey: ['course-students', courseUid] })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.candidateStudents(courseUid) })
+      toast.success(Message.course.participantRemoved)
+    },
+    onError: (error: Error) => {
+      toast.error(resolveActionError(error, Message.course.participantRemoveFailed))
     },
   })
 }

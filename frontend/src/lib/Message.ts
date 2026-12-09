@@ -77,6 +77,8 @@ export const Message = {
     mentorAssignFailed: 'Mentor gagal ditugaskan. Silakan coba lagi.',
     mentorUnassigned: 'Mentor berhasil dilepas dari kursus.',
     mentorUnassignFailed: 'Mentor gagal dilepas. Silakan coba lagi.',
+    participantRemoved: 'Peserta berhasil dihapus dari kursus.',
+    participantRemoveFailed: 'Peserta gagal dihapus. Silakan coba lagi.',
     coverInvalidType: 'Pilih gambar berformat JPG, PNG, atau WebP.',
     notFound: 'Kursus tidak ditemukan.',
   },

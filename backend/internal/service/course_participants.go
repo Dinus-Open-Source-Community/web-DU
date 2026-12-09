@@ -2,6 +2,7 @@ package service
 
 import (
 	"backend/internal/cache"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -362,6 +363,129 @@ func AddCourseParticipantsFunc(c *gin.Context) {
 		"data": dto.AddCourseParticipantsResponse{
 			CourseUid: course.Uid.String(), AddedCount: len(addedUIDs),
 			SkippedCount: len(uniqueUIDs) - len(addedUIDs), AddedUids: addedUIDs,
+		},
+		"error": nil,
+	})
+}
+
+// RemoveCourseParticipantFunc godoc
+// @Summary      Remove a participant from a course
+// @Description  Menghapus satu siswa dari kursus beserta penanda progres belajarnya (bacaan materi, tampilan tugas, jawaban tugas, dan percobaan jawaban). Ulasan dan diskusi yang pernah dibuat tetap tersimpan.
+// @Tags         Courses
+// @Accept       json
+// @Produce      json
+// @Param        id           path      string  true  "Course UID or prefix"
+// @Param        student_uid  path      string  true  "Student UID or prefix"
+// @Success      200  {object}  map[string]any  "Participant removed successfully"
+// @Failure      400  {object}  map[string]any  "Invalid student UID"
+// @Failure      401  {object}  map[string]any  "Unauthorized"
+// @Failure      403  {object}  map[string]any  "Access denied: Super Admin, Admin, or assigned mentor only"
+// @Failure      404  {object}  map[string]any  "Course or enrollment not found"
+// @Failure      500  {object}  map[string]any  "Internal server error"
+// @Router       /courses/{id}/participants/{student_uid} [delete]
+func RemoveCourseParticipantFunc(c *gin.Context) {
+	courseUID, ok := resolveUIDParam(c, "courses", "id", "course")
+	if !ok {
+		return
+	}
+	if _, ok := authorizeCourseParticipantManager(c, courseUID); !ok {
+		return
+	}
+
+	studentUID, err := database.ResolveUID("users", c.Param("student_uid"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Siswa tidak ditemukan.", "data": nil, "error": err.Error()})
+		return
+	}
+
+	var course entity.Course
+	if err := database.DB.First(&course, courseUID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Course not found", "data": nil, "error": err.Error()})
+		return
+	}
+
+	tx := database.DB.Begin()
+	if tx.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal memulai transaksi.", "data": nil, "error": tx.Error.Error()})
+		return
+	}
+
+	var enrollment entity.Enrollment
+	if err := tx.Where("course_uid = ? AND user_uid = ?", course.Uid, studentUID).First(&enrollment).Error; err != nil {
+		tx.Rollback()
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Siswa tidak terdaftar sebagai peserta kursus ini.", "data": nil, "error": "Enrollment not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal mengambil data peserta.", "data": nil, "error": err.Error()})
+		return
+	}
+
+	courseAssignments := tx.Model(&entity.LessonAssignment{}).
+		Select("lesson_assignments.uid").
+		Joins("JOIN lessons ON lessons.uid = lesson_assignments.lesson_uid").
+		Joins("JOIN modules ON modules.uid = lessons.module_uid").
+		Where("modules.course_uid = ?", course.Uid)
+	studentSubmissions := tx.Model(&entity.LessonAssignmentSubmission{}).
+		Select("uid").
+		Where("user_uid = ? AND lesson_assignment_uid IN (?)", studentUID, courseAssignments)
+
+	if err := tx.Where("lesson_assignment_submission_uid IN (?)", studentSubmissions).
+		Delete(&entity.LessonAssignmentSubmissionAttempt{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus riwayat percobaan tugas peserta.", "data": nil, "error": err.Error()})
+		return
+	}
+	if err := tx.Where("uid IN (?)", studentSubmissions).
+		Delete(&entity.LessonAssignmentSubmission{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus jawaban tugas peserta.", "data": nil, "error": err.Error()})
+		return
+	}
+	if err := tx.Where("user_uid = ? AND lesson_assignment_uid IN (?)", studentUID, courseAssignments).
+		Delete(&entity.LessonAssignmentView{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus riwayat tampilan tugas peserta.", "data": nil, "error": err.Error()})
+		return
+	}
+	if err := tx.Where("enrollment_uid = ?", enrollment.Uid).
+		Delete(&entity.LessonReading{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus riwayat bacaan peserta.", "data": nil, "error": err.Error()})
+		return
+	}
+	if tx.Migrator().HasTable("payments") {
+		if err := tx.Exec("DELETE FROM payments WHERE enrollment_uid = ?", enrollment.Uid).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus data pembayaran peserta.", "data": nil, "error": err.Error()})
+			return
+		}
+	}
+	if tx.Migrator().HasTable("lesson_attendances") {
+		if err := tx.Exec("DELETE FROM lesson_attendances WHERE enrollment_uid = ?", enrollment.Uid).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus data kehadiran peserta.", "data": nil, "error": err.Error()})
+			return
+		}
+	}
+	if err := tx.Delete(&enrollment).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menghapus peserta dari kursus.", "data": nil, "error": err.Error()})
+		return
+	}
+	if err := tx.Commit().Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Gagal menyimpan perubahan.", "data": nil, "error": err.Error()})
+		return
+	}
+
+	cache.InvalidateCourse(courseUID.String())
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Peserta berhasil dihapus dari kursus.",
+		"data": gin.H{
+			"course_uid":  course.Uid.String(),
+			"student_uid": studentUID.String(),
 		},
 		"error": nil,
 	})

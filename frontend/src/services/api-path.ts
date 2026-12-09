@@ -114,6 +114,8 @@ export const API_ROUTES = {
       withQuery(`/courses/${uid}/students`, params),
     getCandidateStudentsByUid: (uid: Uid, params?: IQueryParamsPayload) => withQuery(`/courses/${uid}/candidate-students`, params),
     addParticipantsByUid: (uid: Uid) => `/courses/${uid}/participants`,
+    removeParticipantByUid: (uid: Uid, studentUid: Uid) =>
+      `/courses/${uid}/participants/${studentUid}`,
     assignments: {
       getAllByCourseUid: (courseUid: Uid, params?: IQueryParamsPayload) =>
         withQuery(`/courses/${courseUid}/assignments`, params),
