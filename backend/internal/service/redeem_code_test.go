@@ -122,6 +122,37 @@ func TestListRedeemCodesIncludesPrimaryAndAssignedMentorCourses(t *testing.T) {
 	if len(codes) != 3 || !codes["PRIMARY"] || !codes["SELECTED"] || !codes["JOINED"] {
 		t.Fatalf("want PRIMARY, SELECTED, JOINED only; got %v", codes)
 	}
+
+	// Search must run across all pages server-side, not just the current page.
+	for _, tc := range []struct {
+		search string
+		want   string
+	}{
+		{search: "selected", want: "SELECTED"},
+		{search: "primary", want: "PRIMARY"},
+	} {
+		response = httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/admin/redeem-codes?search="+tc.search, nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("search=%s status=%d body=%s", tc.search, response.Code, response.Body.String())
+		}
+		var searchBody struct {
+			Data struct {
+				Items []struct {
+					Code string `json:"code"`
+				} `json:"items"`
+				Meta struct {
+					Total int64 `json:"total"`
+				} `json:"meta"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &searchBody); err != nil {
+			t.Fatal(err)
+		}
+		if searchBody.Data.Meta.Total != 1 || len(searchBody.Data.Items) != 1 || searchBody.Data.Items[0].Code != tc.want {
+			t.Fatalf("search=%s want only %s; got total=%d items=%v", tc.search, tc.want, searchBody.Data.Meta.Total, searchBody.Data.Items)
+		}
+	}
 }
 
 func TestRedeemCodeCanDelete(t *testing.T) {
