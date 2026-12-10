@@ -33,6 +33,7 @@ type DateTimePickerProps = {
   dateFormat?: string
   invalid?: boolean
   describedBy?: string
+  disabled?: boolean
 }
 
 export function DateTimePicker({
@@ -44,6 +45,7 @@ export function DateTimePicker({
   dateFormat = 'd MMMM yyyy',
   invalid = false,
   describedBy,
+  disabled = false,
 }: DateTimePickerProps) {
   const [open, setOpen] = useState(false)
   const isWallClock = mode === 'wall-clock'
@@ -83,6 +85,7 @@ export function DateTimePicker({
           id={id}
           type="button"
           variant="outline"
+          disabled={disabled}
           className={cn(
             editLayout.control,
             'h-10 w-full justify-start rounded-sm px-3 font-normal',

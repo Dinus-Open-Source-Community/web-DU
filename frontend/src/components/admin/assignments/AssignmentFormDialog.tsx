@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { FileText, ListChecks, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { InstructionAttachmentsField } from '@/components/courses/(authorized)/curriculum/editor/homework/InstructionAttachmentsField'
+import { DateTimePicker } from '@/components/courses/(authorized)/curriculum/editor/DateTimePicker'
+import { SegmentedControl } from '@/components/courses/(authorized)/curriculum/editor/SegmentedControl'
+import { TiptapEditor } from '@/components/shared/TipTapEditor'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -12,8 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DialogScrollArea } from '@/components/ui/dialog-scroll-area'
 import { Input } from '@/components/ui/input'
-import { Label, RequiredMark } from '@/components/ui/label'
+import { RequiredMark } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -21,22 +26,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import { sanitizeInstructionAttachmentsForPayload } from '@/lib/course-edit/instruction-attachments'
+import {
+  sanitizeInstructionAttachmentsForPayload,
+  validateInstructionAttachments,
+} from '@/lib/course-edit/instruction-attachments'
+import { editLayout } from '@/lib/course-edit/edit-layout'
 import { createDefaultHomeworkRules } from '@/lib/course-edit/homework-rules'
 import type { LessonAssignmentUpsertPayload } from '@/lib/course-edit/homework-rules'
 import { Message } from '@/lib/Message'
 import { parseLessonContent, toRichTextEnvelope } from '@/lib/rich-text'
 import type { ICourseDetailLessonRef } from '@/lib/types/features/course-detail-assignments'
-import type { LessonAssignmentStatus, LessonDetailAssignment } from '@/lib/types/lesson'
+import type {
+  HomeworkTaskType,
+  LessonAssignmentInstructionAttachment,
+  LessonAssignmentStatus,
+  LessonDetailAssignment,
+} from '@/lib/types/lesson'
+import { cn } from '@/lib/utils'
 
 export type AssignmentFormDialogMode = 'create' | 'edit'
 
 type AssignmentFormValues = {
   lessonUid: string
   title: string
-  taskType: 'text' | 'quiz'
-  description: string
+  taskType: HomeworkTaskType
+  descriptionHtml: string
+  instructionAttachments: LessonAssignmentInstructionAttachment[]
   deadlineAt: string
   status: LessonAssignmentStatus
   allowFile: boolean
@@ -64,35 +79,18 @@ type AssignmentFormDialogProps = {
   }) => Promise<void>
 }
 
-function toDatetimeLocalValue(iso: string): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function htmlToPlain(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim()
-}
-
-function plainToHtml(text: string): string {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const paragraphs = escaped
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block) => `<p>${block.replace(/\n/g, '<br>')}</p>`)
-  return paragraphs.join('') || '<p></p>'
-}
+const TASK_TYPE_OPTIONS = [
+  {
+    value: 'text' as const,
+    label: 'Teks',
+    icon: <FileText className="size-3.5" aria-hidden />,
+  },
+  {
+    value: 'quiz' as const,
+    label: 'Quiz',
+    icon: <ListChecks className="size-3.5" aria-hidden />,
+  },
+]
 
 function emptyValues(lessonUid = ''): AssignmentFormValues {
   const rules = createDefaultHomeworkRules('text')
@@ -100,8 +98,9 @@ function emptyValues(lessonUid = ''): AssignmentFormValues {
     lessonUid,
     title: '',
     taskType: 'text',
-    description: '',
-    deadlineAt: toDatetimeLocalValue(rules.deadlineAt),
+    descriptionHtml: '<p></p>',
+    instructionAttachments: rules.instructionAttachments,
+    deadlineAt: rules.deadlineAt,
     status: 'DRAFT',
     allowFile: rules.allowFileSubmission,
     allowPlainText: rules.allowPlainTextSubmission,
@@ -118,15 +117,16 @@ function valuesFromAssignment(
 ): AssignmentFormValues {
   const descriptionHtml =
     assignment.task_description != null
-      ? parseLessonContent(assignment.task_description).contentHtml
-      : ''
+      ? parseLessonContent(assignment.task_description).contentHtml || '<p></p>'
+      : '<p></p>'
 
   return {
     lessonUid,
     title: assignment.title,
     taskType: assignment.task_type,
-    description: htmlToPlain(descriptionHtml),
-    deadlineAt: toDatetimeLocalValue(assignment.deadline_at),
+    descriptionHtml,
+    instructionAttachments: [...(assignment.instruction_attachments ?? [])],
+    deadlineAt: assignment.deadline_at,
     status: assignment.status,
     allowFile: assignment.allow_file_submission,
     allowPlainText: assignment.allow_plain_text_submission,
@@ -138,6 +138,13 @@ function valuesFromAssignment(
         ? String(assignment.max_resubmit_count)
         : '',
   }
+}
+
+function hasTextContent(html: string): boolean {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .trim().length > 0
 }
 
 function validate(
@@ -152,11 +159,16 @@ function validate(
   }
 
   if (values.taskType === 'text') {
-    if (!values.description.trim()) return Message.assignment.textDescriptionRequired
+    if (!hasTextContent(values.descriptionHtml)) {
+      return Message.assignment.textDescriptionRequired
+    }
     if (!values.allowFile && !values.allowPlainText && !values.allowRichText) {
       return Message.assignment.submitTypeRequired
     }
   }
+
+  const attachmentError = validateInstructionAttachments(values.instructionAttachments)
+  if (attachmentError) return attachmentError
 
   if (values.allowResubmit) {
     const max = Number(values.maxResubmitCount)
@@ -226,18 +238,15 @@ export function AssignmentFormDialog({
       title: values.title.trim(),
       task_type: values.taskType,
       task_description:
-        values.taskType === 'text' ? toRichTextEnvelope(plainToHtml(values.description)) : null,
+        values.taskType === 'text' ? toRichTextEnvelope(values.descriptionHtml) : null,
       quiz: values.taskType === 'quiz' ? (editingAssignment?.quiz_payload ?? null) : null,
       allow_file_submission: values.taskType === 'quiz' ? false : values.allowFile,
       allow_plain_text_submission: values.taskType === 'quiz' ? false : values.allowPlainText,
       allow_rich_text_submission: values.taskType === 'quiz' ? false : values.allowRichText,
       require_file_description: false,
-      instruction_attachments:
-        values.taskType === 'quiz'
-          ? sanitizeInstructionAttachmentsForPayload(
-              editingAssignment?.instruction_attachments ?? [],
-            )
-          : [],
+      instruction_attachments: sanitizeInstructionAttachmentsForPayload(
+        values.instructionAttachments,
+      ),
       deadline_at: deadlineIso,
       status: values.status,
       auto_close_after_deadline: values.autoClose,
@@ -250,29 +259,32 @@ export function AssignmentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto rounded-2xl border-line-light p-0">
-        <form onSubmit={handleSubmit} className="flex flex-col">
-          <DialogHeader className="border-b border-line-light px-6 py-5">
-            <DialogTitle className="text-lg font-semibold text-ink-900">
-              {isEdit ? 'Edit Tugas' : 'Buat Tugas'}
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-6 text-ink-500">
-              {isEdit
-                ? 'Ubah pengaturan tugas pada lesson ini.'
-                : 'Buat tugas teks untuk satu lesson. Kuis dibuat lewat Editor Kurikulum.'}
-            </DialogDescription>
-          </DialogHeader>
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl border-line-light p-0 sm:max-w-3xl lg:max-w-4xl [--tiptap-toolbar-top:0px]">
+        <DialogHeader className="shrink-0 border-b border-line-light px-4 py-4 pr-14 sm:px-6 sm:py-5">
+          <DialogTitle className="text-lg font-semibold text-ink-900">
+            {isEdit ? 'Edit Tugas' : 'Buat Tugas'}
+          </DialogTitle>
+          <DialogDescription className="text-sm leading-6 text-ink-500">
+            {isEdit
+              ? 'Ubah pengaturan tugas pada lesson ini.'
+              : 'Buat tugas teks untuk satu lesson. Kuis dibuat lewat Editor Kurikulum.'}
+          </DialogDescription>
+        </DialogHeader>
 
-          <div className="space-y-5 px-6 py-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <DialogScrollArea className="min-h-0 flex-1 space-y-5 px-4 py-5 sm:px-6">
             {mode === 'create' ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="assignment-lesson" required>Lesson</Label>
+              <div className="space-y-2">
+                <label htmlFor="assignment-lesson" className={editLayout.fieldLabel}>
+                  Lesson
+                  <RequiredMark />
+                </label>
                 <Select
                   value={values.lessonUid}
                   onValueChange={(value) => patch({ lessonUid: value })}
                   disabled={submitting}
                 >
-                  <SelectTrigger id="assignment-lesson" className="w-full">
+                  <SelectTrigger id="assignment-lesson" className="w-full rounded-lg">
                     <SelectValue placeholder="Pilih lesson..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -289,14 +301,14 @@ export function AssignmentFormDialog({
                     )}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-ink-500">
+                <p className={editLayout.meta}>
                   Hanya lesson yang belum memiliki tugas yang ditampilkan.
                 </p>
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <Label>Lesson</Label>
-                <p className="rounded-md border border-line-light bg-paper-offwhite px-3 py-2 text-sm text-ink-700">
+              <div className="space-y-2">
+                <p className={editLayout.fieldLabel}>Lesson</p>
+                <p className="rounded-lg border border-line-light bg-paper-paper px-3 py-2 text-sm text-ink-700">
                   {loadingAssignment
                     ? 'Memuat tugas...'
                     : lessonOptions.find((option) => option.uid === editingLessonUid)?.title ??
@@ -306,8 +318,11 @@ export function AssignmentFormDialog({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="assignment-title" required>Judul tugas</Label>
+            <div className="space-y-2">
+              <label htmlFor="assignment-title" className={editLayout.fieldLabel}>
+                Judul tugas
+                <RequiredMark />
+              </label>
               <Input
                 id="assignment-title"
                 value={values.title}
@@ -315,160 +330,179 @@ export function AssignmentFormDialog({
                 placeholder="Contoh: Tugas Praktik HTTP"
                 maxLength={255}
                 disabled={submitting || loadingAssignment}
+                className="rounded-lg"
                 required
               />
+              <p className={editLayout.meta}>
+                Judul ini ditampilkan ke peserta di halaman tugas.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Jenis tugas</Label>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant={values.taskType === 'text' ? 'default' : 'outline'}
-                  disabled={submitting || isEdit}
-                  onClick={() => patch({ taskType: 'text' })}
-                >
-                  Teks
-                </Button>
-                <Button
-                  type="button"
-                  variant={values.taskType === 'quiz' ? 'default' : 'outline'}
-                  disabled={submitting || isEdit}
-                  onClick={() => patch({ taskType: 'quiz' })}
-                >
-                  Kuis
-                </Button>
-              </div>
-              <p className="text-xs text-ink-500">
+            <div className="space-y-2">
+              <p className={editLayout.fieldLabel}>Tipe tugas</p>
+              <SegmentedControl<HomeworkTaskType>
+                value={values.taskType}
+                options={TASK_TYPE_OPTIONS}
+                onChange={(taskType) => patch({ taskType })}
+                ariaLabel="Pilih tipe tugas lesson"
+                className={cn((submitting || isEdit) && 'pointer-events-none opacity-60')}
+              />
+              <p className={editLayout.meta}>
                 {isEdit
                   ? 'Jenis tugas tidak bisa diubah. Konten kuis diedit lewat Editor Kurikulum.'
-                  : 'Saat ini form standalone membuat tugas teks.'}
+                  : 'Form ini membuat tugas teks. Kuis dibuat lewat Editor Kurikulum.'}
               </p>
             </div>
 
             {values.taskType === 'text' ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="assignment-description" required>Deskripsi / instruksi</Label>
-                <Textarea
-                  id="assignment-description"
-                  value={values.description}
-                  onChange={(event) => patch({ description: event.target.value })}
-                  placeholder="Jelaskan apa yang harus dikerjakan siswa..."
-                  rows={5}
-                  disabled={submitting || loadingAssignment}
-                />
-              </div>
-            ) : null}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="assignment-deadline" required>Batas waktu</Label>
-                <Input
-                  id="assignment-deadline"
-                  type="datetime-local"
-                  value={values.deadlineAt}
-                  onChange={(event) => patch({ deadlineAt: event.target.value })}
-                  disabled={submitting || loadingAssignment}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Status</Label>
-                <Select
-                  value={values.status}
-                  onValueChange={(value) => patch({ status: value as LessonAssignmentStatus })}
-                  disabled={submitting || loadingAssignment}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="TERBIT">Terbit</SelectItem>
-                    <SelectItem value="DITUTUP">Ditutup</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {values.taskType === 'text' ? (
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-ink-900">
-                  Metode pengumpulan
+              <div className="space-y-2">
+                <p className={editLayout.fieldLabel}>
+                  Instruksi tugas
                   <RequiredMark />
                 </p>
-                <label className="flex items-center gap-2 text-sm text-ink-700">
-                  <Checkbox
-                    checked={values.allowPlainText}
-                    onCheckedChange={(checked) => patch({ allowPlainText: checked === true })}
-                    disabled={submitting || loadingAssignment}
-                  />
-                  Teks biasa
-                </label>
-                <label className="flex items-center gap-2 text-sm text-ink-700">
-                  <Checkbox
-                    checked={values.allowRichText}
-                    onCheckedChange={(checked) => patch({ allowRichText: checked === true })}
-                    disabled={submitting || loadingAssignment}
-                  />
-                  Teks berformat
-                </label>
-                <label className="flex items-center gap-2 text-sm text-ink-700">
-                  <Checkbox
-                    checked={values.allowFile}
-                    onCheckedChange={(checked) => patch({ allowFile: checked === true })}
-                    disabled={submitting || loadingAssignment}
-                  />
-                  Unggah file
-                </label>
+                <TiptapEditor
+                  key={`${mode}-${editingAssignment?.uid ?? 'new'}`}
+                  variant="compact"
+                  initialContent={values.descriptionHtml}
+                  onChange={(html) => patch({ descriptionHtml: html })}
+                  placeholder="Contoh: Buat ringkasan 200 kata dari materi lesson ini."
+                />
               </div>
-            ) : null}
+            ) : (
+              <p className={editLayout.body}>
+                {isEdit
+                  ? 'Konten kuis diedit lewat Editor Kurikulum.'
+                  : 'Kuis dibuat lewat Editor Kurikulum. Pilih Teks untuk membuat tugas di form ini.'}
+              </p>
+            )}
 
-            <div className="space-y-3 border-t border-line-light pt-4">
-              <label className="flex items-center gap-2 text-sm text-ink-700">
-                <Checkbox
-                  checked={values.autoClose}
-                  onCheckedChange={(checked) => patch({ autoClose: checked === true })}
-                  disabled={submitting || loadingAssignment}
-                />
-                Tutup otomatis melewati batas waktu
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink-700">
-                <Checkbox
-                  checked={values.allowResubmit}
-                  onCheckedChange={(checked) => {
-                    const next = checked === true
-                    patch({
-                      allowResubmit: next,
-                      maxResubmitCount:
-                        next && !values.maxResubmitCount ? '1' : values.maxResubmitCount,
-                    })
-                  }}
-                  disabled={submitting || loadingAssignment}
-                />
-                Izinkan pengumpulan ulang
-              </label>
-              {values.allowResubmit ? (
-                <div className="space-y-1.5 pl-6">
-                  <Label htmlFor="assignment-max-resubmit" required>
-                    Jumlah pengumpulan ulang (min. 1)
-                  </Label>
-                  <Input
-                    id="assignment-max-resubmit"
-                    type="number"
-                    min={1}
-                    max={99}
-                    value={values.maxResubmitCount}
-                    onChange={(event) => patch({ maxResubmitCount: event.target.value })}
+            <InstructionAttachmentsField
+              attachments={values.instructionAttachments}
+              onChange={(instructionAttachments) => patch({ instructionAttachments })}
+            />
+
+            <div className="space-y-4 border-t border-line-light pt-5">
+              <div className="space-y-1">
+                <h4 className={editLayout.panelTitle}>Aturan pengumpulan</h4>
+                <p className={editLayout.body}>
+                  Atur kapan tugas terbuka dan bagaimana peserta mengumpulkan jawaban.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label htmlFor="assignment-status" className={editLayout.fieldLabel}>
+                    Status
+                  </label>
+                  <Select
+                    value={values.status}
+                    onValueChange={(value) => patch({ status: value as LessonAssignmentStatus })}
                     disabled={submitting || loadingAssignment}
-                    className="max-w-28"
+                  >
+                    <SelectTrigger id="assignment-status" className={editLayout.selectTrigger}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="DRAFT">Draft</SelectItem>
+                      <SelectItem value="TERBIT">Terbit</SelectItem>
+                      <SelectItem value="DITUTUP">Ditutup</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="assignment-deadline" className={editLayout.fieldLabel}>
+                    Batas waktu
+                    <RequiredMark />
+                  </label>
+                  <DateTimePicker
+                    id="assignment-deadline"
+                    value={values.deadlineAt}
+                    onChange={(deadlineAt) => patch({ deadlineAt })}
+                    disabled={submitting || loadingAssignment}
                   />
                 </div>
-              ) : null}
-            </div>
-          </div>
+              </div>
 
-          <DialogFooter className="border-t border-line-light px-6 py-4">
+              {values.taskType === 'text' ? (
+                <div className="space-y-3">
+                  <p className={editLayout.fieldLabel}>
+                    Metode pengumpulan
+                    <RequiredMark />
+                  </p>
+                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                    <Checkbox
+                      checked={values.allowPlainText}
+                      onCheckedChange={(checked) => patch({ allowPlainText: checked === true })}
+                      disabled={submitting || loadingAssignment}
+                    />
+                    Teks biasa
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                    <Checkbox
+                      checked={values.allowRichText}
+                      onCheckedChange={(checked) => patch({ allowRichText: checked === true })}
+                      disabled={submitting || loadingAssignment}
+                    />
+                    Teks berformat
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                    <Checkbox
+                      checked={values.allowFile}
+                      onCheckedChange={(checked) => patch({ allowFile: checked === true })}
+                      disabled={submitting || loadingAssignment}
+                    />
+                    Unggah file
+                  </label>
+                </div>
+              ) : null}
+
+              <div className="space-y-3 border-t border-line-light pt-4">
+                <label className="flex items-center gap-2 text-sm text-ink-700">
+                  <Checkbox
+                    checked={values.autoClose}
+                    onCheckedChange={(checked) => patch({ autoClose: checked === true })}
+                    disabled={submitting || loadingAssignment}
+                  />
+                  Tutup otomatis melewati batas waktu
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink-700">
+                  <Checkbox
+                    checked={values.allowResubmit}
+                    onCheckedChange={(checked) => {
+                      const next = checked === true
+                      patch({
+                        allowResubmit: next,
+                        maxResubmitCount:
+                          next && !values.maxResubmitCount ? '1' : values.maxResubmitCount,
+                      })
+                    }}
+                    disabled={submitting || loadingAssignment}
+                  />
+                  Izinkan pengumpulan ulang
+                </label>
+                {values.allowResubmit ? (
+                  <div className="space-y-2 pl-6">
+                    <label htmlFor="assignment-max-resubmit" className={editLayout.fieldLabel}>
+                      Jumlah pengumpulan ulang (min. 1)
+                      <RequiredMark />
+                    </label>
+                    <Input
+                      id="assignment-max-resubmit"
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={values.maxResubmitCount}
+                      onChange={(event) => patch({ maxResubmitCount: event.target.value })}
+                      disabled={submitting || loadingAssignment}
+                      className="max-w-28 rounded-lg"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </DialogScrollArea>
+
+          <DialogFooter className="shrink-0 border-t border-line-light px-4 py-4 sm:px-6">
             <Button
               type="button"
               variant="outline"
@@ -495,5 +529,3 @@ export function AssignmentFormDialog({
     </Dialog>
   )
 }
-
-

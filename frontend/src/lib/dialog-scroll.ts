@@ -1,21 +1,7 @@
 import { useEffect } from 'react'
-import type { TouchEvent, WheelEvent } from 'react'
+import type { TouchEvent } from 'react'
 
 import { getAppScrollY, hasAppLenis, restoreAppScrollY, startAppLenis, stopAppLenis } from '@/lib/lenis-control'
-
-const DOM_DELTA_LINE = 1
-const DOM_DELTA_PAGE = 2
-
-function wheelDeltaPixels(event: WheelEvent<HTMLDivElement>) {
-  const node = event.currentTarget
-  if (event.deltaMode === DOM_DELTA_LINE) {
-    return event.deltaY * 16
-  }
-  if (event.deltaMode === DOM_DELTA_PAGE) {
-    return event.deltaY * node.clientHeight
-  }
-  return event.deltaY
-}
 
 function isScrollableElement(element: HTMLElement) {
   const style = getComputedStyle(element)
@@ -37,10 +23,11 @@ export function findDialogScrollContainer(target: EventTarget | null): HTMLEleme
   if (!dialog) return null
 
   let node: Element | null = target
-  while (node && node !== dialog) {
+  while (node) {
     if (node instanceof HTMLElement && isScrollableElement(node)) {
       return node
     }
+    if (node === dialog) break
     node = node.parentElement
   }
 
@@ -54,20 +41,6 @@ export function shouldAllowDialogWheelTarget(target: EventTarget | null) {
 /** Lenis: biarkan scroll native pada area scroll di dalam dialog. */
 export function shouldLenisPreventNode(node: EventTarget | null) {
   return shouldAllowDialogWheelTarget(node)
-}
-
-/** Wheel di dalam modal — scroll kontainer sendiri, cegah chaining ke halaman. */
-export function handleDialogWheelScroll(event: WheelEvent<HTMLDivElement>) {
-  event.stopPropagation()
-  event.preventDefault()
-
-  const node = event.currentTarget
-  const maxScroll = node.scrollHeight - node.clientHeight
-  if (maxScroll <= 0) return
-
-  const delta = wheelDeltaPixels(event)
-  const nextScroll = node.scrollTop + delta
-  node.scrollTop = Math.max(0, Math.min(maxScroll, nextScroll))
 }
 
 /** Touch scroll di dalam modal — hindari gesture tertangkap overlay. */
