@@ -404,7 +404,8 @@ export function GalleryBentoGrid({
                         tilt: 'rotate-1',
                         mobileAspect: 'aspect-square',
                       })
-                const isLastOdd = rowPhotos.length % 2 === 1 && i === rowPhotos.length - 1
+                // Di mobile semua kartu tetap setengah lebar (2 per baris);
+                // tanpa col-span-2 agar tidak ada kartu meluber full-width.
                 return (
                   <Reveal
                     key={`${img.src}-${rowIdx}-${i}`}
@@ -413,7 +414,6 @@ export function GalleryBentoGrid({
                     delay={(i % 3) * 0.08}
                     className={cn(
                       'h-full col-span-1',
-                      isLastOdd && 'col-span-2',
                       slot.cols,
                     )}
                   >

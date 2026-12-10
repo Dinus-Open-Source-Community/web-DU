@@ -111,6 +111,7 @@ export default function ProfilePage() {
       role={profileUser.role}
       user={sidebarUser}
       navbarBack="history"
+      showSearch={false}
       contentClassName={cn(
         appPageContentClassName,
         appShellPageBgClassName,

@@ -159,7 +159,7 @@ export default function ManageCourseSection({
           <CourseCardSkeletonGrid count={ITEMS_PER_PAGE} />
         ) : filteredCourses.length > 0 ? (
           <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:gap-5 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 p-3 sm:gap-5 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
               {paginatedCourses.map((c) => (
                 <CardMentor
                   key={c.uid}

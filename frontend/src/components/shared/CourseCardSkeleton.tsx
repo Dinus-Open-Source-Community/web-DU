@@ -13,10 +13,10 @@ export function CourseCardSkeleton({ className }: { className?: string }) {
       className={cn(appCourseCardClassName, 'pointer-events-none', className)}
     >
       {/* 1. Area cover */}
-      <Skeleton className="h-36 w-full shrink-0 rounded-t-xl rounded-b-none border-b border-line-light sm:h-40" />
+      <Skeleton className="h-28 w-full shrink-0 rounded-t-xl rounded-b-none border-b border-line-light sm:h-40" />
 
       {/* 2. Body */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="mb-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <Skeleton className="h-4 w-16 rounded-md" />
@@ -24,8 +24,10 @@ export function CourseCardSkeleton({ className }: { className?: string }) {
           </div>
           <Skeleton className="h-4 w-full rounded-md" />
           <Skeleton className="h-4 w-3/4 rounded-md" />
-          <Skeleton className="mt-1 h-3 w-full rounded-md" />
-          <Skeleton className="h-3 w-2/3 rounded-md" />
+          <div className="hidden sm:block">
+            <Skeleton className="mt-1 h-3 w-full rounded-md" />
+            <Skeleton className="h-3 w-2/3 rounded-md" />
+          </div>
         </div>
 
         {/* 3. Statistik + aksi */}
@@ -53,7 +55,7 @@ export function CourseCardSkeletonGrid({ count = 8, className }: CourseCardSkele
       role="status"
       aria-busy
       className={cn(
-        'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4',
+        'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4',
         className,
       )}
     >

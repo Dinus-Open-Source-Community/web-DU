@@ -249,6 +249,7 @@ export function ProfileRouteFallback() {
       role={activeRole}
       user={sidebarUser}
       navbarBack="history"
+      showSearch={false}
       contentClassName={cn(
         appPageContentClassName,
         appShellPageBgClassName,

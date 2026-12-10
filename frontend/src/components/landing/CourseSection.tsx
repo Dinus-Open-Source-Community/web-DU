@@ -111,13 +111,13 @@ export default function CourseSection() {
 
         {/* Content Area: Loading, Error/Empty, atau 4-Card Compact Grid */}
         {isLoading ? (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {[0, 1, 2, 3].map((i) => {
               const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
               return (
                 <div
                   key={i}
-                  className="relative flex h-full flex-col justify-between rounded-[20px] border-2 border-ink-900/20 bg-paper-white p-4 shadow-paper animate-pulse"
+                  className="relative flex h-full flex-col justify-between rounded-xl border-2 border-ink-900/20 bg-paper-white p-3 shadow-paper animate-pulse sm:rounded-[20px] sm:p-4"
                 >
                   <StickerTape className={tapeClass} />
                   <div>
@@ -154,7 +154,7 @@ export default function CourseSection() {
             </div>
           </Reveal>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {courses.map((item, i) => {
               const accent = CARD_ACCENTS[i % CARD_ACCENTS.length]
               const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
@@ -168,11 +168,11 @@ export default function CourseSection() {
 
               return (
                 <Reveal key={item.uid} y={32} delay={i * 0.06} className="h-full">
-                  <article className="group relative flex h-full flex-col justify-between rounded-[20px] border-2 border-ink-900 bg-paper-white p-4 shadow-paper transition-[translate] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
+                  <article className="group relative flex h-full flex-col justify-between rounded-xl border-2 border-ink-900 bg-paper-white p-3 shadow-paper transition-[translate] sm:rounded-[20px] sm:p-4 duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
                     <Link
                       to={detailHref}
                       aria-label={`Lihat detail kursus ${item.title}`}
-                      className="absolute inset-0 z-0 rounded-[20px] outline-none focus-visible:ring-4 focus-visible:ring-brand-blue/50 focus-visible:ring-inset"
+                      className="absolute inset-0 z-0 rounded-xl outline-none sm:rounded-[20px] focus-visible:ring-4 focus-visible:ring-brand-blue/50 focus-visible:ring-inset"
                     />
                     <StickerTape className={cn(tapeClass, 'pointer-events-none')} />
 
@@ -205,7 +205,7 @@ export default function CourseSection() {
                       </div>
 
                       {/* Metadata Bar (Level & Rating) */}
-                      <div className="mt-3.5 flex items-center justify-between border-b border-ink-900/10 pb-2 text-xs font-bold">
+                      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-ink-900/10 pb-2 text-xs font-bold">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
                             {levelLabel}
@@ -230,7 +230,7 @@ export default function CourseSection() {
                       </div>
 
                       {/* Course Title */}
-                      <h3 className="mt-2.5 line-clamp-2 font-display text-base font-bold leading-snug text-ink-900">
+                      <h3 className="mt-2.5 line-clamp-2 font-display text-sm font-bold leading-snug text-ink-900 sm:text-base">
                         {item.title}
                       </h3>
 

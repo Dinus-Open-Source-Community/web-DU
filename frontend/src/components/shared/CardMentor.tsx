@@ -41,7 +41,7 @@ const CardMentor = ({
       )}
     >
       {/* 1. Course Image Frame */}
-      <CourseCardCoverFrame className="relative h-36 sm:h-40 w-full shrink-0 overflow-hidden rounded-t-xl rounded-b-none border-b border-line-light aspect-auto">
+      <CourseCardCoverFrame className="relative h-28 sm:h-40 w-full shrink-0 overflow-hidden rounded-t-xl rounded-b-none border-b border-line-light aspect-auto">
         <CourseCardCover
           src={image}
           alt={data.title}
@@ -52,7 +52,7 @@ const CardMentor = ({
       </CourseCardCoverFrame>
 
       {/* 2. Content Body */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="mb-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <CourseLevelLabel level={data.level as CourseApiLevel} compact />
@@ -61,7 +61,7 @@ const CardMentor = ({
           <h3 className="line-clamp-2 text-sm font-bold leading-snug text-ink-900 transition-colors group-hover:text-ink-950 sm:text-[15px]">
             {data.title}
           </h3>
-          <p className="line-clamp-2 text-xs font-normal leading-relaxed text-ink-500">
+          <p className="hidden line-clamp-2 text-xs font-normal leading-relaxed text-ink-500 sm:block">
             {data.description || data.subtitle}
           </p>
         </div>
