@@ -1,23 +1,23 @@
 import { z } from 'zod'
 import { ASSIGNABLE_USER_ROLES } from '@/lib/user-manage/types'
-import { beResolvableUidSchema, paginationPageSchema, paginationPerPageSchema } from './common'
+import { beResolvableUidSchema, paginationPageSchema, paginationPerPageSchema, resolvableUidSchema } from './common'
 
 export const assignableUserRoleSchema = z.enum(ASSIGNABLE_USER_ROLES, {
-  message: 'Role harus admin, mentor, atau student',
+  message: 'Peran pengguna tidak valid',
 })
 
 /** Filter role pada GET /user/manage/all — termasuk super_admin untuk halaman administrator. */
 export const managedUserListRoleFilterSchema = z.enum(
   [...ASSIGNABLE_USER_ROLES, 'super_admin'] as const,
-  { message: 'Filter role tidak valid' },
+  { message: 'Filter peran tidak valid' },
 )
 
 export const managedUserListSortSchema = z.enum(['created_at', 'name'], {
-  message: 'Sort harus created_at atau name',
+  message: 'Urutan data tidak valid',
 })
 
 export const managedUserListOrderSchema = z.enum(['asc', 'desc'], {
-  message: 'Order harus asc atau desc',
+  message: 'Arah urutan tidak valid',
 })
 
 export const managedUserListParamsSchema = z
@@ -44,8 +44,8 @@ export const updateUserRolePayloadSchema = z
 export const batchUpdateUserRolePayloadSchema = z
   .object({
     user_uids: z
-      .array(beResolvableUidSchema)
-      .min(1, 'Pilih minimal 1 pengguna'),
+      .array(resolvableUidSchema('Pengguna'))
+      .min(1, 'Pilih minimal satu pengguna'),
     role: assignableUserRoleSchema,
   })
   .strict()

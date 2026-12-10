@@ -1,4 +1,3 @@
-import slugify from 'slugify'
 interface ICriteriaResult {
   label: string
   met: boolean
@@ -40,10 +39,6 @@ export const FormatCountdown = (seconds: number) => {
   const remainingSeconds = safeSeconds % 60
 
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
-}
-
-export const CreateSlug = (text: string) => {
-  return slugify(text, { lower: true, strict: true })
 }
 
 export const FormatTrend = (value?: number) => {

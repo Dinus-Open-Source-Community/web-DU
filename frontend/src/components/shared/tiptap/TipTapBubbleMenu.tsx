@@ -4,7 +4,6 @@ import { useTiptap, useTiptapState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import {
   Bold,
-  Code,
   Highlighter,
   Italic,
   Link2,
@@ -18,6 +17,7 @@ import { shouldShowTiptapBubbleMenu } from '@/lib/tiptap-toolbar-actions'
 import { selectTiptapToolbarState } from '@/lib/tiptap-toolbar-state'
 import { cn } from '@/lib/utils'
 
+import { TipTapAlignmentControls } from './TipTapAlignmentControls'
 import { TipTapBlockTypeSelect } from './TipTapBlockTypeSelect'
 import { ToolbarDivider, ToolbarGroup, ToolbarIconButton } from './toolbar-primitives'
 import { useTiptapMediaDialog } from '@/hooks/tiptap/use-tiptap-media-dialog'
@@ -46,6 +46,10 @@ export function TipTapBubbleMenu() {
           <ToolbarGroup>
             <TipTapBlockTypeSelect size="bubble" />
           </ToolbarGroup>
+
+          <ToolbarDivider dense />
+
+          <TipTapAlignmentControls editor={editor} size="bubble" />
 
           <ToolbarDivider dense />
 
@@ -81,14 +85,6 @@ export function TipTapBubbleMenu() {
               onClick={() => editor.chain().focus().toggleStrike().run()}
             >
               <Strikethrough className="size-3.5" />
-            </ToolbarIconButton>
-            <ToolbarIconButton
-              label="Kode inline"
-              size="bubble"
-              active={toolbar.isCode}
-              onClick={() => editor.chain().focus().toggleCode().run()}
-            >
-              <Code className="size-3.5" />
             </ToolbarIconButton>
           </ToolbarGroup>
 

@@ -4,6 +4,7 @@ import {
   appCardHeaderClassName,
 } from '@/lib/design/app-shell-tokens'
 import { cn } from '../../lib/utils'
+import { DataEmptyState } from './DataEmptyState'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table'
 import { TablePaginationFooter } from './TablePaginationFooter'
 
@@ -64,13 +65,7 @@ export function AdminDataTable<T>({
             {data.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="px-5 py-10">
-                  {emptyState ?? (
-                    <div className="flex flex-col items-center gap-1 text-center">
-                      <p className="text-base font-medium text-ink-500">
-                        Data Tidak Ditemukan
-                      </p>
-                    </div>
-                  )}
+                  {emptyState ?? <DataEmptyState title="Data tidak ditemukan" />}
                 </td>
               </tr>
             ) : (

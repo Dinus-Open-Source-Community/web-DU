@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { Message } from '@/lib/Message'
 import type { IMentorAssignmentSubmission } from '@/lib/types/course'
@@ -95,6 +96,7 @@ export function SubmissionReviewDialog({ open, onOpenChange, submission, assignm
             <div className="flex flex-col gap-2">
               <label htmlFor="review-status" className="text-xs font-semibold uppercase tracking-wide text-ink-500">
                 Status
+                <RequiredMark />
               </label>
               <select
                 id="review-status"
@@ -109,6 +111,7 @@ export function SubmissionReviewDialog({ open, onOpenChange, submission, assignm
             <div className="flex flex-col gap-2">
               <label htmlFor="review-rating" className="text-xs font-semibold uppercase tracking-wide text-ink-500">
                 Rating (1–5)
+                <RequiredMark />
               </label>
               <select
                 id="review-rating"

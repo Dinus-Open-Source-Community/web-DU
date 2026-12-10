@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type {
   IConfirmEmailChangePayload,
@@ -7,6 +7,7 @@ import type {
   IUpdateProfilePayload,
 } from '@/lib/types/user'
 import { Message, resolveApiActionError } from '@/lib/Message'
+import { getAuthProviders, getDoscomBindStatus, getGoogleBindStatus } from '@/services/auth'
 import {
   confirmUserEmailChange,
   requestUserEmailChange,
@@ -15,6 +16,35 @@ import {
   uploadProfilePhoto,
 } from '@/services/user'
 import { authKeys } from './query-keys'
+
+export function useAuthProviders() {
+  return useQuery({
+    queryKey: authKeys.providers,
+    queryFn: getAuthProviders,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
+export function useDoscomBindStatus(enabled = true) {
+  return useQuery({
+    queryKey: authKeys.doscomBindStatus,
+    queryFn: getDoscomBindStatus,
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+export function useGoogleBindStatus(enabled = true) {
+  return useQuery({
+    queryKey: authKeys.googleBindStatus,
+    queryFn: getGoogleBindStatus,
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
 
 export function useUpdateProfilePhoto() {
   const queryClient = useQueryClient()

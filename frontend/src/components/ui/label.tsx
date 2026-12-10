@@ -3,10 +3,23 @@ import { Label as LabelPrimitive } from "radix-ui"
 
 import { cn } from "../../lib/utils"
 
+function RequiredMark() {
+  return (
+    <>
+      <span aria-hidden="true" className="ml-0.5 text-destructive">
+        *
+      </span>
+      <span className="sr-only"> (wajib diisi)</span>
+    </>
+  )
+}
+
 function Label({
   className,
+  children,
+  required = false,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<typeof LabelPrimitive.Root> & { required?: boolean }) {
   return (
     <LabelPrimitive.Root
       data-slot="label"
@@ -15,8 +28,11 @@ function Label({
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {required ? <RequiredMark /> : null}
+    </LabelPrimitive.Root>
   )
 }
 
-export { Label }
+export { Label, RequiredMark }

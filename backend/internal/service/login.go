@@ -6,6 +6,7 @@ import (
 	"backend/internal/model/dto"
 	"backend/internal/model/entity"
 	"backend/internal/utils"
+	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -73,17 +74,32 @@ func PostLoginFunc(c *gin.Context) {
 		// Otomatis kirim OTP verifikasi ke email user jika akun belum terverifikasi
 		userForMail := userData
 		userForMail.Email = req.Email
+		otpSent := true
+		retryAfter := 0
 		if err := GenerateAndSendOTP(&userForMail, entity.PurposeVerifyAccount); err != nil {
 			log.Printf("[login] Info/Warning saat kirim OTP ke %s: %v", req.Email, err)
+			otpSent = false
+			retryAfter, _ = OTPRetryAfter(err)
+		}
+
+		message := "Email kamu belum diverifikasi. Kode verifikasi OTP telah dikirimkan ke email kamu. Silakan coba lagi setelah menerima kode."
+		if !otpSent {
+			if retryAfter > 0 {
+				message = fmt.Sprintf("Email kamu belum diverifikasi. Kode OTP sebelumnya masih berlaku. Tunggu %d detik untuk meminta kode baru. Coba lagi setelah itu.", retryAfter)
+			} else {
+				message = "Email kamu belum diverifikasi, tetapi kode OTP gagal dikirim. Gunakan tombol kirim ulang kode OTP."
+			}
 		}
 
 		c.JSON(http.StatusForbidden, gin.H{
 			"success": false,
-			"message": "Email kamu belum diverifikasi. Kode verifikasi OTP telah dikirimkan ke email kamu.",
+			"message": message,
 			"data": gin.H{
 				"email":                 req.Email,
 				"is_verified":           false,
 				"requires_verification": true,
+				"otp_sent":              otpSent,
+				"retry_after":           retryAfter,
 			},
 			"error": "Email not verified",
 		})

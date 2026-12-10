@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { DialogScrollArea } from '@/components/ui/dialog-scroll-area'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { Input } from '@/components/ui/input'
 import type { PromoteCandidate } from '@/lib/user-manage/view-models'
 import { appToolbarPrimaryButtonClassName } from '@/lib/design/app-shell-tokens'
@@ -73,7 +74,7 @@ export function UserPromoteDialog({
 }: UserPromoteDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [selectedUids, setSelectedUids] = useState<string[]>([])
+  const [selectedCandidates, setSelectedCandidates] = useState<PromoteCandidate[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const open = openProp ?? internalOpen
 
@@ -87,15 +88,7 @@ export function UserPromoteDialog({
     if (!normalized) return candidates
 
     return candidates.filter((candidate) => {
-      const haystack = [
-        candidate.uid,
-        candidate.name,
-        candidate.email,
-        candidate.detail,
-        candidate.sourceRoleLabel,
-      ]
-        .join(' ')
-        .toLowerCase()
+      const haystack = [candidate.name, candidate.email].join(' ').toLowerCase()
       return haystack.includes(normalized)
     })
   }, [candidates, query])
@@ -103,45 +96,55 @@ export function UserPromoteDialog({
   useEffect(() => {
     if (!open) return
     setQuery('')
-    setSelectedUids([])
+    setSelectedCandidates([])
   }, [open])
 
+  // Segarkan objek pilihan dari daftar kandidat terbaru tanpa membuang pilihan
+  // yang sedang tidak terlihat karena pencarian atau paginasi.
   useEffect(() => {
-    if (!open) return
-    const validSet = new Set(candidates.map((c) => c.uid))
-    setSelectedUids((prev) => {
-      const next = prev.filter((uid) => validSet.has(uid))
-      return next.length === prev.length ? prev : next
+    if (!open || candidates.length === 0) return
+    setSelectedCandidates((prev) => {
+      let changed = false
+      const next = prev.map((selected) => {
+        const fresh = candidates.find((candidate) => candidate.uid === selected.uid)
+        if (!fresh || fresh === selected) return selected
+        changed = true
+        return fresh
+      })
+      return changed ? next : prev
     })
   }, [candidates, open])
 
-  const selectedSet = useMemo(() => new Set(selectedUids), [selectedUids])
-
-  const selectedCandidates = useMemo(
-    () => candidates.filter((candidate) => selectedSet.has(candidate.uid)),
-    [candidates, selectedSet],
+  const selectedUids = useMemo(
+    () => selectedCandidates.map((candidate) => candidate.uid),
+    [selectedCandidates],
   )
+  const selectedSet = useMemo(() => new Set(selectedUids), [selectedUids])
 
   const allVisibleSelected =
     filteredCandidates.length > 0 &&
     filteredCandidates.every((candidate) => selectedSet.has(candidate.uid))
 
-  const toggleCandidate = (uid: string) => {
-    setSelectedUids((prev) =>
-      prev.includes(uid) ? prev.filter((item) => item !== uid) : [...prev, uid],
+  const toggleCandidate = (candidate: PromoteCandidate) => {
+    setSelectedCandidates((prev) =>
+      prev.some((item) => item.uid === candidate.uid)
+        ? prev.filter((item) => item.uid !== candidate.uid)
+        : [...prev, candidate],
     )
   }
 
   const toggleSelectAllVisible = () => {
     if (filteredCandidates.length === 0) return
-    const visibleUids = filteredCandidates.map((c) => c.uid)
+    const visibleUids = new Set(filteredCandidates.map((c) => c.uid))
     if (allVisibleSelected) {
-      const visibleSet = new Set(visibleUids)
-      setSelectedUids((prev) => prev.filter((uid) => !visibleSet.has(uid)))
+      setSelectedCandidates((prev) => prev.filter((item) => !visibleUids.has(item.uid)))
     } else {
-      setSelectedUids((prev) => {
-        const merged = new Set([...prev, ...visibleUids])
-        return Array.from(merged)
+      setSelectedCandidates((prev) => {
+        const existing = new Set(prev.map((item) => item.uid))
+        return [
+          ...prev,
+          ...filteredCandidates.filter((candidate) => !existing.has(candidate.uid)),
+        ]
       })
     }
   }
@@ -228,7 +231,7 @@ export function UserPromoteDialog({
               {selectedUids.length > 0 && !allVisibleSelected ? (
                 <button
                   type="button"
-                  onClick={() => setSelectedUids([])}
+                  onClick={() => setSelectedCandidates([])}
                   className="font-semibold text-ink-500 transition-colors hover:text-ink-900"
                 >
                   Reset pilihan
@@ -265,12 +268,11 @@ export function UserPromoteDialog({
                   <p className="text-sm font-medium text-ink-500">Memuat kandidat siswa...</p>
                 </div>
               ) : filteredCandidates.length === 0 ? (
-                <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-medium bg-paper-white px-6 text-center">
-                  <p className="text-sm font-bold text-ink-800">{emptyTitle}</p>
-                  <p className="max-w-sm text-xs font-medium leading-relaxed text-ink-500">
-                    {emptyDescription}
-                  </p>
-                </div>
+                <DataEmptyState
+                  title={emptyTitle}
+                  description={emptyDescription}
+                  className="min-h-[260px] px-6 py-6"
+                />
               ) : (
                 filteredCandidates.map((candidate) => {
                   const selected = selectedSet.has(candidate.uid)
@@ -280,7 +282,7 @@ export function UserPromoteDialog({
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      onClick={() => toggleCandidate(candidate.uid)}
+                      onClick={() => toggleCandidate(candidate)}
                       className={cn(
                         'flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all',
                         selected

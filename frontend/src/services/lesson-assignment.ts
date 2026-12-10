@@ -13,7 +13,7 @@ import {
 } from '@/lib/validator/lesson-assignment'
 import { API_ROUTES } from './api-path'
 import { api } from './axios'
-import { getApiErrorMessage, isNotFoundApiError, unwrapApiResponse, withApiErrorHandling, type AppErrorSource } from './api-error'
+import { isConflictFromError, isNotFoundApiError, unwrapApiResponse, withApiErrorHandling } from './api-error'
 import type { IResponse } from '@/lib/types/api'
 
 export type SubmitLessonAssignmentInput = SubmitLessonAssignmentPayload
@@ -24,9 +24,15 @@ export type SubmitLessonAssignmentOptions = {
   hasExistingSubmission: boolean
 }
 
-function isAlreadySubmittedError(error: AppErrorSource) {
-  const message = getApiErrorMessage(error, '').toLowerCase()
-  return message.includes('already submitted')
+function isAlreadySubmittedError(error: unknown) {
+  return isConflictFromError(error)
+}
+
+export async function markLessonAssignmentViewed(lessonUid: string) {
+  return withApiErrorHandling(async () => {
+    const validatedLessonUid = parseLessonUidParam(lessonUid)
+    await api.post(API_ROUTES.lessons.assignment.viewByLessonUid(validatedLessonUid))
+  }, 'Gagal menandai tugas dibuka')
 }
 
 export async function fetchMyLessonAssignmentSubmission(
@@ -38,13 +44,13 @@ export async function fetchMyLessonAssignmentSubmission(
       const response = await api.get<IResponse<LessonAssignmentSubmissionBundleApiRaw>>(
         API_ROUTES.lessons.assignment.submission.getByLessonUid(validatedLessonUid),
       )
-      const data = unwrapApiResponse(response.data, 'Gagal mengambil submission tugas')
+      const data = unwrapApiResponse(response.data, 'Gagal mengambil kiriman tugas')
       return mapLessonAssignmentSubmissionBundle(data)
     } catch (error) {
       if (error instanceof Error && isNotFoundApiError(error)) return null
       throw error
     }
-  }, 'Gagal mengambil submission tugas')
+  }, 'Gagal mengambil kiriman tugas')
 }
 
 function buildSubmissionFormData(input: SubmitLessonAssignmentInput) {
@@ -139,6 +145,33 @@ export async function submitLessonAssignment(
       throw error
     }
   }, 'Gagal mengumpulkan tugas')
+}
+
+export type UploadedInstructionAttachment = {
+  url: string
+  name: string
+  mime: string
+  size: number
+}
+
+export async function uploadLessonAssignmentAttachment(
+  file: File,
+): Promise<UploadedInstructionAttachment> {
+  return withApiErrorHandling(async () => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await api.post<IResponse<UploadedInstructionAttachment>>(
+      API_ROUTES.lessons.assignment.uploadAttachment,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    )
+    return unwrapApiResponse(response.data, 'Gagal mengunggah lampiran')
+  }, 'Gagal mengunggah lampiran')
 }
 
 export async function uploadLessonAssignmentImage(file: File): Promise<string> {

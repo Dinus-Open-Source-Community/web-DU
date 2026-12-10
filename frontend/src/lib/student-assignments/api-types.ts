@@ -21,6 +21,7 @@ export type StudentMyAssignmentApiRaw = {
   allow_plain_text_submission?: boolean
   allow_rich_text_submission?: boolean
   require_file_description?: boolean
+  viewed_at?: string | null
 }
 
 export type StudentMyAssignmentListItemApiRaw = {

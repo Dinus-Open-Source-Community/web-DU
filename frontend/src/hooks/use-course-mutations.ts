@@ -4,13 +4,18 @@ import { toast } from 'sonner'
 import { Message, resolveActionError } from '@/lib/Message'
 import { courseKeys } from './query-keys'
 import type { AssignMentorsToCoursePayload } from '@/lib/course-mentor/types'
-import type { CreateCourseReviewReplyPayload } from '@/lib/course-review/types'
+import type {
+  CreateCourseReviewPayload,
+  CreateCourseReviewReplyPayload,
+} from '@/lib/course-review/types'
 import {
   addCourseParticipants,
   assignMentorsToCourse,
   unassignMentorsFromCourse,
   createCourse,
+  createCourseReview,
   deleteCourse,
+  removeCourseParticipant,
   replyToCourseReview,
   updateCourse,
   updateCourseStatus,
@@ -78,6 +83,28 @@ export function useArchiveCourse() {
       toast.success('Kursus berhasil diarsipkan.')
     },
     onError: (error: Error) => toast.error(resolveActionError(error, 'Kursus gagal diarsipkan.')),
+  })
+}
+
+export function useCreateCourseReview() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      courseUid,
+      payload,
+    }: {
+      courseUid: string
+      payload: CreateCourseReviewPayload
+    }) => createCourseReview(courseUid, payload),
+    onSuccess: (_data, { courseUid }) => {
+      void queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseUid) })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+      toast.success(Message.review.created)
+    },
+    onError: (error: Error) => {
+      toast.error(resolveActionError(error, Message.review.createFailed))
+    },
   })
 }
 
@@ -186,6 +213,30 @@ export function useAddCourseParticipants() {
     },
     onError: (error: Error) => {
       toast.error(resolveActionError(error, 'Gagal menambahkan peserta ke kursus'))
+    },
+  })
+}
+
+export function useRemoveCourseParticipant() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      courseUid,
+      studentUid,
+    }: {
+      courseUid: string
+      studentUid: string
+    }) => removeCourseParticipant(courseUid, studentUid),
+    onSuccess: (_data, { courseUid }) => {
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseUid) })
+      void queryClient.invalidateQueries({ queryKey: ['course-students', courseUid] })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.candidateStudents(courseUid) })
+      toast.success(Message.course.participantRemoved)
+    },
+    onError: (error: Error) => {
+      toast.error(resolveActionError(error, Message.course.participantRemoveFailed))
     },
   })
 }

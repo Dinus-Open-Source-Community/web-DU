@@ -10,14 +10,14 @@ function roundScorePercent(value: number) {
 export const gradeStaffSubmissionPayloadSchema = z
   .object({
     score_percent: z
-      .number({ message: 'score_percent wajib diisi' })
-      .finite('score_percent harus berupa angka valid')
-      .min(0, 'score_percent minimal 0')
-      .max(100, 'score_percent maksimal 100')
+      .number({ message: 'Nilai tugas wajib diisi' })
+      .finite('Nilai harus berupa angka yang valid')
+      .min(0, 'Nilai minimal 0')
+      .max(100, 'Nilai maksimal 100')
       .transform(roundScorePercent),
     feedback: z
       .string()
-      .max(MAX_FEEDBACK_LENGTH, `feedback maksimal ${MAX_FEEDBACK_LENGTH} karakter`)
+      .max(MAX_FEEDBACK_LENGTH, `Catatan penilaian maksimal ${MAX_FEEDBACK_LENGTH} karakter`)
       .optional(),
     passed: z.boolean().optional(),
   })

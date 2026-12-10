@@ -213,12 +213,12 @@ func RedeemCourseCodeFunc(c *gin.Context) {
 		return
 	}
 
-	if !course.IsPublished {
+	if !course.IsPublished || course.Status != entity.CourseStatusActive {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Kursus untuk kode redeem ini belum dipublikasikan.",
+			"message": "Kursus untuk kode redeem ini belum aktif.",
 			"data":    nil,
-			"error":   "Course not published",
+			"error":   "Course not active",
 		})
 		return
 	}
@@ -407,7 +407,6 @@ func RedeemCourseCodeFunc(c *gin.Context) {
 		Course: dto.RedeemCodeCourseResponse{
 			UID:         course.Uid.String(),
 			Title:       course.Title,
-			Slug:        course.Slug,
 			Description: course.Description,
 			CoverURL:    course.CoverURL,
 			Level:       string(course.Level),
@@ -488,7 +487,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 	if err != nil || courseUUID == uuid.Nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Format course_uid tidak valid.",
+			"message": "Kursus yang dipilih tidak valid. Pilih kursus dari daftar.",
 			"data":    nil,
 			"error":   "Invalid course UID",
 		})
@@ -579,7 +578,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 		if err != nil || targetUUID == uuid.Nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
-				"message": "Format target_user_uid tidak valid.",
+				"message": "Pengguna tujuan yang dipilih tidak valid. Pilih pengguna dari daftar.",
 				"data":    nil,
 				"error":   "Invalid target user UID",
 			})
@@ -747,6 +746,40 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 	})
 }
 
+// redeemTargetUserNames maps lowercased target emails to decrypted student names.
+// Student names are encrypted at rest, so only the target users are loaded and
+// decrypted instead of scanning every user row.
+func redeemTargetUserNames(redeemCodes []entity.RedeemCode) (map[string]string, error) {
+	hashes := make([]string, 0, len(redeemCodes))
+	seen := make(map[string]struct{}, len(redeemCodes))
+	for _, rc := range redeemCodes {
+		email := strings.ToLower(strings.TrimSpace(rc.TargetEmail))
+		if email == "" {
+			continue
+		}
+		hash := utils.GenerateBlindIndex(email)
+		if _, ok := seen[hash]; ok {
+			continue
+		}
+		seen[hash] = struct{}{}
+		hashes = append(hashes, hash)
+	}
+
+	names := make(map[string]string, len(hashes))
+	if len(hashes) == 0 {
+		return names, nil
+	}
+
+	var users []entity.User
+	if err := database.DB.Where("email_hash IN ?", hashes).Find(&users).Error; err != nil {
+		return nil, err
+	}
+	for _, user := range users {
+		names[strings.ToLower(strings.TrimSpace(user.Email))] = user.Name
+	}
+	return names, nil
+}
+
 // @Summary      List redeem codes (Admin / Mentor)
 // @Description  Retrieve a paginated list of generated redeem codes with optional filters for course and active status.
 // @Tags         Admin
@@ -754,6 +787,7 @@ func generateRedeemCode(c *gin.Context, user entity.User, external bool) {
 // @Security     BearerAuth
 // @Param        course_uid query  string  false  "Filter by course UID"
 // @Param        is_active  query  bool    false  "Filter by active status"
+// @Param        search     query  string  false  "Search by code, course title, target email, or student name (case-insensitive)"
 // @Param        page       query  int     false  "Page number (default: 1)"
 // @Param        per_page   query  int     false  "Items per page (default: 10, max: 100)"
 // @Success      200        {object}  map[string]any  "List of redeem codes retrieved successfully"
@@ -792,10 +826,10 @@ func ListRedeemCodesFunc(c *gin.Context) {
 
 	query := database.DB.Model(&entity.RedeemCode{}).Preload("Course")
 
-	// Filter per course jika diminta
+	// Filter per course jika diminta (UUID penuh atau prefix 8 karakter)
 	courseUIDParam := strings.TrimSpace(c.Query("course_uid"))
 	if courseUIDParam != "" {
-		if courseUID, err := uuid.Parse(courseUIDParam); err == nil && courseUID != uuid.Nil {
+		if courseUID, err := database.ResolveUID("courses", courseUIDParam); err == nil {
 			query = query.Where("course_uid = ?", courseUID)
 		}
 	}
@@ -823,17 +857,69 @@ func ListRedeemCodesFunc(c *gin.Context) {
 	}
 
 	var total int64
-	query.Count(&total)
-
 	var redeemCodes []entity.RedeemCode
-	if err := query.Order("created_at DESC").Limit(perPage).Offset(offset).Find(&redeemCodes).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false,
-			"message": "Gagal mengambil daftar kode redeem.",
-			"data":    nil,
-			"error":   err.Error(),
-		})
-		return
+	search := strings.TrimSpace(c.Query("search"))
+	if search == "" {
+		query.Count(&total)
+		if err := query.Order("created_at DESC").Limit(perPage).Offset(offset).Find(&redeemCodes).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "Gagal mengambil daftar kode redeem.",
+				"data":    nil,
+				"error":   err.Error(),
+			})
+			return
+		}
+	} else {
+		// Code dan target_email tersimpan plaintext, tetapi judul kursus dan nama
+		// siswa terenkripsi, jadi pencarian dilakukan in-memory setelah dekripsi.
+		if err := query.Order("created_at DESC").Find(&redeemCodes).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "Gagal mengambil daftar kode redeem.",
+				"data":    nil,
+				"error":   err.Error(),
+			})
+			return
+		}
+
+		namesByEmail, err := redeemTargetUserNames(redeemCodes)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "Gagal mengambil data siswa untuk pencarian.",
+				"data":    nil,
+				"error":   err.Error(),
+			})
+			return
+		}
+
+		needle := strings.ToLower(search)
+		filtered := make([]entity.RedeemCode, 0, len(redeemCodes))
+		for _, rc := range redeemCodes {
+			courseTitle := ""
+			if rc.Course != nil {
+				courseTitle = rc.Course.Title
+			}
+			targetName := namesByEmail[strings.ToLower(strings.TrimSpace(rc.TargetEmail))]
+			if strings.Contains(strings.ToLower(rc.Code), needle) ||
+				strings.Contains(strings.ToLower(courseTitle), needle) ||
+				strings.Contains(strings.ToLower(rc.TargetEmail), needle) ||
+				strings.Contains(strings.ToLower(targetName), needle) {
+				filtered = append(filtered, rc)
+			}
+		}
+
+		total = int64(len(filtered))
+		start := offset
+		if start > len(filtered) {
+			start = len(filtered)
+		}
+		end := start + perPage
+		if end > len(filtered) {
+			end = len(filtered)
+		}
+		redeemCodes = filtered[start:end]
 	}
 
 	items := make([]dto.GenerateRedeemCodeResponse, 0, len(redeemCodes))

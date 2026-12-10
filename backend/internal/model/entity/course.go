@@ -29,16 +29,17 @@ const (
 type Course struct {
 	Uid          uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"uid"`
 	EventUid     *uuid.UUID `gorm:"type:uuid;index" json:"event_uid,omitempty"`
-	MentorUid     *uuid.UUID `gorm:"type:uuid;index" json:"mentor_uid,omitempty"`
-	CreatedByUid  *uuid.UUID `gorm:"type:uuid;index" json:"-"`
-	CategoryUid   *uuid.UUID `gorm:"type:uuid;index" json:"category_uid,omitempty"`
+	MentorUid    *uuid.UUID `gorm:"type:uuid;index" json:"mentor_uid,omitempty"`
+	CreatedByUid *uuid.UUID `gorm:"type:uuid;index" json:"-"`
+	CategoryUid  *uuid.UUID `gorm:"type:uuid;index" json:"category_uid,omitempty"`
 	ClassTypeUid *uuid.UUID `gorm:"type:uuid;index" json:"course_type_uid,omitempty"`
-	Title        string     `gorm:"type:varchar(200);not null" json:"title"`
-	Subtitle     string     `gorm:"type:varchar(255)" json:"subtitle"`
+	// Title/Subtitle disimpan sebagai ciphertext hex. Satu karakter plaintext
+	// menjadi dua karakter hex, jadi kolom harus lebih lebar dari batas form.
+	Title    string `gorm:"type:text;not null" json:"title"`
+	Subtitle string `gorm:"type:text" json:"subtitle"`
 
 	Slot int `gorm:"default:0" json:"slot"`
 
-	Slug         string          `gorm:"type:varchar(255);unique;not null" json:"slug"`
 	Description  string          `gorm:"type:text" json:"description"`
 	CoverURL     string          `gorm:"type:varchar(255)" json:"cover_url"`
 	ThumbnailURL string          `gorm:"type:varchar(255)" json:"thumbnail_url"`
@@ -64,9 +65,9 @@ type Course struct {
 }
 
 // AfterFind otomatis mendekripsi kolom teks sensitif setelah data dimuat.
-// Slug, cover_url, thumbnail_url, level, status, jsonb what_you_learn,
+// cover_url, thumbnail_url, level, status, jsonb what_you_learn,
 // dan timestamps tidak dienkripsi karena bukan data sensitif atau dibutuhkan
-// apa adanya untuk routing/listing.
+// apa adanya untuk listing.
 func (c *Course) AfterFind(_ *gorm.DB) error {
 	utils.DecryptFields(&c.Title, &c.Subtitle, &c.Description)
 	return nil

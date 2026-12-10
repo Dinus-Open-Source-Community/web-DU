@@ -1,5 +1,5 @@
 import { api } from './axios'
-import { unwrapApiResponse } from './api-error'
+import { assertApiSuccess, unwrapApiResponse } from './api-error'
 import { API_ROUTES, type IQueryParamsPayload } from './api-path'
 import type { IResponse } from '@/lib/types/api'
 
@@ -102,5 +102,6 @@ export async function deleteGalleryItem(uid: string): Promise<null> {
   const response = await api.delete<IResponse<null>>(
     API_ROUTES.galleries.deleteByUid(uid),
   )
-  return unwrapApiResponse(response.data, 'Gagal menghapus foto dokumentasi galeri')
+  assertApiSuccess(response.data, 'Gagal menghapus foto dokumentasi galeri')
+  return null
 }

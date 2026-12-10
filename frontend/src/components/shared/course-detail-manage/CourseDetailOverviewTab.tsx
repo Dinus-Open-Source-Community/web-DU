@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import {
   ClipboardList,
   FileText,
@@ -8,6 +7,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { CourseDetailOverviewSection } from '@/components/shared/course-detail-manage/CourseDetailOverviewSection'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,6 +21,7 @@ import {
 import { formatCourseRatingLabel, hasPublishedCourseReviews } from '@/lib/course-detail/course-rating'
 import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
 import { Initials } from '@/lib/func/func'
+import { formatLearningProgressLabel } from '@/lib/learning/progress'
 import type { ICourseDetailItem, IMentorCourseStudent, IModulesData } from '@/lib/types/course'
 import { cn } from '@/lib/utils'
 
@@ -69,8 +70,8 @@ function StatItem({ label, value, accentClassName }: StatItemProps) {
   )
 }
 
-function OverviewEmpty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-ink-500">{children}</p>
+function OverviewEmpty({ children }: { children: string }) {
+  return <DataEmptyState title={children} className="py-6" />
 }
 
 export function CourseDetailOverviewTab({
@@ -244,7 +245,7 @@ export function CourseDetailOverviewTab({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink-900">{student.student_name}</p>
                     <p className="text-xs font-medium text-ink-500 tabular-nums">
-                      Progres {Math.round(student.progress ?? 0)}%
+                      Progres {formatLearningProgressLabel(student.progress)}
                     </p>
                   </div>
                 </li>

@@ -40,6 +40,8 @@ export function CourseCardCoverCompactFrame({ className, children }: CourseCardC
 type CourseCardCoverProps = {
   src?: string | null
   alt: string
+  /** Nama kursus untuk fallback huruf awal saat gambar belum ada. */
+  name?: string | null
   /** Isi frame parent — wajib untuk semua card kursus. */
   fill?: boolean
   className?: string
@@ -56,6 +58,7 @@ function hasDisplayableSrc(src?: string | null) {
 export function CourseCardCover({
   src,
   alt,
+  name,
   fill = false,
   className,
   imgClassName,
@@ -87,7 +90,10 @@ export function CourseCardCover({
       onError={() => setHasError(true)}
     />
   ) : (
-    <CourseCardCoverFallback className={cn('h-full w-full', fill ? className : undefined)} />
+    <CourseCardCoverFallback
+      name={name ?? alt}
+      className={cn('h-full w-full', fill ? className : undefined)}
+    />
   )
 
   if (fill) {

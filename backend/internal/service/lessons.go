@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +17,20 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+// resolveLessonStatus memvalidasi status materi. Nilai kosong memakai DRAFT
+// agar payload lama tetap kompatibel.
+func resolveLessonStatus(value string) (entity.LessonStatus, error) {
+	status := entity.LessonStatus(strings.ToUpper(strings.TrimSpace(value)))
+	switch status {
+	case "":
+		return entity.LessonStatusDraft, nil
+	case entity.LessonStatusDraft, entity.LessonStatusTerbit, entity.LessonStatusDitutup:
+		return status, nil
+	default:
+		return "", errors.New("status materi harus DRAFT, TERBIT, atau DITUTUP")
+	}
+}
 
 // @Summary      Create new lesson (Admin/Mentor)
 // @Description  Create a new lesson for a module. Accessible by admin or assigned mentor.
@@ -45,6 +58,10 @@ import (
 func CreateLessonFunc(c *gin.Context) {
 	userData, ok := getAuthenticatedUser(c)
 	if !ok {
+		return
+	}
+	if !hasMentorAccess(userData.Role) {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Access denied: Admin or assigned mentor only", "data": nil, "error": nil})
 		return
 	}
 
@@ -93,7 +110,7 @@ func CreateLessonFunc(c *gin.Context) {
 	}
 
 	var content json.RawMessage
-	if contentType == entity.LessonContentTypeText {
+	if req.Content != nil {
 		normalized, err := normalizeRichTextPayload(req.Content)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson content", "data": nil, "error": err.Error()})
@@ -102,8 +119,20 @@ func CreateLessonFunc(c *gin.Context) {
 		content = normalized
 	}
 
+	contentVariants, err := normalizeLessonContentVariants(req.ContentVariants)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid content variants", "data": nil, "error": err.Error()})
+		return
+	}
+
+	status, err := resolveLessonStatus(req.Status)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson status", "data": nil, "error": err.Error()})
+		return
+	}
+
 	if err := validateLessonPayload(contentType, content, req.VideoURL); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson payload", "data": nil, "error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": lessonPayloadErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -127,14 +156,16 @@ func CreateLessonFunc(c *gin.Context) {
 	}
 
 	lesson := entity.Lesson{
-		ModuleUid:   moduleUid,
-		Title:       titleEnc,
-		ContentType: contentType,
-		Content:     content,
-		VideoURL:    req.VideoURL,
-		StartTime:   startTime,
-		EndTime:     endTime,
-		OrderIndex:  req.OrderIndex,
+		ModuleUid:       moduleUid,
+		Title:           titleEnc,
+		ContentType:     contentType,
+		Content:         content,
+		ContentVariants: contentVariants,
+		VideoURL:        req.VideoURL,
+		Status:          status,
+		StartTime:       startTime,
+		EndTime:         endTime,
+		OrderIndex:      req.OrderIndex,
 	}
 
 	if err := database.DB.Create(&lesson).Error; err != nil {
@@ -209,7 +240,8 @@ func GetAllLessonsFunc(c *gin.Context) {
 		perPage = maxPerPage
 	}
 
-	db := database.DB.Model(&entity.Lesson{})
+	db := database.DB.Model(&entity.Lesson{}).
+		Where("status IN ?", visibleLessonStatuses(userData.Role))
 
 	if moduleIDStr != "" {
 		moduleUid, ok := resolveUIDValue(c, "modules", moduleIDStr, "module")
@@ -222,8 +254,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
 			return
 		}
-
-		allowed, err := canReadCourseByRole(userData, module.CourseUid)
+		allowed, err := canReadCourseContent(userData, module.CourseUid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
 			return
@@ -241,6 +272,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 			database.DB.Table("modules m").
 				Select("m.uid").
 				Joins("JOIN enrollments e ON e.course_uid = m.course_uid").
+				Joins("JOIN courses c ON c.uid = m.course_uid AND c.status = ?", entity.CourseStatusActive).
 				Where("e.user_uid = ? AND e.status IN ?",
 					userData.Uid,
 					[]entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted},
@@ -251,7 +283,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 	// Filter judul lesson dilakukan in-memory karena title disimpan terenkripsi
 	if nameFilter != "" {
 		var allLessons []entity.Lesson
-		if err := db.Select("uid, module_uid, title, content_type, video_url, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Find(&allLessons).Error; err != nil {
+		if err := db.Select("uid, module_uid, title, content_type, video_url, status, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Find(&allLessons).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
 				"message": "Failed to retrieve lessons for search",
@@ -321,7 +353,7 @@ func GetAllLessonsFunc(c *gin.Context) {
 	// Apply pagination
 	offset := (page - 1) * perPage
 	var lessons []entity.Lesson
-	if err := db.Select("uid, module_uid, title, content_type, video_url, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Limit(perPage).Offset(offset).Find(&lessons).Error; err != nil {
+	if err := db.Select("uid, module_uid, title, content_type, video_url, status, start_time, end_time, order_index, created_at, updated_at").Order("order_index ASC").Limit(perPage).Offset(offset).Find(&lessons).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to retrieve lessons",
@@ -398,13 +430,16 @@ func GetLessonByIDFunc(c *gin.Context) {
 		return
 	}
 
+	if !ensureLessonPublishedForStudent(c, userData, lesson) {
+		return
+	}
+
 	var module entity.Module
 	if err := database.DB.First(&module, lesson.ModuleUid).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Module not found", "data": nil, "error": err.Error()})
 		return
 	}
-
-	allowed, err := canReadCourseByRole(userData, module.CourseUid)
+	allowed, err := canReadCourseContent(userData, module.CourseUid)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
 		return
@@ -500,6 +535,15 @@ func UpdateLessonFunc(c *gin.Context) {
 		return
 	}
 
+	if strings.TrimSpace(req.Status) != "" {
+		status, err := resolveLessonStatus(req.Status)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson status", "data": nil, "error": err.Error()})
+			return
+		}
+		lesson.Status = status
+	}
+
 	if strings.TrimSpace(req.ModuleUid) != "" {
 		targetModuleUid, okTarget := resolveUIDValue(c, "modules", req.ModuleUid, "module")
 		if !okTarget {
@@ -539,7 +583,19 @@ func UpdateLessonFunc(c *gin.Context) {
 		}
 		lesson.Content = normalized
 	}
-	if req.VideoURL != "" {
+	if req.ContentVariants != nil {
+		normalizedVariants, err := normalizeLessonContentVariants(req.ContentVariants)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid content variants", "data": nil, "error": err.Error()})
+			return
+		}
+		lesson.ContentVariants = normalizedVariants
+	}
+	// Switching to a text lesson must clear the stale video URL; otherwise the
+	// frontend would classify the lesson as video again on the next load.
+	if req.ContentType == string(entity.LessonContentTypeText) {
+		lesson.VideoURL = ""
+	} else if req.VideoURL != "" {
 		lesson.VideoURL = req.VideoURL
 	}
 
@@ -549,12 +605,16 @@ func UpdateLessonFunc(c *gin.Context) {
 		return
 	}
 
-	if contentType == entity.LessonContentTypeVideo {
+	// Only an explicit video update with no description clears the active
+	// content. Partial updates (e.g. title-only) must keep the description.
+	if contentType == entity.LessonContentTypeVideo &&
+		req.ContentType == string(entity.LessonContentTypeVideo) &&
+		req.Content == nil {
 		lesson.Content = nil
 	}
 
 	if err := validateLessonPayload(contentType, json.RawMessage(lesson.Content), lesson.VideoURL); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid lesson payload", "data": nil, "error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": lessonPayloadErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -627,6 +687,10 @@ func deleteLessonsWithCascadeTx(tx *gorm.DB, lessonIDs []uuid.UUID) error {
 			if err := tx.Where("uid IN ?", submissionIDs).Delete(&entity.LessonAssignmentSubmission{}).Error; err != nil {
 				return err
 			}
+		}
+
+		if err := tx.Where("lesson_assignment_uid IN ?", assignmentIDs).Delete(&entity.LessonAssignmentView{}).Error; err != nil {
+			return err
 		}
 
 		if err := tx.Where("uid IN ?", assignmentIDs).Delete(&entity.LessonAssignment{}).Error; err != nil {
@@ -712,7 +776,7 @@ func DeleteLessonFunc(c *gin.Context) {
 	})
 }
 
-var youtubeURLRegex = regexp.MustCompile(`^(https?://)?(www\.)?(youtube\.com/watch\?v=|youtu\.be/)[A-Za-z0-9_-]+`)
+var errYouTubeLiveVideo = errors.New("youtube live video is not allowed")
 
 func resolveCreateLessonContentType(rawType string, videoURL string) (entity.LessonContentType, error) {
 	normalized := strings.ToLower(strings.TrimSpace(rawType))
@@ -741,6 +805,58 @@ func resolveUpdateLessonContentType(current entity.LessonContentType, rawType st
 	return resolveCreateLessonContentType(rawType, videoURL)
 }
 
+// ValidateYouTubeVideoFunc memvalidasi URL YouTube untuk dialog sisip video
+// dan tipe konten lesson video. Menolak URL live/upcoming.
+func ValidateYouTubeVideoFunc(c *gin.Context) {
+	var req struct {
+		URL string `json:"url" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "URL video wajib diisi",
+			"data":    nil,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	videoID := utils.YouTubeVideoID(req.URL)
+	if videoID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Tautan video harus URL YouTube yang valid",
+			"data":    nil,
+			"error":   "invalid_youtube_url",
+		})
+		return
+	}
+
+	if utils.IsYouTubeLiveURL(req.URL) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Video live YouTube tidak didukung. Gunakan rekaman video biasa.",
+			"data":    nil,
+			"error":   "youtube_live_not_allowed",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "URL YouTube valid",
+		"data":    gin.H{"video_id": videoID, "live": false},
+		"error":   nil,
+	})
+}
+
+func lessonPayloadErrorMessage(err error) string {
+	if errors.Is(err, errYouTubeLiveVideo) {
+		return "Video live YouTube tidak didukung. Gunakan rekaman video biasa."
+	}
+	return "Invalid lesson payload"
+}
+
 func validateLessonPayload(contentType entity.LessonContentType, content json.RawMessage, videoURL string) error {
 	trimmedVideoURL := strings.TrimSpace(videoURL)
 	switch contentType {
@@ -751,12 +867,25 @@ func validateLessonPayload(contentType entity.LessonContentType, content json.Ra
 		if trimmedVideoURL != "" {
 			return errors.New("video_url must be empty for text lessons")
 		}
+		for _, embeddedURL := range utils.ExtractYouTubeURLs(string(content)) {
+			if utils.IsYouTubeLiveURL(embeddedURL) {
+				return errYouTubeLiveVideo
+			}
+		}
 	case entity.LessonContentTypeVideo:
 		if trimmedVideoURL == "" {
 			return errors.New("video_url is required for video lessons")
 		}
-		if !youtubeURLRegex.MatchString(trimmedVideoURL) {
+		if utils.YouTubeVideoID(trimmedVideoURL) == "" {
 			return errors.New("video_url must be a valid YouTube URL")
+		}
+		if utils.IsYouTubeLiveURL(trimmedVideoURL) {
+			return errYouTubeLiveVideo
+		}
+		for _, embeddedURL := range utils.ExtractYouTubeURLs(string(content)) {
+			if utils.IsYouTubeLiveURL(embeddedURL) {
+				return errYouTubeLiveVideo
+			}
 		}
 	default:
 		return errors.New("invalid content_type")

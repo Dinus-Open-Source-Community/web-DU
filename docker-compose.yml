@@ -39,10 +39,12 @@ services:
       - REDEEM_CODE_API_KEY=${REDEEM_CODE_API_KEY}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_OAUTH_REDIRECT_URL=${GOOGLE_OAUTH_REDIRECT_URL:-}
       - SSO_BASE_URL=${SSO_BASE_URL}
       - SSO_CLIENT_ID=${SSO_CLIENT_ID}
       - SSO_CLIENT_SECRET=${SSO_CLIENT_SECRET}
       - SSO_REDIRECT_URI=${SSO_REDIRECT_URI}
+      - SSO_BIND_REDIRECT_URI=${SSO_BIND_REDIRECT_URI:-}
       - AES_KEY=${AES_KEY}
       - HMAC_KEY=${HMAC_KEY}
       - GARAGE_ENDPOINT=${GARAGE_ENDPOINT}
@@ -71,6 +73,12 @@ services:
         condition: service_healthy
       garage:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
 
   db:
     image: docker.io/library/postgres:15

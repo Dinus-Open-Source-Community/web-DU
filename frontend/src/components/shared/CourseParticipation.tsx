@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
-import { BarChart3, CheckCircle, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { BarChart3, CheckCircle, UserPlus, Users } from 'lucide-react'
 import type { IMentorCourseStudent } from '../../lib/types/course'
 import { Initials } from '../../lib/func/func'
 import { TablePaginationFooter } from './TablePaginationFooter'
+import { DataEmptyState } from './DataEmptyState'
+import { Button } from '../ui/button'
 import { ProgressBar } from '../ui/bar'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { AdminParticipantStatusLabel } from '@/lib/admin/status-label'
@@ -11,7 +13,10 @@ import { cn } from '@/lib/utils'
 import { CourseParticipantStatusBadge } from '../ui/badge'
 import { CourseDetailTabSectionIntro } from './course-detail-manage/CourseDetailTabSectionIntro'
 import { useCourseStudents } from '@/hooks/use-course'
+import { useRemoveCourseParticipant } from '@/hooks/use-course-mutations'
 import { AddCourseParticipantDialog } from './AddCourseParticipantDialog'
+import { ConfirmDialog } from './ConfirmDialog'
+import { SearchInput } from './SearchInput'
 import { useAuth } from '@/providers/auth-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -20,6 +25,7 @@ type CourseParticipantsSectionProps = {
   studentsData?: IMentorCourseStudent[]
   adminStatusLabels?: boolean
   canManageParticipants?: boolean
+  isCourseActive?: boolean
 }
 
 export function CourseParticipantsSection({
@@ -27,6 +33,7 @@ export function CourseParticipantsSection({
   studentsData,
   adminStatusLabels = false,
   canManageParticipants = true,
+  isCourseActive = true,
 }: CourseParticipantsSectionProps) {
   const { role } = useAuth()
   const isAuthorizedRole =
@@ -35,22 +42,60 @@ export function CourseParticipantsSection({
 
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
+  const [pendingRemoveParticipant, setPendingRemoveParticipant] =
+    useState<IMentorCourseStudent | null>(null)
+  const removeParticipant = useRemoveCourseParticipant()
+  const canRemoveParticipants = isManageAllowed && isCourseActive
+
+  const handleConfirmRemoveParticipant = () => {
+    if (!pendingRemoveParticipant) return
+    void removeParticipant
+      .mutateAsync({
+        courseUid,
+        studentUid: pendingRemoveParticipant.student_uid,
+      })
+      .then(() => setPendingRemoveParticipant(null))
+      .catch(() => {
+        // Pesan kegagalan sudah ditampilkan oleh hook mutasi.
+      })
+  }
 
   useEffect(() => {
     setCurrentPage(1)
+    setSearchInput('')
+    setSearch('')
   }, [courseUid])
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [searchInput])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search])
 
   const { data: studentsResponse, isLoading } = useCourseStudents(
     courseUid,
-    { page: currentPage, per_page: pageSize },
+    { page: currentPage, per_page: pageSize, search: search || undefined },
   )
+
+  const fallbackStudents = useMemo(() => {
+    if (!studentsData || !search) return studentsData ?? []
+    const keyword = search.toLowerCase()
+    return studentsData.filter((student) =>
+      student.student_name.toLowerCase().includes(keyword),
+    )
+  }, [search, studentsData])
 
   const studentsList: IMentorCourseStudent[] =
     studentsResponse?.enrollments ??
-    (studentsResponse ? [] : (studentsData ?? []))
+    (studentsResponse ? [] : fallbackStudents)
 
   const totalCount =
-    studentsResponse?.meta?.total ?? studentsData?.length ?? 0
+    studentsResponse?.meta?.total ?? fallbackStudents.length
 
   const totalPages =
     studentsResponse?.meta?.total_pages ??
@@ -69,11 +114,31 @@ export function CourseParticipantsSection({
         description="Lihat siswa yang terdaftar beserta status dan kemajuan belajar."
         aside={
           isManageAllowed ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <AddCourseParticipantDialog courseUid={courseUid} />
+            <div className="flex flex-col items-end gap-1.5">
+              {isCourseActive ? (
+                <AddCourseParticipantDialog courseUid={courseUid} />
+              ) : (
+                <>
+                  <Button type="button" disabled>
+                    <UserPlus className="size-4" aria-hidden />
+                    Tambah Peserta
+                  </Button>
+                  <p className="text-xs text-ink-500">
+                    Tambah peserta hanya bisa dilakukan saat kursus sudah aktif.
+                  </p>
+                </>
+              )}
             </div>
           ) : null
         }
+      />
+
+      <SearchInput
+        className="mb-4"
+        value={searchInput}
+        onChange={setSearchInput}
+        placeholder="Cari nama atau email peserta..."
+        ariaLabel="Cari peserta"
       />
 
       {isLoading && !studentsResponse ? (
@@ -87,9 +152,13 @@ export function CourseParticipantsSection({
           ))}
         </div>
       ) : studentsList.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-ink-900/10 bg-paper-paper/80 px-6 py-12 text-center text-sm text-ink-600">
-          Belum ada peserta terdaftar untuk kursus ini.
-        </div>
+        <DataEmptyState
+          title={
+            search
+              ? 'Tidak ada peserta yang cocok dengan pencarian.'
+              : 'Belum ada peserta terdaftar untuk kursus ini.'
+          }
+        />
       ) : (
         <>
           <div className={cn(manageDetailLayout.tableSurface, 'hidden md:block')}>
@@ -109,6 +178,11 @@ export function CourseParticipantsSection({
                       Kemajuan belajar
                     </span>
                   </TableHead>
+                  {canRemoveParticipants ? (
+                    <TableHead className={cn('px-5 py-3 text-right', manageDetailLayout.tableHead)}>
+                      Kelola
+                    </TableHead>
+                  ) : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -136,6 +210,20 @@ export function CourseParticipantsSection({
                     <TableCell className="min-w-44 px-5 py-4">
                       <ProgressBar value={student.progress} />
                     </TableCell>
+                    {canRemoveParticipants ? (
+                      <TableCell className="px-5 py-4 text-right">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-xl border-line-light px-3 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          disabled={removeParticipant.isPending}
+                          onClick={() => setPendingRemoveParticipant(student)}
+                        >
+                          Hapus
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>
@@ -179,6 +267,18 @@ export function CourseParticipantsSection({
                         <p className={manageDetailLayout.tableHead}>Kemajuan belajar</p>
                         <ProgressBar value={student.progress} />
                       </div>
+                      {canRemoveParticipants ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-4 h-9 w-full rounded-xl border-line-light text-sm font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          disabled={removeParticipant.isPending}
+                          onClick={() => setPendingRemoveParticipant(student)}
+                        >
+                          Hapus peserta
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </li>
@@ -203,6 +303,22 @@ export function CourseParticipantsSection({
           </div>
         </>
       )}
+
+      {pendingRemoveParticipant ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setPendingRemoveParticipant(null)
+          }}
+          title="Hapus peserta dari kursus?"
+          description={`${pendingRemoveParticipant.student_name} akan dihapus dari kursus ini beserta riwayat progres belajarnya.`}
+          confirmLabel={removeParticipant.isPending ? 'Menghapus...' : 'Hapus peserta'}
+          cancelLabel="Batal"
+          variant="destructive"
+          onConfirm={handleConfirmRemoveParticipant}
+          onCancel={() => setPendingRemoveParticipant(null)}
+        />
+      ) : null}
     </div>
   )
 }

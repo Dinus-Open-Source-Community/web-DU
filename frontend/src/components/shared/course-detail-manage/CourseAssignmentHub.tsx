@@ -15,7 +15,7 @@ import type { LessonAssignmentUpsertPayload } from '@/lib/course-edit/homework-r
 import type { StaffAssignmentRole } from '@/lib/course-detail/course-assignment-navigation'
 import type { CourseAssignmentOverviewItem } from '@/lib/course-detail/course-assignment-overview-presenter'
 import { deriveLessonsFromModules } from '@/lib/course-detail/derive-lessons-from-modules'
-import { Message } from '@/lib/Message'
+import { Message, resolveActionError } from '@/lib/Message'
 import type { IModulesData, IMentorCourseStudent } from '@/lib/types/course'
 import {
   createLessonAssignment,
@@ -88,7 +88,7 @@ export function CourseAssignmentHub({
       payload: LessonAssignmentUpsertPayload
     }) => createLessonAssignment(lessonUid, payload),
     onSuccess: () => void invalidateAssignments(),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(resolveActionError(error, Message.assignment.createFailed)),
   })
 
   const updateMutation = useMutation({
@@ -100,13 +100,13 @@ export function CourseAssignmentHub({
       payload: LessonAssignmentUpsertPayload
     }) => updateLessonAssignment(lessonUid, payload),
     onSuccess: () => void invalidateAssignments(),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(resolveActionError(error, Message.assignment.updateFailed)),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (lessonUid: string) => deleteLessonAssignment(lessonUid),
     onSuccess: () => void invalidateAssignments(),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(resolveActionError(error, Message.assignment.deleteFailed)),
   })
 
   const handleCreate = async (input: {

@@ -30,6 +30,6 @@ export function parseGenericPaginationParams(
   return parseWithValidationMessage(genericPaginationParamsSchema, params, fallback)
 }
 
-export function parseJoinCourseUidParam(uid: string, fallback = 'UID kursus tidak valid'): string {
+export function parseJoinCourseUidParam(uid: string, fallback = 'Data kursus tidak valid'): string {
   return parseWithValidationMessage(joinCourseUidParamSchema, uid, fallback)
 }

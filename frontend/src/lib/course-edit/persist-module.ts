@@ -21,7 +21,7 @@ export function toEditableModuleFromApi(
   orderIndex: number,
 ): EditableModule {
   if (!apiModule.uid) {
-    throw new Error('Backend tidak mengembalikan uid untuk modul baru.')
+    throw new Error('Modul berhasil dibuat, tetapi data modul tidak lengkap. Muat ulang halaman ini.')
   }
 
   return {
@@ -76,7 +76,7 @@ export async function updatePersistedModule(
 
 export async function deletePersistedModule(moduleUid: string): Promise<void> {
   if (!moduleUid.trim()) {
-    throw new Error('UID modul tidak valid.')
+    throw new Error('Modul belum tersimpan sehingga tidak bisa dihapus. Muat ulang halaman ini.')
   }
 
   await deleteModule(moduleUid)

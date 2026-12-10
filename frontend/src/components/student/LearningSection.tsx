@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { SearchForm } from "../shared/SearchForm";
+import { SearchInput } from "../shared/SearchInput";
 import { PageHeader } from "../shared/Header";
 import { UnderlineTabList } from "../shared/UnderlineTabList";
-import { Pagination } from "../shared/Pagination";
+import { TablePaginationFooter } from "../shared/TablePaginationFooter";
 import type { IUserData } from "@/lib/types/user";
 import JoinedCourseCard from "../shared/JoinedCourseCard";
 import { PlayfulEmptyIllustration, type PlayfulEmptyVariant } from "@/components/playful/PublicLottieIllustration";
@@ -18,7 +19,8 @@ import {
 
 const filters = ["Semua", "Sedang Berjalan", "Baru", "Selesai"] as const;
 type CourseFilterType = (typeof filters)[number];
-const ITEMS_PER_PAGE = 8;
+const ITEMS_PER_PAGE = 10;
+const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
 function getCourseCategoryEmptyTitle(filter: CourseFilterType): string {
   switch (filter) {
@@ -150,9 +152,9 @@ function LearningCourseEmptyState({
 const LearningSection = ({ Data }: { Data: IUserData }) => {
   const [activeFilter, setActiveFilter] =
     useState<CourseFilterType>("Semua");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchApplied, setSearchApplied] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(ITEMS_PER_PAGE);
 
   const validEnrolledCourses = Data.joined_courses;
 
@@ -168,7 +170,7 @@ const LearningSection = ({ Data }: { Data: IUserData }) => {
   });
 
   const filteredCourses = categoryFilteredCourses.filter((course) => {
-    const q = searchApplied.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     const inTitle = course.title.toLowerCase().includes(q);
     const inDesc = course.subtitle?.toLowerCase().includes(q) ?? false;
@@ -177,12 +179,12 @@ const LearningSection = ({ Data }: { Data: IUserData }) => {
 
   const scopedCount = validEnrolledCourses.length;
   const categoryMatchCount = categoryFilteredCourses.length;
-  const hasSearchApplied = Boolean(searchApplied.trim());
+  const hasSearchApplied = Boolean(searchQuery.trim());
 
-  const totalPages = Math.ceil(filteredCourses.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
   const paginatedCourses = filteredCourses.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
   );
 
   return (
@@ -195,30 +197,42 @@ const LearningSection = ({ Data }: { Data: IUserData }) => {
         />
 
         <SearchForm
-          value={searchInput}
-          onChange={setSearchInput}
-          onSubmit={() => {
-            setSearchApplied(searchInput);
+          value={searchQuery}
+          onChange={(value) => {
+            setSearchQuery(value);
             setCurrentPage(1);
           }}
+          onSubmit={() => setCurrentPage(1)}
           placeholder="Cari kursus..."
         />
       </div>
 
-      <UnderlineTabList
-        variant="pill"
-        value={activeFilter}
-        options={filters.map((f) => ({ value: f, label: f }))}
-        onChange={(value) => {
-          setActiveFilter(value);
-          setCurrentPage(1);
-        }}
-        ariaLabel="Filter kursus"
-      />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <UnderlineTabList
+          variant="pill"
+          value={activeFilter}
+          options={filters.map((f) => ({ value: f, label: f }))}
+          onChange={(value) => {
+            setActiveFilter(value);
+            setCurrentPage(1);
+          }}
+          ariaLabel="Filter kursus"
+        />
+
+        <SearchInput
+          value={searchQuery}
+          onChange={(value) => {
+            setSearchQuery(value);
+            setCurrentPage(1);
+          }}
+          placeholder="Cari judul atau deskripsi kursus..."
+          ariaLabel="Cari kursus"
+        />
+      </div>
 
       {filteredCourses.length > 0 ? (
-        <div className="flex flex-col gap-8">
-          <div className={gridCardsClassName}>
+        <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
+          <div className={cn(gridCardsClassName, 'p-3 sm:p-5')}>
             {paginatedCourses.map((course) => {
               return (
                 <JoinedCourseCard
@@ -230,10 +244,18 @@ const LearningSection = ({ Data }: { Data: IUserData }) => {
             })}
           </div>
 
-          <Pagination
-            currentPage={currentPage}
+          <TablePaginationFooter
+            page={currentPage}
             totalPages={totalPages}
+            total={filteredCourses.length}
+            totalLabel="data"
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
             onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
           />
         </div>
       ) : (

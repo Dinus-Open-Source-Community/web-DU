@@ -11,6 +11,7 @@ import {
 } from '@/services/redeem'
 import type { IQueryParamsPayload } from '@/services/api-path'
 import { useProtectedFileMap } from '@/hooks/files/use-protected-file-map'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import { redeemCodeKeys } from './query-keys'
 
 export function useRedeemCodes(
@@ -26,7 +27,7 @@ export function useRedeemCodes(
   const imageReferences = useMemo(() => {
     const urls: string[] = []
     for (const item of query.data?.items ?? []) {
-      const avatar = item.target_user?.avatar_url?.trim()
+      const avatar = normalizeAvatarDisplayUrl(item.target_user?.avatar_url)
       if (avatar) urls.push(avatar)
     }
     return urls
@@ -42,7 +43,9 @@ export function useRedeemCodes(
       ...query.data,
       items: query.data.items.map((item) => {
         if (!item.target_user) return item
-        const resolvedAvatar = fileMap.getDisplayUrl(item.target_user.avatar_url)
+        const resolvedAvatar = fileMap.getDisplayUrl(
+          normalizeAvatarDisplayUrl(item.target_user.avatar_url),
+        )
         return {
           ...item,
           target_user: {
@@ -117,7 +120,7 @@ export function useRedeemCandidateStudents(
   const imageReferences = useMemo(() => {
     const urls: string[] = []
     for (const user of users) {
-      const avatar = user.avatar_url?.trim()
+      const avatar = normalizeAvatarDisplayUrl(user.avatar_url)
       if (avatar) urls.push(avatar)
     }
     return urls
@@ -133,7 +136,9 @@ export function useRedeemCandidateStudents(
     return {
       users: users.map((user) => ({
         ...user,
-        avatar_url: fileMap.getDisplayUrl(user.avatar_url) || user.avatar_url,
+        avatar_url:
+          fileMap.getDisplayUrl(normalizeAvatarDisplayUrl(user.avatar_url)) ||
+          user.avatar_url,
       })),
       total: firstPage?.total ?? users.length,
       current_page: firstPage?.current_page ?? 1,

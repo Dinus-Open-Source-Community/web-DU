@@ -24,8 +24,9 @@ export function createDefaultLesson(order_index = 1): CourseDetailLesson {
     content_type: 'text',
     content: null,
     video_url: '',
-    start_time: now,
-    end_time: now,
+    status: 'DRAFT',
+    start_time: '',
+    end_time: '',
   }
 }
 
@@ -46,9 +47,9 @@ export function addModule(modules: IModulesData[], title: string): IModulesData[
 }
 
 export function removeModule(modules: IModulesData[], moduleId: string): IModulesData[] {
-  const next = modules
-    .filter((module) => module.uid !== moduleId)
-    .map((module, index) => ({ ...module, order_index: index + 1 }))
+  // Keep stored order_index values: renumbering locally desyncs them from the
+  // server, and the next added module then reuses an existing number.
+  const next = modules.filter((module) => module.uid !== moduleId)
 
   return next.length > 0 ? next : [createDefaultModule(1)]
 }

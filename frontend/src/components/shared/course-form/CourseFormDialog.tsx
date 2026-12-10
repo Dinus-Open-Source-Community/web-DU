@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { Message } from '@/lib/Message'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -29,6 +30,8 @@ import type { CourseFormMode, CourseFormValues } from '@/lib/course-form/types'
 import { EMPTY_COURSE_FORM_VALUES } from '@/lib/course-form/types'
 import type { CourseLevel, ICourseDetailItem } from '@/lib/types/course'
 import { getCourseFormValidationMessage } from '@/lib/validator/course-form'
+import { courseCoverFileSchema } from '@/lib/validator/common'
+import { getValidationMessage } from '@/lib/validator'
 import { DialogScrollArea } from '@/components/ui/dialog-scroll-area'
 import { courseFormLayout } from '@/lib/course-form/layout'
 
@@ -108,8 +111,14 @@ export function CourseFormDialog({
 
   const handleCoverChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file || !file.type.startsWith('image/')) {
-      toast.error(Message.course.coverInvalidType)
+    if (!file) return
+
+    const validation = courseCoverFileSchema.safeParse(file)
+    if (!validation.success) {
+      toast.error(
+        getValidationMessage(validation.error, Message.course.coverInvalidType),
+      )
+      event.target.value = ''
       return
     }
 
@@ -119,8 +128,8 @@ export function CourseFormDialog({
       }
       return {
         ...current,
-        coverFile: file,
-        coverPreviewUrl: URL.createObjectURL(file),
+        coverFile: validation.data,
+        coverPreviewUrl: URL.createObjectURL(validation.data),
       }
     })
   }, [])
@@ -167,7 +176,7 @@ export function CourseFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col overflow-hidden">
+        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col overflow-hidden">
           <DialogScrollArea className={courseFormLayout.body}>
             <section className="space-y-4">
               <h3 className={courseFormLayout.sectionTitle}>Informasi Dasar</h3>
@@ -181,6 +190,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-title" className={courseFormLayout.label}>
                     Judul
+                    <RequiredMark />
                   </label>
                   <input
                     id="course-form-title"
@@ -194,13 +204,12 @@ export function CourseFormDialog({
 
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-subtitle" className={courseFormLayout.label}>
-                    Subtitle
+                    Subtitle (opsional)
                   </label>
                   <input
                     id="course-form-subtitle"
                     value={values.subtitle}
                     onChange={(event) => setValues((current) => ({ ...current, subtitle: event.target.value }))}
-                    required
                     placeholder="Subjudul singkat yang tampil di kartu kursus"
                     className={courseFormLayout.input}
                   />
@@ -209,6 +218,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2 sm:col-span-2">
                   <label htmlFor="course-form-description" className={courseFormLayout.label}>
                     Deskripsi
+                    <RequiredMark />
                   </label>
                   <textarea
                     id="course-form-description"
@@ -224,6 +234,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-category" className={courseFormLayout.label}>
                     Kategori
+                    <RequiredMark />
                   </label>
                   <Select
                     value={values.categoryUid}
@@ -256,6 +267,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-type" className={courseFormLayout.label}>
                     Tipe Kursus
+                    <RequiredMark />
                   </label>
                   <Select
                     value={values.courseTypeUid}
@@ -288,6 +300,7 @@ export function CourseFormDialog({
                 <div className="flex flex-col gap-2">
                   <label htmlFor="course-form-level" className={courseFormLayout.label}>
                     Level
+                    <RequiredMark />
                   </label>
                   <Select
                     value={uiLevel}
@@ -345,6 +358,7 @@ export function CourseFormDialog({
                 placeholder="Contoh: Memahami arsitektur REST API"
                 draft={listDraft}
                 setDraft={setListDraft}
+                required
               />
             </section>
           </DialogScrollArea>

@@ -1,13 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ChangeEvent } from 'react'
 import { FileText, ImageIcon, Upload, Video, X } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import {
   createSubmissionFilePreviewUrl,
   formatSubmissionFileMeta,
   revokeSubmissionFilePreviewUrl,
 } from '@/lib/lesson-assignment/submission-file-preview'
+import { MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES } from '@/lib/validator/common'
 import { cn } from '@/lib/utils'
 
 import type { LessonThemeMode } from '@/lib/course-module-viewer/lesson-viewer-utils'
@@ -39,6 +42,18 @@ export function AssignmentFileUploadField({
 
   const previewUrl = useMemo(() => createSubmissionFilePreviewUrl(file), [file])
   const fileMeta = file ? formatSubmissionFileMeta(file) : null
+
+  const handleFilePicked = (event: ChangeEvent<HTMLInputElement>) => {
+    const nextFile = event.target.files?.[0] ?? null
+    event.target.value = ''
+
+    if (nextFile && nextFile.size > MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES) {
+      toast.error('Ukuran file maksimal 5 MB.')
+      return
+    }
+
+    onFileChange(nextFile)
+  }
 
   useEffect(() => {
     return () => revokeSubmissionFilePreviewUrl(previewUrl)
@@ -126,7 +141,7 @@ export function AssignmentFileUploadField({
               id="assignment-file-replace"
               type="file"
               className="sr-only"
-              onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+              onChange={handleFilePicked}
             />
           </label>
         </div>
@@ -145,13 +160,13 @@ export function AssignmentFileUploadField({
             Pilih file untuk diunggah
           </span>
           <span className={cn('text-xs', isDark ? 'text-zinc-500' : 'text-muted-foreground')}>
-            Gambar, PDF, video, atau dokumen lain
+            Gambar, PDF, video, atau dokumen lain · maks. 5 MB
           </span>
           <input
             id="assignment-file"
             type="file"
             className="sr-only"
-            onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+            onChange={handleFilePicked}
           />
         </label>
       )}
@@ -160,6 +175,7 @@ export function AssignmentFileUploadField({
         <div className="space-y-2">
           <label htmlFor="assignment-file-description" className={cn('text-sm font-medium', isDark ? 'text-zinc-200' : 'text-foreground')}>
             Deskripsi file
+            <RequiredMark />
           </label>
           <Input
             id="assignment-file-description"

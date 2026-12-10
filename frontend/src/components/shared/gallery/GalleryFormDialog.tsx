@@ -29,6 +29,7 @@ import {
   type DummyGalleryItem,
   type DummyGalleryVariant,
 } from '@/lib/gallery/dummy-gallery'
+import { resolveActionError } from '@/lib/Message'
 import { cn } from '@/lib/utils'
 
 const VARIANT_OPTIONS: Array<{ value: string; label: string; badgeCls: string }> = [
@@ -95,7 +96,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
       }))
       toast.success('Gambar berhasil dimuat.')
     }
-    reader.onerror = () => toast.error('Gagal membaca file gambar.')
+    reader.onerror = () => toast.error('Gagal membaca berkas gambar.')
     reader.readAsDataURL(file)
   }
 
@@ -112,8 +113,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
       toast.success(isEdit ? 'Dokumentasi galeri diperbarui!' : 'Foto dokumentasi ditambahkan!')
       onOpenChange(false)
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Gagal menyimpan foto dokumentasi galeri.'
-      toast.error(message)
+      toast.error(resolveActionError(err, 'Gagal menyimpan foto dokumentasi galeri.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -140,7 +140,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
             {/* Unggah File Gambar */}
             <div className={courseMasterLayout.fieldStack}>
-              <Label className={courseMasterLayout.fieldLabel}>Unggah File Foto</Label>
+              <Label className={courseMasterLayout.fieldLabel} required>Unggah File Foto</Label>
 
               {values.src ? (
                 <div className="relative overflow-hidden rounded-xl border-2 border-ink-900/10 bg-paper-paper p-3">
@@ -202,7 +202,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
             {/* Caption */}
             <div className={courseMasterLayout.fieldStack}>
               <div className="flex items-center justify-between">
-                <Label htmlFor="gallery-caption" className={courseMasterLayout.fieldLabel}>
+                <Label htmlFor="gallery-caption" className={courseMasterLayout.fieldLabel} required>
                   Caption Cerita
                 </Label>
                 <span className="text-[11px] font-medium text-ink-400">

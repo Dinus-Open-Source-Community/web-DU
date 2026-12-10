@@ -69,6 +69,13 @@ func main() {
 	r.Use(middleware.CORSMiddleware())
 	r.Use(gin.Recovery())
 
+	// RequestID memberi ID unik per request untuk pelaporan error ke developer.
+	r.Use(middleware.RequestID())
+
+	// ResponseEnvelope menyeragamkan format JSON dan pesan error ke pengguna.
+	// Dipasang sebelum ShortenUIDs agar body sudah final saat UID dipendekkan.
+	r.Use(middleware.ResponseEnvelopeMiddleware())
+
 	// ShortenUIDs harus dipasang sebelum handler manapun agar bisa
 	// menangkap & memodifikasi seluruh response JSON (memotong UID
 	// jadi 8 karakter pertama).
@@ -88,6 +95,14 @@ func main() {
 
 	// Setup all routes
 	setup.SetupAllRoutes(r)
+
+	// Health check ringan untuk Docker/uptime probe. Jangan memakai Swagger
+	// sebagai target health check karena memuat HTML dokumentasi.
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status": "ok",
+		})
+	})
 
 	// Swagger endpoint (dynamic host/scheme for devtunnels/https)
 	r.GET("/swagger/*any", func(c *gin.Context) {

@@ -1,9 +1,16 @@
-import { getApiErrorMessage, type AppErrorSource } from '@/services/api-error'
+import { DEFAULT_ERROR_MESSAGES, getApiErrorMessage } from '@/services/api-error'
 
 /** Pesan tampilan untuk pengguna — plain language, tanpa istilah teknis. */
 export const Message = {
   common: {
     genericError: 'Terjadi kesalahan. Silakan coba lagi.',
+    networkError: DEFAULT_ERROR_MESSAGES.networkError,
+    serverError: DEFAULT_ERROR_MESSAGES.serverError,
+    requestTimeout: DEFAULT_ERROR_MESSAGES.requestTimeout,
+    sessionExpired: DEFAULT_ERROR_MESSAGES.sessionExpired,
+    forbidden: DEFAULT_ERROR_MESSAGES.forbidden,
+    notFound: DEFAULT_ERROR_MESSAGES.notFound,
+    tooManyRequests: DEFAULT_ERROR_MESSAGES.tooManyRequests,
     validationFailed: 'Data belum lengkap atau tidak valid.',
     loginRequired: 'Anda perlu masuk terlebih dahulu.',
   },
@@ -12,8 +19,12 @@ export const Message = {
     loginFailed: 'Gagal masuk. Periksa email dan kata sandi Anda.',
     registerSuccess: 'Pendaftaran berhasil. Selamat bergabung!',
     registerFailed: 'Pendaftaran gagal. Silakan coba lagi.',
-    resetPasswordUnavailable:
-      'Layanan atur ulang kata sandi belum tersedia. Hubungi admin jika perlu bantuan.',
+    resetPasswordEmailSent:
+      'Tautan atur ulang kata sandi telah dikirim. Cek inbox dan folder spam.',
+    resetPasswordSentFailed:
+      'Gagal mengirim tautan atur ulang kata sandi. Silakan coba lagi.',
+    resetPasswordSuccess:
+      'Kata sandi berhasil direset. Silakan masuk dengan kata sandi baru.',
     resetPasswordInvalid: 'Data atur ulang kata sandi tidak valid.',
     forgotPasswordInvalidEmail: 'Email tidak valid.',
     googleLoginFailed: 'Gagal masuk dengan Google. Silakan coba lagi.',
@@ -21,6 +32,13 @@ export const Message = {
     googleLoginInvalidSession: 'Sesi login tidak valid. Silakan coba lagi.',
     googleLoginSessionExpired: 'Sesi login sudah berakhir. Silakan masuk lagi.',
     googleLoginServiceUnavailable: 'Layanan login sedang bermasalah. Coba lagi nanti.',
+    ssoLoginFailed: 'Gagal masuk dengan DOSCOM. Silakan coba lagi.',
+    ssoLoginCancelled: 'Login DOSCOM dibatalkan.',
+    ssoLoginInvalidSession: 'Sesi login DOSCOM tidak valid. Silakan coba lagi.',
+    ssoLoginServiceUnavailable:
+      'Layanan login DOSCOM sedang bermasalah. Coba lagi nanti.',
+    ssoLoginNotConfigured:
+      'Login DOSCOM belum dikonfigurasi di server. Hubungi admin.',
   },
   profile: {
     photoUpdated: 'Foto profil berhasil diubah.',
@@ -33,6 +51,18 @@ export const Message = {
     emailChangeRequestFailed: 'Gagal mengajukan perubahan email. Silakan coba lagi.',
     emailConfirmed: 'Alamat email berhasil diperbarui.',
     emailConfirmFailed: 'Tautan konfirmasi email tidak valid atau sudah kedaluwarsa.',
+    doscomBindSuccess: 'Akun DOSCOM berhasil dihubungkan.',
+    doscomBindFailed: 'Gagal menghubungkan akun DOSCOM. Silakan coba lagi.',
+    doscomBindCallbackFailed:
+      'Gagal menghubungkan akun DOSCOM. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
+    doscomAlreadyBound: 'Akun sudah terhubung ke DOSCOM.',
+    doscomBindStatusUnknown: 'Status koneksi DOSCOM tidak dapat diperiksa.',
+    googleBindSuccess: 'Akun Google berhasil dihubungkan.',
+    googleBindFailed: 'Gagal menghubungkan akun Google. Silakan coba lagi.',
+    googleBindCallbackFailed:
+      'Gagal menghubungkan akun Google. Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
+    googleAlreadyBound: 'Akun sudah terhubung ke Google.',
+    googleBindStatusUnknown: 'Status koneksi Google tidak dapat diperiksa.',
   },
   course: {
     createdDraft: 'Kursus disimpan sebagai draf. Terbitkan lewat tombol Terbit.',
@@ -47,6 +77,8 @@ export const Message = {
     mentorAssignFailed: 'Mentor gagal ditugaskan. Silakan coba lagi.',
     mentorUnassigned: 'Mentor berhasil dilepas dari kursus.',
     mentorUnassignFailed: 'Mentor gagal dilepas. Silakan coba lagi.',
+    participantRemoved: 'Peserta berhasil dihapus dari kursus.',
+    participantRemoveFailed: 'Peserta gagal dihapus. Silakan coba lagi.',
     coverInvalidType: 'Pilih gambar berformat JPG, PNG, atau WebP.',
     notFound: 'Kursus tidak ditemukan.',
   },
@@ -77,7 +109,7 @@ export const Message = {
   assignment: {
     titleRequired: 'Judul tugas wajib diisi.',
     deadlineRequired: 'Batas waktu wajib diisi dengan benar.',
-    deadlineInvalid: 'Batas waktu tidak valid.',
+    deadlineInvalid: 'Batas waktu pengumpulan tidak valid.',
     submitTypeRequired: 'Aktifkan minimal satu cara pengumpulan untuk peserta.',
     submitMethodRequired: 'Aktifkan minimal satu metode pengumpulan jawaban.',
     textDescriptionRequired: 'Deskripsi tugas wajib diisi.',
@@ -109,7 +141,6 @@ export const Message = {
     answerOrFileRequired: 'Isi jawaban atau unggah file terlebih dahulu.',
     closed: 'Tugas sudah ditutup.',
     notPublished: 'Tugas belum diterbitkan.',
-    deadlinePassed: 'Batas waktu pengumpulan sudah lewat.',
     attemptsExhausted: 'Batas percobaan pengumpulan sudah habis.',
     resubmitNotAllowed: 'Pengumpulan ulang tidak diizinkan untuk tugas ini.',
   },
@@ -118,6 +149,8 @@ export const Message = {
     saveFailed: 'Penilaian gagal disimpan. Silakan coba lagi.',
   },
   review: {
+    created: 'Ulasan berhasil dikirim.',
+    createFailed: 'Ulasan gagal dikirim. Silakan coba lagi.',
     replySent: 'Balasan ulasan berhasil dikirim.',
     replyFailed: 'Balasan ulasan gagal dikirim. Silakan coba lagi.',
   },
@@ -148,6 +181,24 @@ export function getGoogleOAuthErrorMessage(rawError: string): string {
   return GOOGLE_OAUTH_ERROR_MAP[normalized] ?? Message.auth.googleLoginFailed
 }
 
+const SSO_OAUTH_ERROR_MAP: Record<string, string> = {
+  access_denied: Message.auth.ssoLoginCancelled,
+  invalid_state: Message.auth.ssoLoginInvalidSession,
+  sso_not_configured: Message.auth.ssoLoginNotConfigured,
+  token_exchange_failed: Message.auth.ssoLoginFailed,
+  userinfo_failed: Message.auth.ssoLoginFailed,
+  failed_create_user: Message.auth.ssoLoginFailed,
+  failed_update_user: Message.auth.ssoLoginFailed,
+  failed_generate_token: Message.auth.ssoLoginFailed,
+  server_error: Message.auth.ssoLoginServiceUnavailable,
+  temporarily_unavailable: Message.auth.ssoLoginServiceUnavailable,
+}
+
+export function getSsoOAuthErrorMessage(rawError: string): string {
+  const normalized = rawError.trim().toLowerCase()
+  return SSO_OAUTH_ERROR_MAP[normalized] ?? Message.auth.ssoLoginFailed
+}
+
 export function messageUserRoleChanged(roleLabel: string): string {
   return `Peran diubah menjadi ${roleLabel}.`
 }
@@ -176,11 +227,8 @@ export function messageCourseMasterDeleteFailed(label: string): string {
   return `${label} gagal dihapus. Silakan coba lagi.`
 }
 
-export function resolveActionError(error: Error | null | undefined, fallback: string): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message
-  }
-  return fallback
+export function resolveActionError(error: unknown, fallback: string): string {
+  return getApiErrorMessage(error, fallback)
 }
 
 export function messageInstructionAttachmentNameRequired(index: number): string {
@@ -195,6 +243,6 @@ export function messageInstructionAttachmentLinkInvalid(index: number): string {
   return `Link lampiran instruksi #${index} tidak valid.`
 }
 
-export function resolveApiActionError(error: AppErrorSource, fallback: string): string {
+export function resolveApiActionError(error: unknown, fallback: string): string {
   return getApiErrorMessage(error, fallback)
 }

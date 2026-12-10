@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import { AdminMetaLabel } from '@/lib/admin/status-label'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import { RequiredMark } from '../ui/label'
 import { Textarea } from '../ui/textarea'
 
 interface CourseReviewSectionProps {
@@ -252,6 +253,7 @@ function ReviewItem({
               <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink-900">
                 <Reply className="size-3.5" />
                 {isAdmin ? 'Balas sebagai admin' : 'Tulis balasan'}
+                <RequiredMark />
               </div>
               <Textarea
                 value={replyText}

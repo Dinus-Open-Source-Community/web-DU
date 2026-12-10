@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { COURSE_CREATE_AS_DRAFT } from '@/lib/course-form/types'
-import { beResolvableUidSchema, imageUploadFileSchema } from './common'
+import { FULL_UUID_REGEX, HEX_UID_PREFIX_REGEX, imageUploadFileSchema, resolvableUidSchema } from './common'
 
 /** Selaras `entity.CourseLevel` — PEMULA | MENENGAH | LANJUTAN. */
 export const courseApiLevelSchema = z.enum(['PEMULA', 'MENENGAH', 'LANJUTAN'], {
@@ -9,35 +9,29 @@ export const courseApiLevelSchema = z.enum(['PEMULA', 'MENENGAH', 'LANJUTAN'], {
 
 /** Selaras `entity.Course.Title` — varchar(200). */
 export const courseTitleSchema = z
-  .string({ message: 'Judul wajib diisi' })
+  .string({ message: 'Judul kursus wajib diisi' })
   .trim()
-  .min(1, 'Judul wajib diisi')
-  .max(200, 'Judul maksimal 200 karakter')
+  .min(1, 'Judul kursus wajib diisi')
+  .max(200, 'Judul kursus maksimal 200 karakter')
 
 /** Selaras `entity.Course.Subtitle` — varchar(255); opsional di BE create. */
 export const courseSubtitleSchema = z
   .string()
   .trim()
-  .max(255, 'Subtitle maksimal 255 karakter')
+  .max(255, 'Subtitle kursus maksimal 255 karakter')
 
 export const courseDescriptionSchema = z
-  .string({ message: 'Deskripsi wajib diisi' })
+  .string({ message: 'Deskripsi kursus wajib diisi' })
   .trim()
-  .min(1, 'Deskripsi wajib diisi')
-  .max(20000, 'Deskripsi maksimal 20000 karakter')
+  .min(1, 'Deskripsi kursus wajib diisi')
+  .max(20000, 'Deskripsi kursus maksimal 20000 karakter')
 
-/** Selaras `entity.Course.Slug` — varchar(255). */
-export const courseSlugSchema = z
-  .string()
-  .trim()
-  .max(255, 'Slug maksimal 255 karakter')
-  .regex(/^[a-z0-9-]*$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung')
-
+/** Selaras `entity.Course.Slot`. */
 export const courseSlotSchema = z
-  .number({ message: 'Slot harus berupa angka' })
-  .int('Slot harus bilangan bulat')
-  .min(0, 'Slot tidak boleh negatif')
-  .max(999_999, 'Slot terlalu besar')
+  .number({ message: 'Kuota peserta harus berupa angka' })
+  .int('Kuota peserta harus bilangan bulat')
+  .min(0, 'Kuota peserta tidak boleh negatif')
+  .max(999_999, 'Kuota peserta terlalu besar')
 
 export const whatYouLearnItemSchema = z
   .string()
@@ -50,13 +44,26 @@ export const whatYouLearnSchema = z
   .min(1, 'Minimal satu poin pembelajaran harus diisi')
   .max(50, 'Maksimal 50 poin pembelajaran')
 
+/** UID pilihan wajib di form; pesan dibuat spesifik agar tidak menampilkan istilah "UID". */
+const requiredSelectionUidSchema = (label: string) =>
+  z
+    .string({ message: `${label} wajib dipilih` })
+    .trim()
+    .min(1, `${label} wajib dipilih`)
+    .refine(
+      (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
+      `${label} yang dipilih tidak valid. Pilih ulang dari daftar.`,
+    )
+
+export const courseCategoryUidSchema = requiredSelectionUidSchema('Kategori kursus')
+export const courseTypeUidSchema = requiredSelectionUidSchema('Tipe kursus')
+
 const courseFormFieldsSchema = z.object({
   title: courseTitleSchema,
   subtitle: courseSubtitleSchema,
-  slug: courseSlugSchema.optional(),
   description: courseDescriptionSchema,
-  category_uid: beResolvableUidSchema,
-  course_type_uid: beResolvableUidSchema,
+  category_uid: courseCategoryUidSchema,
+  course_type_uid: courseTypeUidSchema,
   level: courseApiLevelSchema,
   what_you_learn: whatYouLearnSchema,
   slot: courseSlotSchema.optional(),
@@ -73,13 +80,13 @@ export const updateCoursePayloadSchema = courseFormFieldsSchema
   .partial()
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
-    message: 'Minimal satu field harus diisi untuk pembaruan kursus',
+    message: 'Minimal satu data harus diubah untuk pembaruan kursus',
   })
   .superRefine((data, ctx) => {
     if (data.title !== undefined && data.title.trim() === '') {
       ctx.addIssue({
         code: 'custom',
-        message: 'Judul tidak boleh kosong',
+        message: 'Judul kursus tidak boleh kosong',
         path: ['title'],
       })
     }
@@ -87,7 +94,7 @@ export const updateCoursePayloadSchema = courseFormFieldsSchema
     if (data.description !== undefined && data.description.trim() === '') {
       ctx.addIssue({
         code: 'custom',
-        message: 'Deskripsi tidak boleh kosong',
+        message: 'Deskripsi kursus tidak boleh kosong',
         path: ['description'],
       })
     }
@@ -95,7 +102,7 @@ export const updateCoursePayloadSchema = courseFormFieldsSchema
 
 export const updateCourseStatusRequestSchema = z
   .object({
-    courseUid: beResolvableUidSchema,
+    courseUid: resolvableUidSchema('Kursus'),
   })
   .strict()
 
@@ -109,8 +116,8 @@ export const courseFormValuesSchema = z
     title: courseTitleSchema,
     subtitle: courseSubtitleSchema,
     description: courseDescriptionSchema,
-    categoryUid: beResolvableUidSchema,
-    courseTypeUid: beResolvableUidSchema,
+    categoryUid: courseCategoryUidSchema,
+    courseTypeUid: courseTypeUidSchema,
     level: courseApiLevelSchema,
     whatYouLearn: whatYouLearnSchema,
     slot: optionalNonNegativeNumber,
@@ -123,20 +130,20 @@ export const courseFormValuesSchema = z
       if (!Number.isInteger(data.slot)) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Slot harus bilangan bulat',
+          message: 'Kuota peserta harus bilangan bulat',
           path: ['slot'],
         })
       } else if (data.slot > 999_999) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Slot terlalu besar',
+          message: 'Kuota peserta terlalu besar',
           path: ['slot'],
         })
       }
     }
   })
 
-export const courseUidParamSchema = beResolvableUidSchema
+export const courseUidParamSchema = resolvableUidSchema('Kursus')
 
 export type CreateCoursePayloadValidated = z.infer<typeof createCoursePayloadSchema>
 export type UpdateCoursePayloadValidated = z.infer<typeof updateCoursePayloadSchema>

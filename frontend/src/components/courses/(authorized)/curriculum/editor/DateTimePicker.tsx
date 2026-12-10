@@ -13,46 +13,66 @@ import {
 } from '@/components/ui/popover'
 import {
   getTimeStringFromIso,
+  getWallClockTimeFromIso,
   mergeDateAndTimeToIso,
+  mergeWallClockDateAndTimeToIso,
   parseIsoToDate,
+  wallClockToDate,
 } from '@/lib/course-edit/datetime-local'
 import { cn } from '@/lib/utils'
 
 import { editLayout } from '@/lib/course-edit/edit-layout'
 
-type AssignmentDeadlinePickerProps = {
+type DateTimePickerProps = {
   id?: string
   value: string
   onChange: (iso: string) => void
+  /** `wall-clock` mengikuti waktu yang ditampilkan kalender mentor. */
+  mode?: 'local' | 'wall-clock'
+  placeholder?: string
+  dateFormat?: string
+  invalid?: boolean
+  describedBy?: string
 }
 
-export function AssignmentDeadlinePicker({
-  id = 'assignment-deadline',
+export function DateTimePicker({
+  id = 'date-time-picker',
   value,
   onChange,
-}: AssignmentDeadlinePickerProps) {
+  mode = 'local',
+  placeholder = 'Pilih tanggal dan waktu',
+  dateFormat = 'd MMMM yyyy',
+  invalid = false,
+  describedBy,
+}: DateTimePickerProps) {
   const [open, setOpen] = useState(false)
-  const selectedDate = parseIsoToDate(value)
-  const timeValue = getTimeStringFromIso(value)
+  const isWallClock = mode === 'wall-clock'
+  const selectedDate = isWallClock ? wallClockToDate(value) : parseIsoToDate(value)
+  const timeValue = isWallClock
+    ? getWallClockTimeFromIso(value)
+    : getTimeStringFromIso(value)
   const currentYear = new Date().getFullYear()
 
   const displayLabel = useMemo(() => {
-    const date = parseIsoToDate(value)
-    if (!date) return 'Pilih tanggal dan waktu'
+    if (!selectedDate) return placeholder
 
-    return format(date, 'd MMMM yyyy, HH:mm', { locale: localeId })
-  }, [value])
+    return `${format(selectedDate, dateFormat, { locale: localeId })}, ${timeValue}`
+  }, [dateFormat, placeholder, selectedDate, timeValue])
 
   const applyDate = (date: Date | undefined) => {
     if (!date) return
 
-    const iso = mergeDateAndTimeToIso(date, timeValue)
+    const iso = isWallClock
+      ? mergeWallClockDateAndTimeToIso(date, timeValue)
+      : mergeDateAndTimeToIso(date, timeValue)
     if (iso) onChange(iso)
   }
 
   const applyTime = (time: string) => {
     const baseDate = selectedDate ?? new Date()
-    const iso = mergeDateAndTimeToIso(baseDate, time)
+    const iso = isWallClock
+      ? mergeWallClockDateAndTimeToIso(baseDate, time)
+      : mergeDateAndTimeToIso(baseDate, time)
     if (iso) onChange(iso)
   }
 
@@ -68,6 +88,9 @@ export function AssignmentDeadlinePicker({
             'h-10 w-full justify-start rounded-sm px-3 font-normal',
             !selectedDate && 'text-muted-foreground',
           )}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          title={displayLabel}
         >
           <CalendarClock className="mr-2 size-4 shrink-0 opacity-70" aria-hidden />
           <span className="truncate">{displayLabel}</span>
@@ -76,8 +99,14 @@ export function AssignmentDeadlinePicker({
 
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar
+          key={
+            selectedDate
+              ? `${selectedDate.getFullYear()}-${selectedDate.getMonth()}`
+              : 'empty'
+          }
           mode="single"
           selected={selectedDate}
+          defaultMonth={selectedDate}
           onSelect={applyDate}
           captionLayout="dropdown"
           fromYear={currentYear}

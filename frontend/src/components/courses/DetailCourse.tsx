@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { ICourseDetailItem, ICourseItem } from '@/lib/types/course'
+import type { CreateCourseReviewPayload } from '@/lib/course-review/types'
 import { resolveCourseProfiles } from '@/lib/course-detail/course-profile'
 import { detailLayout } from '@/lib/course-detail/detail-layout'
 import { ROUTES } from '@/lib/routes'
@@ -21,6 +22,10 @@ interface CourseDetailLayoutProps extends ICourseDetailItem {
   descriptionContent?: ReactNode
   PopularCourse: ICourseItem[]
   isEnrolled?: boolean
+  canReview?: boolean
+  hasReviewed?: boolean
+  isSubmittingReview?: boolean
+  onSubmitReview?: (payload: CreateCourseReviewPayload) => Promise<void>
 }
 
 export function CourseDetailLayout({ data }: { data: CourseDetailLayoutProps }) {
@@ -91,6 +96,10 @@ export function CourseDetailLayout({ data }: { data: CourseDetailLayoutProps }) 
             rating={data.rating}
             totalReviews={totalReviews}
             reviews={data.reviews ?? []}
+            canReview={data.canReview}
+            hasReviewed={data.hasReviewed}
+            isSubmittingReview={data.isSubmittingReview}
+            onSubmitReview={data.onSubmitReview}
           />
 
           {/* Mobile Kursus Populer (Tampil di bagian bawah pada layar mobile) */}

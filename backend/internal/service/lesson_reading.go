@@ -119,11 +119,20 @@ func MarkLessonAsReadFunc(c *gin.Context) {
 	}
 
 	// Admin & mentor tetap boleh, tapi tidak dicatat sebagai reading
-	// (mereka tidak punya enrollment). Student wajib punya enrollment.
+	// (mereka tidak punya enrollment). Student wajib punya enrollment dan
+	// kursus harus sudah ACTIVE.
+	if !ensureLessonPublishedForStudent(c, userData, lesson) {
+		return
+	}
+
 	isAdminOrMentor := hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole
 
 	var enrollment entity.Enrollment
 	if !isAdminOrMentor {
+		if !ensureCourseActiveForStudent(c, module.CourseUid) {
+			return
+		}
+
 		// Cari enrollment aktif/completed untuk course ini
 		err := database.DB.
 			Where("user_uid = ? AND course_uid = ? AND status IN ?",
@@ -258,6 +267,21 @@ func GetLessonReadingStatusFunc(c *gin.Context) {
 		return
 	}
 
+	var module entity.Module
+	if err := database.DB.First(&module, lesson.ModuleUid).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"success": false,
+			"message": "Module not found",
+			"data":    nil,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	if !ensureLessonPublishedForStudent(c, userData, lesson) {
+		return
+	}
+
 	// Admin & mentor: boleh lihat status tanpa enrollment
 	if hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole {
 		c.JSON(http.StatusOK, gin.H{
@@ -272,6 +296,10 @@ func GetLessonReadingStatusFunc(c *gin.Context) {
 		return
 	}
 
+	if !ensureCourseActiveForStudent(c, module.CourseUid) {
+		return
+	}
+
 	// Resolusi enrollment
 	var enrollmentUID uuid.UUID
 
@@ -281,19 +309,20 @@ func GetLessonReadingStatusFunc(c *gin.Context) {
 		if !ok {
 			return
 		}
-	} else {
-		// Auto-resolve: ambil module → course, lalu cari enrollment user
-		var module entity.Module
-		if err := database.DB.First(&module, lesson.ModuleUid).Error; err != nil {
-			c.JSON(http.StatusNotFound, gin.H{
+
+		var enrollment entity.Enrollment
+		if err := database.DB.
+			Where("uid = ? AND user_uid = ?", enrollmentUID, userData.Uid).
+			First(&enrollment).Error; err != nil {
+			c.JSON(http.StatusForbidden, gin.H{
 				"success": false,
-				"message": "Module not found",
+				"message": "Access denied: enrollment does not belong to this user",
 				"data":    nil,
-				"error":   err.Error(),
+				"error":   nil,
 			})
 			return
 		}
-
+	} else {
 		var enrollment entity.Enrollment
 		err := database.DB.
 			Where("user_uid = ? AND course_uid = ? AND status IN ?",
@@ -473,14 +502,17 @@ func GetMyLessonReadingHistoryFunc(c *gin.Context) {
 		return
 	}
 
-	// Ambil semua enrollment milik user ini
+	// Ambil enrollment milik user ini, hanya untuk kursus ACTIVE.
 	var enrollments []entity.Enrollment
-	query := database.DB.Where("user_uid = ?", userData.Uid)
+	query := database.DB.Model(&entity.Enrollment{}).
+		Select("enrollments.*").
+		Joins("JOIN courses ON courses.uid = enrollments.course_uid AND courses.status = ?", entity.CourseStatusActive).
+		Where("enrollments.user_uid = ?", userData.Uid)
 
 	enrollmentIDStr := c.Query("enrollment_id")
 	if enrollmentIDStr != "" {
 		if enrollmentUID, err := database.ResolveUID("enrollments", enrollmentIDStr); err == nil {
-			query = query.Where("uid = ?", enrollmentUID)
+			query = query.Where("enrollments.uid = ?", enrollmentUID)
 		}
 	}
 
@@ -510,8 +542,16 @@ func GetMyLessonReadingHistoryFunc(c *gin.Context) {
 	}
 
 	var readings []entity.LessonReading
-	if err := database.DB.
-		Where("enrollment_uid IN ?", enrollmentUIDs).
+	readingsQuery := database.DB.
+		Where("enrollment_uid IN ?", enrollmentUIDs)
+	if !isStaffRole(userData.Role) {
+		readingsQuery = readingsQuery.Where("lesson_uid IN (?)",
+			database.DB.Model(&entity.Lesson{}).
+				Select("uid").
+				Where("status = ?", entity.LessonStatusTerbit),
+		)
+	}
+	if err := readingsQuery.
 		Preload("Lesson").
 		Preload("Enrollment").
 		Order("read_at DESC").

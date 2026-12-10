@@ -1,12 +1,18 @@
 import { API_BASE_URL } from '@/services/axios'
 
+import { normalizeStorageFileReference } from './storage-url'
 import type { ParsedProtectedFile } from './types'
+
+/** Bucket ini memang publik; render URL langsung, tanpa fetch blob. */
+const PUBLIC_FILE_BUCKETS = new Set(['courses', 'galleries', 'avatars'])
 
 const encodeObjectPath = (objectPath: string) =>
   objectPath.split('/').map(encodeURIComponent).join('/')
 
-function getApiOrigin() {
-  return new URL(API_BASE_URL).origin
+function getApiUrl() {
+  const fallbackOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+  return new URL(API_BASE_URL, fallbackOrigin)
 }
 
 function isPassThroughReference(reference: string) {
@@ -23,11 +29,21 @@ function isPassThroughReference(reference: string) {
  * Hanya URL yang berasal dari backend (VITE_BACKEND_URL) yang boleh di-fetch.
  * URL eksternal (pravatar, unsplash, placeholder, dll.) → null (pass-through).
  */
-function extractBackendFilesPathname(reference: string, apiOrigin: string): string | null {
+function extractBackendFilesPathname(
+  reference: string,
+  apiOrigin: string,
+  apiBasePath: string,
+): string | null {
   const trimmed = reference.trim()
 
   if (trimmed.startsWith('/files/')) {
     return trimmed
+  }
+
+  // URL relatif dengan prefix API (mis. /api-dkelas/api/files/...).
+  if (trimmed.startsWith('/')) {
+    const filesIndex = trimmed.indexOf('/files/')
+    if (filesIndex >= 0) return trimmed.slice(filesIndex)
   }
 
   if (trimmed.startsWith('files/')) {
@@ -41,8 +57,15 @@ function extractBackendFilesPathname(reference: string, apiOrigin: string): stri
   try {
     const parsed = new URL(trimmed)
     if (parsed.origin !== apiOrigin) return null
-    if (!parsed.pathname.startsWith('/files/')) return null
-    return `${parsed.pathname}${parsed.search}`
+
+    let pathname = parsed.pathname
+    // Backend bisa mengembalikan URL absolut dengan prefix API
+    // (mis. /api-dkelas/api/files/courses/...).
+    if (apiBasePath && pathname.startsWith(`${apiBasePath}/files/`)) {
+      pathname = pathname.slice(apiBasePath.length)
+    }
+    if (!pathname.startsWith('/files/')) return null
+    return `${pathname}${parsed.search}`
   } catch {
     return null
   }
@@ -76,12 +99,22 @@ export function parseProtectedFileReference(
     return null
   }
 
-  const apiOrigin = getApiOrigin()
-  const filesPathname = extractBackendFilesPathname(trimmedReference, apiOrigin)
+  // URL Garage lama dinormalkan dulu ke proxy /files/... agar tetap bisa dibaca.
+  const normalizedReference =
+    normalizeStorageFileReference(trimmedReference) ?? trimmedReference
+  const apiUrl = getApiUrl()
+  const apiBasePath = apiUrl.pathname.replace(/\/+$/, '')
+  const filesPathname = extractBackendFilesPathname(
+    normalizedReference,
+    apiUrl.origin,
+    apiBasePath,
+  )
   if (!filesPathname) return null
 
   const parsed = parseFilesPathname(filesPathname)
-  if (!parsed) return null
+  if (!parsed || PUBLIC_FILE_BUCKETS.has(parsed.bucket.toLowerCase())) {
+    return null
+  }
 
   return {
     ...parsed,

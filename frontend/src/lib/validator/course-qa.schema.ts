@@ -3,10 +3,10 @@ import { beResolvableUidSchema } from './common'
 
 /** Selaras `entity.CourseQaThread.Title` — varchar(255). */
 export const courseQaThreadTitleSchema = z
-  .string({ message: 'Judul wajib diisi' })
+  .string({ message: 'Judul diskusi wajib diisi' })
   .trim()
-  .min(1, 'Judul wajib diisi')
-  .max(255, 'Judul maksimal 255 karakter')
+  .min(1, 'Judul diskusi wajib diisi')
+  .max(255, 'Judul diskusi maksimal 255 karakter')
 
 export const courseQaBodySchema = z
   .string({ message: 'Isi pesan wajib diisi' })

@@ -18,7 +18,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const maxLessonAssignmentSubmissionAttachmentBytes int64 = 10 * 1024 * 1024
+const maxLessonAssignmentSubmissionAttachmentBytes int64 = 5 * 1024 * 1024
 
 type submissionPayload struct {
 	PlainText       string
@@ -30,7 +30,7 @@ type submissionPayload struct {
 }
 
 // @Summary      Submit lesson assignment (Enrollment User)
-// @Description  Create your submission. Text assignments: multipart with optional file (max 10MB per file if allow_file_submission). Quiz assignments: JSON or multipart field quiz_answers — scored automatically vs quiz_payload (correctOptionId, passingScore).
+// @Description  Create your submission. Text assignments: multipart with optional file (max 5MB per file if allow_file_submission). Quiz assignments: JSON or multipart field quiz_answers — scored automatically vs quiz_payload (correctOptionId, passingScore).
 // @Tags         Lesson Assignment Submission
 // @Accept       json
 // @Accept       multipart/form-data
@@ -68,7 +68,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can submit assignments while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -83,7 +83,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	}
 
 	if err := assertAssignmentAcceptsSubmission(&assignment, time.Now()); err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": err.Error(), "data": nil, "error": err.Error()})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": validationErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -103,7 +103,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	}
 
 	if err := validateSubmissionAgainstAssignment(&assignment, payload, nil); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error(), "data": nil, "error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": validationErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -117,10 +117,10 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	origName := ""
 	if payload.File != nil {
 		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 10MB", "data": nil, "error": nil})
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return
@@ -213,7 +213,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can update submissions while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -228,7 +228,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	}
 
 	if err := assertAssignmentAcceptsSubmission(&assignment, time.Now()); err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": err.Error(), "data": nil, "error": err.Error()})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": validationErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -256,7 +256,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 
 	merged := mergePayloadForUpdate(&row, payload, &assignment)
 	if err := validateSubmissionAgainstAssignment(&assignment, merged, &row); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error(), "data": nil, "error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": validationErrorMessage(err), "data": nil, "error": err.Error()})
 		return
 	}
 
@@ -278,10 +278,10 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	}
 	if payload.File != nil {
 		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 10MB", "data": nil, "error": nil})
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
 			return
 		}
-		urlStr, err := utils.UploadFile(payload.File, bucket)
+		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
 			return
@@ -297,7 +297,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	fileDescNew := strings.TrimSpace(merged.FileDescription)
 
 	if assignment.RequireFileDescription && newURL != "" && fileDescNew == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "file_description is required when submitting a file", "data": nil, "error": nil})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Deskripsi file wajib diisi.", "data": nil, "error": nil})
 		return
 	}
 
@@ -379,7 +379,7 @@ func GetMyLessonAssignmentSubmissionFunc(c *gin.Context) {
 		return
 	}
 	if !enrolled {
-		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission for this course", "data": nil, "error": nil})
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Only enrolled participants can view their submission while the course is ACTIVE", "data": nil, "error": nil})
 		return
 	}
 
@@ -572,16 +572,15 @@ func GetLessonAssignmentSubmissionForStaffFunc(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Submission retrieved successfully", "data": submissionToResponse(row), "error": nil})
 }
 
-func assertAssignmentAcceptsSubmission(a *entity.LessonAssignment, now time.Time) error {
+func assertAssignmentAcceptsSubmission(a *entity.LessonAssignment, _ time.Time) error {
 	if a.Status == entity.LessonAssignmentStatusDitutup {
-		return errors.New("assignment is closed")
+		return errors.New("Tugas sudah ditutup.")
 	}
 	if a.Status != entity.LessonAssignmentStatusTerbit {
-		return errors.New("assignment is not published for submission")
+		return errors.New("Tugas belum dibuka untuk pengumpulan.")
 	}
-	if now.After(a.DeadlineAt) {
-		return errors.New("assignment deadline has passed")
-	}
+	// Tugas yang sudah lewat tenggat tetap menerima pengumpulan. Frontend
+	// menandai kiriman tersebut sebagai terlambat.
 	return nil
 }
 
@@ -700,46 +699,46 @@ func validateSubmissionAgainstAssignment(a *entity.LessonAssignment, p *submissi
 	switch a.TaskType {
 	case entity.LessonAssignmentTaskTypeQuiz:
 		if p.File != nil {
-			return errors.New("file upload is not allowed for quiz assignments")
+			return errors.New("Unggahan file tidak diizinkan untuk kuis.")
 		}
 		if len(strings.TrimSpace(p.PlainText)) > 0 || len(p.RichText) > 0 {
-			return errors.New("use quiz_answers for quiz assignments, not plain_text or rich_text")
+			return errors.New("Tugas kuis hanya menerima jawaban pilihan.")
 		}
 		if len(p.QuizAnswers) == 0 {
-			return errors.New("quiz_answers is required")
+			return errors.New("Jawaban kuis wajib diisi.")
 		}
 		return validateQuizAnswersAgainstPayload(a.QuizPayload, p.QuizAnswers)
 
 	case entity.LessonAssignmentTaskTypeText:
 		if len(p.QuizAnswers) > 0 {
-			return errors.New("quiz_answers is only valid for quiz assignments")
+			return errors.New("Tugas ini tidak menggunakan kuis.")
 		}
 		if p.File != nil && !a.AllowFileSubmission {
-			return errors.New("file submission is not allowed for this assignment")
+			return errors.New("Unggahan file tidak diizinkan untuk tugas ini.")
 		}
 		if p.File != nil && p.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			return errors.New("file exceeds maximum size of 10MB")
+			return errors.New("Ukuran file maksimal 5 MB.")
 		}
 		hasPlain := len(strings.TrimSpace(p.PlainText)) > 0
 		hasRich := len(p.RichText) > 0 && string(p.RichText) != "null"
 		hasNewFile := p.File != nil
 		hasStoredFile := prior != nil && prior.FileURL != "" && !p.RemoveFile
 		if hasPlain && !a.AllowPlainTextSubmission {
-			return errors.New("plain text submission is not allowed for this assignment")
+			return errors.New("Tugas ini tidak menerima jawaban teks biasa.")
 		}
 		if hasRich && !a.AllowRichTextSubmission {
-			return errors.New("rich text submission is not allowed for this assignment")
+			return errors.New("Tugas ini tidak menerima jawaban teks berformat.")
 		}
 		effectiveHasFile := hasNewFile || hasStoredFile
 		if a.RequireFileDescription && effectiveHasFile && strings.TrimSpace(p.FileDescription) == "" {
-			return errors.New("file_description is required when submitting a file")
+			return errors.New("Deskripsi file wajib diisi.")
 		}
 		if !hasPlain && !hasRich && !hasNewFile && !hasStoredFile {
-			return errors.New("provide at least one of: plain_text, rich_text, or file (according to enabled submission types)")
+			return errors.New("Isi jawaban atau unggah file terlebih dahulu.")
 		}
 		return nil
 	default:
-		return errors.New("unsupported assignment task type")
+		return errors.New("Tipe tugas tidak didukung.")
 	}
 }
 
@@ -750,21 +749,21 @@ func validateQuizAnswersAgainstPayload(quizPayload json.RawMessage, answers json
 		} `json:"questions"`
 	}
 	if err := json.Unmarshal(quizPayload, &qp); err != nil {
-		return errors.New("assignment quiz configuration is invalid")
+		return errors.New("Konfigurasi kuis tidak valid.")
 	}
 	var ans map[string]interface{}
 	if err := json.Unmarshal(answers, &ans); err != nil {
-		return errors.New("quiz_answers must be a JSON object")
+		return errors.New("Jawaban kuis tidak valid.")
 	}
 	if len(ans) == 0 {
-		return errors.New("quiz_answers cannot be empty")
+		return errors.New("Jawaban kuis wajib diisi.")
 	}
 	for _, q := range qp.Questions {
 		if q.ID == "" {
 			continue
 		}
 		if _, ok := ans[q.ID]; !ok {
-			return fmt.Errorf("missing answer for question id %q", q.ID)
+			return errors.New("Jawaban kuis belum lengkap.")
 		}
 	}
 	return nil

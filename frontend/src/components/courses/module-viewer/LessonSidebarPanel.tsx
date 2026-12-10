@@ -19,7 +19,7 @@ type LessonSidebarPanelProps = {
   activePane?: CourseViewerPane
   assignmentByLessonUid?: ReadonlyMap<string, LessonDetailAssignment>
   readLessonIds: ReadonlySet<string>
-  submittedAssignmentIds?: ReadonlySet<string>
+  completedAssignmentIds?: ReadonlySet<string>
   progressPercent: number
   expandedModules: Set<string>
   theme: LessonThemeMode
@@ -37,7 +37,7 @@ export function LessonSidebarPanel({
   activePane,
   assignmentByLessonUid,
   readLessonIds,
-  submittedAssignmentIds,
+  completedAssignmentIds,
   progressPercent,
   expandedModules,
   theme,
@@ -79,13 +79,13 @@ export function LessonSidebarPanel({
             mod,
             readLessonIds,
             assignmentByLessonUid,
-            submittedAssignmentIds,
+            completedAssignmentIds,
           )
           const moduleDone = isModuleComplete(
             mod,
             readLessonIds,
             assignmentByLessonUid,
-            submittedAssignmentIds,
+            completedAssignmentIds,
           )
           const isCurrentModule = activeModuleId === mod.uid
 
@@ -149,10 +149,10 @@ export function LessonSidebarPanel({
                       const LessonIcon = getLessonIcon(lesson.content_type)
                       const assignment = assignmentByLessonUid?.get(lesson.uid)
                       const isAssignmentActive = Boolean(assignment) && lesson.uid === activeLessonId && isAssignmentPane
-                      const isAssignmentSubmitted = Boolean(
+                      const isAssignmentCompleted = Boolean(
                         assignment && (
-                          submittedAssignmentIds?.has(assignment.uid) ||
-                          submittedAssignmentIds?.has(lesson.uid)
+                          completedAssignmentIds?.has(assignment.uid) ||
+                          completedAssignmentIds?.has(lesson.uid)
                         )
                       )
 
@@ -212,7 +212,7 @@ export function LessonSidebarPanel({
                                   'absolute -left-[23px] top-3 flex h-3.5 w-3.5 items-center justify-center',
                                   isDark ? (isCurrentModule ? 'bg-zinc-800' : 'bg-zinc-900') : isCurrentModule ? 'bg-paper-paper' : 'bg-paper-white',
                                 )}>
-                                {isAssignmentSubmitted ? (
+                                {isAssignmentCompleted ? (
                                   <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-primary" />
                                 ) : (
                                   <Circle

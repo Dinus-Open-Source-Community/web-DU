@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"net/mail"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
 
@@ -122,12 +122,20 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 	emailDecrypted, _ := utils.Decrypt(userData.Email)
 
 	var enrollments []entity.Enrollment
-	if err := database.DB.
-		Where("user_uid = ?", targetUID).
+	enrollmentQuery := database.DB.Model(&entity.Enrollment{}).
+		Select("enrollments.*").
+		Where("enrollments.user_uid = ?", targetUID)
+	// Students only see courses that are already ACTIVE. Draft and archived
+	// courses stay hidden until an admin publishes them.
+	if userData.Role == entity.StudentRole {
+		enrollmentQuery = enrollmentQuery.
+			Joins("JOIN courses ON courses.uid = enrollments.course_uid AND courses.status = ?", entity.CourseStatusActive)
+	}
+	if err := enrollmentQuery.
 		Preload("Course.Mentor").
 		Preload("Course.Mentors").
 		Preload("Course.CreatedBy").
-		Order("enrolled_at DESC").
+		Order("enrollments.enrolled_at DESC").
 		Find(&enrollments).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -179,7 +187,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		database.DB.Table("lessons l").
 			Select("m.course_uid AS course_uid, COUNT(l.uid) AS total_lessons").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ?", courseUIDs).
+			Where("m.course_uid IN ? AND l.status = ?", courseUIDs, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&lessonCountRows)
 	}
@@ -195,10 +203,11 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 	}
 	var readCountRows []readCountRow
 	if len(enrollmentUIDs) > 0 {
-		database.DB.Table("lesson_readings").
-			Select("enrollment_uid, COUNT(uid) AS read_count").
-			Where("enrollment_uid IN ?", enrollmentUIDs).
-			Group("enrollment_uid").
+		database.DB.Table("lesson_readings lr").
+			Select("lr.enrollment_uid, COUNT(lr.uid) AS read_count").
+			Joins("JOIN lessons l ON l.uid = lr.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+			Where("lr.enrollment_uid IN ?", enrollmentUIDs).
+			Group("lr.enrollment_uid").
 			Scan(&readCountRows)
 	}
 	readCountByEnrollment := make(map[uuid.UUID]int64, len(readCountRows))
@@ -217,7 +226,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			Select("m.course_uid AS course_uid, COUNT(la.uid) AS total_assignments").
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&assignmentCountRows)
 	}
@@ -226,26 +235,8 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		totalAssignmentByCourse[row.CourseUID] = row.TotalAssignments
 	}
 
-	// Tugas yang sudah disubmit user per course (satu query)
-	type submittedAssignmentRow struct {
-		CourseUID      uuid.UUID `gorm:"column:course_uid"`
-		SubmittedCount int64     `gorm:"column:submitted_count"`
-	}
-	var submittedAssignmentRows []submittedAssignmentRow
-	if len(courseUIDs) > 0 {
-		database.DB.Table("lesson_assignment_submissions sub").
-			Select("m.course_uid AS course_uid, COUNT(DISTINCT sub.lesson_assignment_uid) AS submitted_count").
-			Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
-			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
-			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND sub.user_uid = ? AND la.status = ?", courseUIDs, targetUID, entity.LessonAssignmentStatusTerbit).
-			Group("m.course_uid").
-			Scan(&submittedAssignmentRows)
-	}
-	submittedByCourse := make(map[uuid.UUID]int64, len(submittedAssignmentRows))
-	for _, row := range submittedAssignmentRows {
-		submittedByCourse[row.CourseUID] = row.SubmittedCount
-	}
+	// Tugas yang sudah dibuka atau dikumpulkan per enrollment.
+	completedAssignmentByEnrollment := fetchEnrollmentCompletedAssignmentCount(enrollments)
 
 	// Hitung progress (0.0 – 1.0) per enrollment (gabungan lesson & assignment)
 	progressByEnrollment := make(map[uuid.UUID]float64, len(enrollmentKeys))
@@ -253,10 +244,10 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		totalLessons := totalLessonByCourse[key.CourseUID]
 		totalAssignments := totalAssignmentByCourse[key.CourseUID]
 		read := readCountByEnrollment[key.EnrollmentUID]
-		submitted := submittedByCourse[key.CourseUID]
+		completedAssignments := completedAssignmentByEnrollment[key.EnrollmentUID]
 
 		totalItems := totalLessons + totalAssignments
-		completedItems := read + submitted
+		completedItems := read + completedAssignments
 		if totalItems > 0 {
 			prog := float64(completedItems) / float64(totalItems)
 			if prog > 1.0 {
@@ -319,7 +310,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
 			Joins("LEFT JOIN lesson_assignment_submissions sub ON sub.lesson_assignment_uid = la.uid AND sub.user_uid = ?", targetUID).
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Order("la.deadline_at ASC").
 			Scan(&assignmentSubmissionRows)
 	}
@@ -404,7 +395,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		CreatedAt   time.Time  `gorm:"column:created_at"`
 		CourseUID   *uuid.UUID `gorm:"column:course_uid"`
 		CourseTitle *string    `gorm:"column:course_title"`
-		CourseSlug  *string    `gorm:"column:course_slug"`
 	}
 
 	var reviewRows []reviewRow
@@ -415,8 +405,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			cr.comment AS comment,
 			cr.created_at AS created_at,
 			c.uid AS course_uid,
-			c.title AS course_title,
-			c.slug AS course_slug`).
+			c.title AS course_title`).
 		Joins("LEFT JOIN courses AS c ON c.uid = cr.course_uid").
 		Where("cr.user_uid = ?", targetUID).
 		Order("cr.created_at DESC").
@@ -447,15 +436,9 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 				courseTitle = utils.DecryptOrSelf(*review.CourseTitle)
 			}
 
-			courseSlug := ""
-			if review.CourseSlug != nil {
-				courseSlug = *review.CourseSlug
-			}
-
 			courseData = gin.H{
 				"uid":   *review.CourseUID,
 				"title": courseTitle,
-				"slug":  courseSlug,
 			}
 		}
 
@@ -477,7 +460,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 		CourseUID   uuid.UUID           `gorm:"column:course_uid"`
 		Title       string              `gorm:"column:title"`
 		Subtitle    string              `gorm:"column:subtitle"`
-		Slug        string              `gorm:"column:slug"`
 		Level       entity.CourseLevel  `gorm:"column:level"`
 		Status      entity.CourseStatus `gorm:"column:status"`
 		IsPublished bool                `gorm:"column:is_published"`
@@ -490,7 +472,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			c.uid AS course_uid,
 			c.title,
 			c.subtitle,
-			c.slug,
 			c.level,
 			c.status,
 			c.is_published,
@@ -515,7 +496,6 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 			"uid":          course.CourseUID,
 			"title":        utils.DecryptOrSelf(course.Title),
 			"subtitle":     utils.DecryptOrSelf(course.Subtitle),
-			"slug":         course.Slug,
 			"level":        course.Level,
 			"status":       course.Status,
 			"is_published": course.IsPublished,
@@ -549,7 +529,7 @@ func respondUserDetail(c *gin.Context, targetUID uuid.UUID) {
 }
 
 // @Summary      Update user profile (All Roles)
-// @Description  Update authenticated user's profile information including name and email. All fields are optional and encrypted before storage.
+// @Description  Update authenticated user's profile information (name, social links). All fields are optional and encrypted before storage. Email changes must use the email change confirmation flow.
 // @Tags         User
 // @Accept       json
 // @Produce      json
@@ -575,7 +555,18 @@ func UpdateUserProfileService(c *gin.Context) {
 		return
 	}
 
-	if req.Name == nil && req.Email == nil && req.SocialLinks == nil {
+	// Perubahan email wajib lewat alur konfirmasi di RequestEmailChangeService.
+	if req.Email != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "Perubahan alamat email harus melalui menu Alamat email pada pengaturan",
+			"data":    nil,
+			"error":   "Email change requires confirmation",
+		})
+		return
+	}
+
+	if req.Name == nil && req.SocialLinks == nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "No profile fields provided",
@@ -607,7 +598,7 @@ func UpdateUserProfileService(c *gin.Context) {
 	}
 
 	if req.Name != nil {
-		name := strings.TrimSpace(*req.Name)
+		name := utils.NormalizeDisplayName(*req.Name)
 		if name == "" {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
@@ -630,62 +621,6 @@ func UpdateUserProfileService(c *gin.Context) {
 		updateData["name"] = encName
 	}
 
-	if req.Email != nil {
-		email := strings.TrimSpace(*req.Email)
-		if email == "" {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"success": false,
-				"message": "Email cannot be empty",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		}
-		if _, err := mail.ParseAddress(email); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"success": false,
-				"message": "Invalid email format",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		}
-
-		emailHash := utils.GenerateBlindIndex(email)
-		var existing entity.User
-		if err := database.DB.Where("email_hash = ? AND uid <> ?", emailHash, userID).First(&existing).Error; err == nil {
-			c.JSON(http.StatusConflict, gin.H{
-				"success": false,
-				"message": "Email already registered",
-				"data":    nil,
-				"error":   nil,
-			})
-			return
-		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"success": false,
-				"message": "Failed to check email availability",
-				"data":    nil,
-				"error":   err.Error(),
-			})
-			return
-		}
-
-		encEmail, err := utils.Encrypt(email)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"success": false,
-				"message": "Failed to encrypt email",
-				"data":    nil,
-				"error":   err.Error(),
-			})
-			return
-		}
-
-		updateData["email"] = encEmail
-		updateData["email_hash"] = emailHash
-	}
-
 	if err := database.DB.Model(&user).Updates(updateData).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -699,9 +634,6 @@ func UpdateUserProfileService(c *gin.Context) {
 	cache.InvalidateMentorDirectory()
 	cache.InvalidateCourseList()
 	cache.InvalidateCourseContent(user.Uid.String())
-	if req.Email != nil {
-		cache.InvalidateAuthSession(utils.GenerateBlindIndex(strings.ToLower(strings.TrimSpace(*req.Email))))
-	}
 
 	if err := database.DB.First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -752,7 +684,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Invalid request data",
+			"message": "Data permintaan tidak valid",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -762,7 +694,7 @@ func ChangePasswordService(c *gin.Context) {
 	if strings.TrimSpace(req.OldPassword) == "" || strings.TrimSpace(req.NewPassword) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": "Old and new password are required",
+			"message": "Kata sandi lama dan baru wajib diisi",
 			"data":    nil,
 			"error":   nil,
 		})
@@ -772,7 +704,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := utils.ValidatePasswordStrength(req.NewPassword); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
-			"message": err.Error(),
+			"message": validationErrorMessage(err),
 			"data":    nil,
 			"error":   nil,
 		})
@@ -783,7 +715,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := database.DB.First(&user, userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"success": false,
-			"message": "User not found",
+			"message": "Pengguna tidak ditemukan",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -793,7 +725,7 @@ func ChangePasswordService(c *gin.Context) {
 	if !utils.CheckPassword(user.Password, req.OldPassword) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"success": false,
-			"message": "Invalid old password",
+			"message": "Kata sandi saat ini tidak sesuai",
 			"data":    nil,
 			"error":   nil,
 		})
@@ -804,7 +736,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": "Failed to hash new password",
+			"message": "Gagal menyimpan kata sandi baru",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -814,7 +746,7 @@ func ChangePasswordService(c *gin.Context) {
 	if err := database.DB.Model(&user).Update("password", hashedPassword).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": "Failed to change password",
+			"message": "Gagal mengubah kata sandi",
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -823,7 +755,7 @@ func ChangePasswordService(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "Password changed successfully",
+		"message": "Kata sandi berhasil diubah",
 		"data":    nil,
 		"error":   nil,
 	})
@@ -1249,10 +1181,42 @@ func DeleteUserService(c *gin.Context) {
 		return
 	}
 
-	if err := database.DB.Delete(&targetUser).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
+	if targetUser.Role == entity.SuperAdminRole {
+		var superAdminCount int64
+		if err := database.DB.Model(&entity.User{}).
+			Where("role = ?", entity.SuperAdminRole).
+			Count(&superAdminCount).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "Failed to validate super admin count",
+				"data":    nil,
+				"error":   err.Error(),
+			})
+			return
+		}
+		if superAdminCount <= 1 {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cannot delete the last super admin",
+				"data":    nil,
+				"error":   nil,
+			})
+			return
+		}
+	}
+
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		return deleteUserDependenciesTx(tx, targetUser.Uid, adminUid)
+	}); err != nil {
+		status := http.StatusInternalServerError
+		message := "Failed to delete user"
+		if isForeignKeyViolation(err) {
+			status = http.StatusConflict
+			message = "User still has related data; deletion was canceled"
+		}
+		c.JSON(status, gin.H{
 			"success": false,
-			"message": "Failed to delete user",
+			"message": message,
 			"data":    nil,
 			"error":   err.Error(),
 		})
@@ -1269,6 +1233,101 @@ func DeleteUserService(c *gin.Context) {
 		"data":    nil,
 		"error":   nil,
 	})
+}
+
+// deleteUserDependenciesTx menghapus semua data milik user dan melepaskan
+// referensi yang masih dibutuhkan (kursus, penilaian, dan berkas). Semua
+// langkah berjalan dalam satu transaksi agar kegagalan FK tidak menyisakan
+// data setengah terhapus.
+func deleteUserDependenciesTx(tx *gorm.DB, userUID, actingAdminUID uuid.UUID) error {
+	submissionUIDs := tx.Model(&entity.LessonAssignmentSubmission{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	reviewUIDs := tx.Model(&entity.CourseReview{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	qaThreadUIDs := tx.Model(&entity.CourseQaThread{}).
+		Select("uid").
+		Where("author_uid = ?", userUID)
+
+	enrollmentUIDs := tx.Model(&entity.Enrollment{}).
+		Select("uid").
+		Where("user_uid = ?", userUID)
+
+	steps := []struct {
+		query string
+		args  []any
+		model any
+	}{
+		{"lesson_assignment_submission_uid IN (?)", []any{submissionUIDs}, &entity.LessonAssignmentSubmissionAttempt{}},
+		{"course_review_uid IN (?) OR replier_uid = ?", []any{reviewUIDs, userUID}, &entity.CourseReviewReply{}},
+		{"thread_uid IN (?) OR author_uid = ?", []any{qaThreadUIDs, userUID}, &entity.CourseQaReply{}},
+		{"enrollment_uid IN (?)", []any{enrollmentUIDs}, &entity.LessonReading{}},
+	}
+
+	for _, step := range steps {
+		if err := tx.Where(step.query, step.args...).Delete(step.model).Error; err != nil {
+			return err
+		}
+	}
+
+	// Referensi nullable: konten tetap ada, jejak pembuat/penilai dilepas.
+	nullableReferences := []struct {
+		model  any
+		column string
+	}{
+		{&entity.LessonAssignmentSubmission{}, "graded_by_uid"},
+		{&entity.Course{}, "mentor_uid"},
+		{&entity.Course{}, "created_by_uid"},
+		{&entity.Gallery{}, "created_by_uid"},
+		{&entity.RedeemCode{}, "created_by_uid"},
+	}
+
+	for _, ref := range nullableReferences {
+		if err := tx.Model(ref.model).Where(ref.column+" = ?", userUID).UpdateColumn(ref.column, nil).Error; err != nil {
+			return err
+		}
+	}
+
+	// assigned_by_uid wajib terisi; alihkan ke admin yang menghapus agar
+	// penugasan mentor tidak ikut hilang.
+	if err := tx.Where("mentor_uid = ?", userUID).Delete(&entity.CourseMentor{}).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&entity.CourseMentor{}).
+		Where("assigned_by_uid = ?", userUID).
+		UpdateColumn("assigned_by_uid", actingAdminUID).Error; err != nil {
+		return err
+	}
+
+	ownedRows := []struct {
+		model any
+		query string
+	}{
+		{&entity.LessonAssignmentView{}, "user_uid = ?"},
+		{&entity.LessonAssignmentSubmission{}, "user_uid = ?"},
+		{&entity.CourseReview{}, "user_uid = ?"},
+		{&entity.CourseQaThread{}, "author_uid = ?"},
+		{&entity.RedeemCodeUsage{}, "user_uid = ?"},
+		{&entity.Enrollment{}, "user_uid = ?"},
+		{&entity.OTP{}, "user_uid = ?"},
+		{&entity.EmailChangeRequest{}, "user_uid = ?"},
+	}
+
+	for _, row := range ownedRows {
+		if err := tx.Where(row.query, userUID).Delete(row.model).Error; err != nil {
+			return err
+		}
+	}
+
+	return tx.Delete(&entity.User{}, userUID).Error
+}
+
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
 // GetAllUsersService returns a paginated list of users with optional filters and sorting.

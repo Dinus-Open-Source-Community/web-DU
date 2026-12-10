@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 
 import type { IJoinedCourse } from '@/lib/types/user'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 
 import { useProtectedFileMap } from './use-protected-file-map'
 
@@ -30,19 +32,23 @@ function applyJoinedCourseImages(
     const resolved = getDisplayUrl(reference)
     return resolved ?? reference ?? ''
   }
+  const resolveAvatar = (reference?: string | null) =>
+    resolve(normalizeAvatarDisplayUrl(reference))
+  const resolveStorage = (reference?: string | null) =>
+    resolve(normalizeStorageFileReference(reference))
 
   return {
     ...course,
-    cover_url: resolve(course.cover_url),
-    thumbnail_url: resolve(course.thumbnail_url),
+    cover_url: resolveStorage(course.cover_url),
+    thumbnail_url: resolveStorage(course.thumbnail_url),
     mentors: course.mentors?.map((mentor) => ({
       ...mentor,
-      avatar_url: resolve(mentor.avatar_url),
+      avatar_url: resolveAvatar(mentor.avatar_url),
     })),
     created_by: course.created_by
       ? {
           ...course.created_by,
-          avatar_url: resolve(course.created_by.avatar_url),
+          avatar_url: resolveAvatar(course.created_by.avatar_url),
         }
       : course.created_by,
   }

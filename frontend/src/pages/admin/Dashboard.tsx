@@ -7,6 +7,7 @@ import { StudentProgressCard } from "../../components/Admin/Dashboard/StudentPro
 import { MentorActivityCard } from "../../components/Admin/Dashboard/MentorActivityCard";
 import { RecentEnrollmentsCard } from "../../components/Admin/Dashboard/RecentEnrollmentsCard";
 import { dashboardPageStackClassName } from '@/lib/layout/page-layout'
+import { resolveActionError } from '@/lib/Message'
 import { useAdminAppSidebar } from '@/hooks/use-sidebar-user'
 import { useAdminDashboard } from '@/hooks/use-admin-dashboard'
 import { useAuth } from '@/providers/auth-provider'
@@ -37,7 +38,7 @@ export default function Dashboard() {
 
         {kpis.isError ? (
           <DashboardError
-            message={kpis.error?.message ?? "Terjadi kesalahan saat memuat KPI"}
+            message={resolveActionError(kpis.error, 'Terjadi kesalahan saat memuat statistik')}
             onRetry={() => kpis.refetch()}
           />
         ) : (
@@ -56,10 +57,12 @@ export default function Dashboard() {
           <MentorActivityCard
             mentors={analytics.data?.top_mentors}
             isLoading={analytics.isLoading}
+            showUserDetailAction={isSuperAdmin}
           />
           <RecentEnrollmentsCard
             enrollments={analytics.data?.recent_enrollments}
             isLoading={analytics.isLoading}
+            showUserDetailAction={isSuperAdmin}
           />
         </div>
       </div>

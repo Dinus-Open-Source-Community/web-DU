@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { MessageSquare, Loader2, SendHorizontal, Star } from 'lucide-react'
 
 import { UserAvatarImage } from '@/components/shared/UserAvatarImage'
-import { EmptyState } from '@/components/shared/EmptyState'
-import { ReviewLottieIllustration } from '@/components/playful/ReviewLottieIllustration'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { ReviewsTableSkeleton } from '@/components/Admin/QA/ModerationSkeletons'
 import { TablePaginationFooter } from '@/components/shared/TablePaginationFooter'
 import { AdminMetaLabel } from '@/lib/admin/status-label'
@@ -18,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { RequiredMark } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useReplyAdminReview } from '@/hooks/use-admin-moderation'
 import type { AdminReview } from '@/lib/types/course'
@@ -52,11 +52,9 @@ export function ReviewsPanel({
 
   if (reviews.length === 0) {
     return (
-      <div className={cn(appCardClassName, 'flex flex-col items-center px-6 py-10 text-center')}>
-        <ReviewLottieIllustration className="mb-2 max-w-[14rem]" height="200px" />
-        <EmptyState
-          hideIcon
-          className="border-0 bg-transparent px-0 py-0"
+      <div className={cn(appCardClassName)}>
+        <DataEmptyState
+          variant="review"
           title={courseUid ? 'Belum ada review untuk course ini' : 'Belum ada review'}
           description={
             courseUid
@@ -222,6 +220,7 @@ function ReviewReplyDialog({ review, open, onOpenChange }: ReviewReplyDialogProp
             <div className="flex items-center justify-between text-xs">
               <label htmlFor={`review-reply-${review.uid}`} className="font-medium text-ink-700">
                 Tanggapan Anda
+                <RequiredMark />
               </label>
               <span className={cn('tabular-nums text-xs', trimmed.length >= 3 ? 'text-ink-400' : 'text-amber-600 font-medium')}>
                 {trimmed.length} karakter (min. 3)

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   FileText,
@@ -21,10 +21,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { getModuleLessons } from "@/lib/course-curriculum";
 import type { CourseEditNavigationActions } from "@/lib/course-edit/types";
 import type { IModulesData } from "@/lib/types/module";
+import { lessonStatusMeta } from "@/lib/course-edit/lesson-status";
+import type { LessonStatus } from "@/lib/types/lesson";
 import { cn } from "@/lib/utils";
 
 import { editLayout, type CurriculumOutlineLayout } from '@/lib/course-edit/edit-layout'
 import { editMotion } from '@/lib/course-edit/edit-motion'
+import { isModuleExpanded } from '@/lib/course-edit/module-expansion'
 
 type CurriculumOutlineProps = Pick<
   CourseEditNavigationActions,
@@ -38,6 +41,7 @@ type CurriculumOutlineProps = Pick<
   modules: IModulesData[];
   loadingModuleId: string | null;
   activeModuleId: string | null;
+  expandedModuleId: string | null;
   activeLessonId: string | null;
   layout?: CurriculumOutlineLayout;
 };
@@ -53,6 +57,7 @@ type LessonRowProps = {
   index: number;
   title: string;
   contentType: string | undefined;
+  status?: LessonStatus;
   isActive: boolean;
   onSelect: () => void;
 };
@@ -61,9 +66,12 @@ function LessonRow({
   index,
   title,
   contentType,
+  status,
   isActive,
   onSelect,
 }: LessonRowProps) {
+  const statusMeta = lessonStatusMeta(status);
+
   return (
     <button
       type="button"
@@ -79,7 +87,17 @@ function LessonRow({
     >
       <span className={cn(editLayout.meta, "pt-0.5")}>{index + 1}</span>
       <LessonTypeIcon type={contentType} />
-      <span className="min-w-0 break-words text-pretty">{title}</span>
+      <span className="flex min-w-0 items-start gap-2">
+        <span className="min-w-0 flex-1 break-words text-pretty">{title}</span>
+        <span
+          className={cn(
+            "mt-0.5 shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+            statusMeta.badgeClassName,
+          )}
+        >
+          {statusMeta.label}
+        </span>
+      </span>
     </button>
   );
 }
@@ -95,6 +113,7 @@ type ModuleGroupProps = {
   onRenameModule: (moduleId: string) => void;
   onDeleteModule: (moduleId: string) => void;
   isActiveModule: boolean;
+  isExpanded: boolean;
 };
 
 function ModuleGroup({
@@ -108,6 +127,7 @@ function ModuleGroup({
   onRenameModule,
   onDeleteModule,
   isActiveModule,
+  isExpanded,
 }: ModuleGroupProps) {
   const lessons = getModuleLessons(module);
 
@@ -132,18 +152,21 @@ function ModuleGroup({
           type="button"
           onClick={() => onSelectModule(module.uid)}
           className="flex min-w-0 flex-1 items-start gap-2.5 rounded-md px-1.5 py-1.5 text-left"
-          aria-expanded={isActiveModule}
+          aria-expanded={isExpanded}
         >
           <ChevronDown
             className={cn(
               "mt-0.5 size-4 shrink-0 text-ink-400 transition-transform duration-200 ease-in-out",
-              isActiveModule ? "rotate-0 text-ink-700" : "-rotate-90 text-ink-400",
+              isExpanded ? "rotate-0 text-ink-700" : "-rotate-90 text-ink-400",
             )}
             aria-hidden
           />
           <div className="min-w-0 flex-1">
             <p className={editLayout.moduleTitle}>Modul {moduleIndex + 1}</p>
-            <p className={cn(editLayout.moduleTitleText, "mt-0.5")}>
+            <p
+              className={cn(editLayout.moduleTitleText, "mt-0.5 truncate")}
+              title={module.title}
+            >
               {module.title}
             </p>
           </div>
@@ -181,7 +204,7 @@ function ModuleGroup({
       <div
         className={cn(
           'grid transition-all duration-300 ease-in-out',
-          isActiveModule
+          isExpanded
             ? 'grid-rows-[1fr] opacity-100'
             : 'grid-rows-[0fr] pointer-events-none opacity-0',
         )}
@@ -201,6 +224,7 @@ function ModuleGroup({
                       index={lessonIndex}
                       title={lesson.title}
                       contentType={lesson.content_type}
+                      status={lesson.status}
                       isActive={lesson.uid === activeLessonId}
                       onSelect={() => onSelectLesson(lesson.uid)}
                     />
@@ -232,6 +256,7 @@ export function CurriculumOutline({
   modules,
   loadingModuleId,
   activeModuleId,
+  expandedModuleId,
   activeLessonId,
   layout = "sidebar",
   onSelectModule,
@@ -241,8 +266,12 @@ export function CurriculumOutline({
   onRenameModule,
   onDeleteModule,
 }: CurriculumOutlineProps) {
-  const resolvedModuleId = activeModuleId;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollViewportRef = useRef<HTMLElement | null>(null);
+  const [scrollState, setScrollState] = useState({
+    overflowing: false,
+    moreBelow: false,
+  });
   const isFullLayout = layout === "full";
 
   useEffect(() => {
@@ -252,6 +281,55 @@ export function CurriculumOutline({
     );
     activeRow?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [activeLessonId]);
+
+  useEffect(() => {
+    const content = scrollContainerRef.current;
+    const viewport = content?.closest('[data-slot="scroll-area-viewport"]');
+    if (!(content instanceof HTMLElement) || !(viewport instanceof HTMLElement)) {
+      return;
+    }
+
+    scrollViewportRef.current = viewport;
+
+    const updateScrollState = () => {
+      const overflowing = viewport.scrollHeight > viewport.clientHeight + 1;
+      const moreBelow =
+        overflowing &&
+        viewport.scrollTop + viewport.clientHeight < viewport.scrollHeight - 8;
+
+      setScrollState((previous) =>
+        previous.overflowing === overflowing && previous.moreBelow === moreBelow
+          ? previous
+          : { overflowing, moreBelow },
+      );
+    };
+
+    updateScrollState();
+    viewport.addEventListener("scroll", updateScrollState, { passive: true });
+
+    const observer = new ResizeObserver(updateScrollState);
+    observer.observe(viewport);
+    observer.observe(content);
+
+    return () => {
+      viewport.removeEventListener("scroll", updateScrollState);
+      observer.disconnect();
+      scrollViewportRef.current = null;
+    };
+  }, [modules.length]);
+
+  const handleScrollToNext = () => {
+    const viewport = scrollViewportRef.current;
+    if (!viewport) return;
+
+    viewport.scrollTo({
+      top: Math.min(
+        viewport.scrollTop + viewport.clientHeight * 0.8,
+        viewport.scrollHeight,
+      ),
+      behavior: "smooth",
+    });
+  };
 
   return (
     <aside
@@ -299,9 +377,10 @@ export function CurriculumOutline({
         </div>
       ) : (
         <ScrollArea
+          data-lenis-prevent={scrollState.overflowing ? "" : undefined}
           className={cn(
             "min-h-0 min-w-0 flex-1",
-            "[&_[data-slot=scroll-area-viewport]]:min-w-0 [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:min-w-0",
+            "[&_[data-slot=scroll-area-viewport]]:min-w-0 [&_[data-slot=scroll-area-viewport]]:overscroll-contain [&_[data-slot=scroll-area-viewport]>div]:!block [&_[data-slot=scroll-area-viewport]>div]:min-w-0",
             isFullLayout
               ? "min-h-[12rem]"
               : "max-h-[min(40dvh,20rem)] lg:max-h-[calc(100dvh-10rem)]",
@@ -318,7 +397,12 @@ export function CurriculumOutline({
                 moduleIndex={index}
                 activeLessonId={activeLessonId}
                 isLoading={loadingModuleId === module.uid}
-                isActiveModule={module.uid === resolvedModuleId}
+                isActiveModule={module.uid === activeModuleId}
+                isExpanded={isModuleExpanded(
+                  module.uid,
+                  activeModuleId,
+                  expandedModuleId,
+                )}
                 onSelectModule={onSelectModule}
                 onSelectLesson={onSelectLesson}
                 onAddLesson={onAddLesson}
@@ -328,6 +412,20 @@ export function CurriculumOutline({
             ))}
           </div>
         </ScrollArea>
+      )}
+
+      {!isFullLayout && scrollState.moreBelow && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-gradient-to-t from-paper-white via-paper-white/90 to-transparent pb-1.5 pt-10">
+          <button
+            type="button"
+            onClick={handleScrollToNext}
+            aria-label="Gulir ke modul berikutnya"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900/10 bg-paper-white/95 px-3 py-1 text-[11px] font-semibold text-ink-600 shadow-2xs backdrop-blur transition-colors hover:bg-paper-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
+          >
+            <ChevronDown className="size-3.5" aria-hidden="true" />
+            Modul lainnya di bawah
+          </button>
+        </div>
       )}
     </aside>
   );

@@ -94,6 +94,7 @@ function normalizeAssignmentRaw(
       typeof raw.require_file_description === 'boolean'
         ? raw.require_file_description
         : undefined,
+    viewed_at: raw.viewed_at != null ? String(raw.viewed_at) : null,
   }
 }
 

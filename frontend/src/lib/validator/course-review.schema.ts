@@ -2,10 +2,10 @@ import { z } from 'zod'
 import { beResolvableUidSchema } from './common'
 
 export const courseReviewRatingSchema = z
-  .number({ message: 'Rating wajib diisi' })
-  .int('Rating harus bilangan bulat')
-  .min(1, 'Rating minimal 1')
-  .max(5, 'Rating maksimal 5')
+  .number({ message: 'Rating kursus wajib diisi' })
+  .int('Rating kursus harus bilangan bulat')
+  .min(1, 'Rating kursus minimal 1')
+  .max(5, 'Rating kursus maksimal 5')
 
 export const courseReviewCommentSchema = z
   .string({ message: 'Komentar wajib diisi' })

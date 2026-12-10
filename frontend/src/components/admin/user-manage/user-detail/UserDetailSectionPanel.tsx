@@ -1,12 +1,10 @@
-import { BookOpen, Star } from 'lucide-react'
-
 import {
   UserDetailJoinedCourseCard,
   UserDetailMentoredCourseCard,
   UserDetailReviewCard,
 } from '@/components/admin/user-manage/user-detail/UserDetailListCards'
 import { UserStatusBadge } from '@/components/admin/user-manage/UserStatusBadge'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { userDetailLayout } from '@/lib/user-manage/user-detail-layout'
 import { getUserDetailEmptyState } from '@/lib/user-manage/user-detail-navigation'
 import type { UserDetailSectionItems } from '@/lib/user-manage/user-detail-navigation'
@@ -55,14 +53,7 @@ function UserDetailEmptySection({ section }: { section: Exclude<UserDetailSectio
   const copy = getUserDetailEmptyState(section)
   if (!copy) return null
 
-  const icon =
-    section === 'reviews' ? (
-      <Star className="h-5 w-5" aria-hidden />
-    ) : (
-      <BookOpen className="h-5 w-5" aria-hidden />
-    )
-
-  return <EmptyState icon={icon} title={copy.title} description={copy.description} />
+  return <DataEmptyState title={copy.title} description={copy.description} />
 }
 
 export function UserDetailSectionPanel({ sectionContent, viewModel }: UserDetailSectionPanelProps) {

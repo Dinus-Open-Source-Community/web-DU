@@ -16,20 +16,6 @@ export type StudentAssignmentRow = StudentAssignmentSectionItem & {
   rowKind: StudentAssignmentRowKind
 }
 
-export function getEffectiveAssignmentStatus(
-  assignment: IMentorCourseAssignment,
-  now: Date,
-): IMentorCourseAssignment['status'] {
-  if (assignment.status === 'draft' || assignment.status === 'closed') return assignment.status
-
-  const deadline = parseDeadlineTimestamp(assignment.deadlineAt)
-  if (deadline != null && assignment.autoCloseAfterDeadline && now.getTime() > deadline) {
-    return 'closed'
-  }
-
-  return assignment.status
-}
-
 export function getDeadlineUrgency(
   assignment: IMentorCourseAssignment,
   now: Date,

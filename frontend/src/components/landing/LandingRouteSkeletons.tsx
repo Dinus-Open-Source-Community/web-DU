@@ -90,7 +90,7 @@ export function GalleryBentoSkeleton() {
           </div>
         </div>
 
-        {/* Baris 2: 4 + 4 + 4 — item terakhir melebar 2 kolom di mobile */}
+        {/* Baris 2: 4 + 4 + 4 — semua kartu setengah lebar di mobile (2/baris) */}
         <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 md:grid-cols-12 md:gap-7">
           {[0, 1, 2].map((i) => (
             <div
@@ -98,7 +98,6 @@ export function GalleryBentoSkeleton() {
               className={cn(
                 'h-full rounded-xl border border-ink-900/20 bg-paper-white p-3 shadow-paper',
                 'md:col-span-4',
-                i === 2 && 'col-span-2',
                 row2Tilt[i],
               )}
             >

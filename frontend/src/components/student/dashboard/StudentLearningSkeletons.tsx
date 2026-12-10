@@ -8,7 +8,7 @@ import { studentDashboardLayout } from '@/lib/layout/student-dashboard-layout'
 import { cn } from '@/lib/utils'
 
 const LEARNING_FILTER_LABELS = ['Semua', 'Sedang Berjalan', 'Baru', 'Selesai'] as const
-const LEARNING_SKELETON_CARDS = 8
+const LEARNING_SKELETON_CARDS = 10
 
 /**
  * Satu kartu kursus bentuk `JoinedCourseCard size="sm"`:
@@ -20,8 +20,8 @@ function LearningCourseCardSkeleton() {
       aria-hidden
       className={cn(appCourseCardClassName, 'flex h-full w-full flex-col overflow-hidden')}
     >
-      <Skeleton className="h-36 w-full shrink-0 rounded-t-xl rounded-b-none sm:h-40" />
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <Skeleton className="h-24 w-full shrink-0 rounded-t-xl rounded-b-none sm:h-40" />
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         {/* level */}
         <div className="mb-2.5 flex items-center gap-2">
           <Skeleton className="h-4 w-14 rounded-sm" />
@@ -32,7 +32,7 @@ function LearningCourseCardSkeleton() {
             <Skeleton className="h-5 w-40 max-w-full rounded-sm" />
             <Skeleton className="h-5 w-24 rounded-sm" />
           </div>
-          <div className="space-y-1">
+          <div className="hidden space-y-1 sm:block">
             <Skeleton className="h-4 w-full rounded-sm" />
             <Skeleton className="h-4 w-2/3 rounded-sm" />
           </div>
@@ -97,6 +97,7 @@ export function StudentLearningSkeleton() {
           title="Kursus Saya"
           subtitle="Lanjutkan pembelajaran Anda untuk mencapai tujuan karir dan raih sertifikat."
         />
+        <Skeleton className="h-10 w-full max-w-md rounded-xl" />
       </div>
 
       <LearningFilterTabsSkeleton />

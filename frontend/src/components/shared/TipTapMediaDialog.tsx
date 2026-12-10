@@ -3,19 +3,26 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImageIcon, Link2, Video } from 'lucide-react'
 
+import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { SafeExternalLink } from '@/components/shared/SafeExternalLink'
 import { useProtectedFile } from '@/hooks/files/use-protected-file'
-import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-file-reference'
 import {
+  isResolvableProtectedFileReference,
+  parseProtectedFileReference,
+} from '@/lib/files/parse-protected-file-reference'
+import {
+  getYoutubeEmbedUrl,
   normalizeTiptapMediaUrl,
   type TiptapMediaKind,
   validateMediaUrl,
 } from '@/lib/tiptap-media'
-import { resolveSafeEmbedUrl, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
+import { resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import { cn } from '@/lib/utils'
 import { getValidationMessage, imageUploadFileSchema } from '@/lib/validator'
+import { resolveActionError } from '@/lib/Message'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
+import { validateYoutubeLessonUrl } from '@/services/lessons'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,6 +33,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const DIALOG_META: Record<
   TiptapMediaKind,
@@ -39,8 +47,8 @@ const DIALOG_META: Record<
   },
   image: {
     title: 'Sisipkan gambar',
-    description: 'Pilih file dari perangkat (maks 5 MB) atau tempel URL/path /files/{bucket}/{object}.',
-    placeholder: 'https://example.com/gambar.jpg atau /files/bucket/object',
+    description: 'Pilih file gambar dari perangkat (maks 5 MB).',
+    placeholder: '',
     icon: ImageIcon,
   },
   youtube: {
@@ -74,6 +82,7 @@ export function TipTapMediaDialog({
   const [error, setError] = useState<string | null>(null)
   const [imageStatus, setImageStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
   const [isUploading, setIsUploading] = useState(false)
+  const [isCheckingYoutube, setIsCheckingYoutube] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const meta = DIALOG_META[kind]
@@ -89,14 +98,14 @@ export function TipTapMediaDialog({
   const trimmedUrl = normalizeTiptapMediaUrl(url)
   const protectedFile = useProtectedFile(kind === 'image' ? trimmedUrl : null)
   const publicPreviewSrc = kind === 'image' ? resolveSafeImageSrc(trimmedUrl) : null
-  const previewImageSrc = protectedFile.displayUrl ?? publicPreviewSrc
+  const isProtectedImage = isResolvableProtectedFileReference(trimmedUrl)
+  const previewImageSrc =
+    protectedFile.displayUrl ?? (isProtectedImage ? null : publicPreviewSrc)
   const youtubeEmbed = useMemo(
-    () => (kind === 'youtube' ? resolveSafeEmbedUrl(trimmedUrl) : null),
+    () => (kind === 'youtube' ? getYoutubeEmbedUrl(trimmedUrl) : null),
     [kind, trimmedUrl],
   )
-  const canPreviewImage = Boolean(
-    previewImageSrc || isResolvableProtectedFileReference(trimmedUrl),
-  )
+  const canPreviewImage = Boolean(previewImageSrc || isProtectedImage)
 
   useEffect(() => {
     if (!canPreviewImage) {
@@ -123,18 +132,36 @@ export function TipTapMediaDialog({
       const uploadedUrl = await uploadLessonAssignmentImage(validation.data)
       setUrl(uploadedUrl)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengunggah gambar')
+      setError(resolveActionError(err, 'Gagal mengunggah gambar'))
     } finally {
       setIsUploading(false)
     }
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
+    if (kind === 'image' && !trimmedUrl) {
+      setError('Pilih file gambar terlebih dahulu.')
+      return
+    }
+
     const validationError = validateMediaUrl(kind, url)
     if (validationError) {
       setError(validationError)
       return
     }
+
+    if (kind === 'youtube') {
+      setIsCheckingYoutube(true)
+      try {
+        await validateYoutubeLessonUrl(trimmedUrl)
+      } catch (err) {
+        setError(resolveActionError(err, 'URL YouTube tidak valid'))
+        return
+      } finally {
+        setIsCheckingYoutube(false)
+      }
+    }
+
     const inserted = onConfirm(trimmedUrl)
     if (inserted === false) {
       setError('Gagal menyisipkan ke editor. Pastikan kursor aktif di area teks.')
@@ -157,48 +184,55 @@ export function TipTapMediaDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <Input
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value)
-              setError(null)
-            }}
-            placeholder={meta.placeholder}
-            aria-label="URL"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleConfirm()
-              }
-            }}
-          />
-
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
           {kind === 'image' ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? 'Mengunggah...' : 'Pilih dari perangkat'}
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                JPG, PNG, WebP, atau GIF — maksimal 5 MB
-              </span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                aria-label="Pilih gambar dari perangkat"
-                onChange={handleFileSelect}
+            <div className="space-y-2">
+              <Label>Gambar</Label>
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? 'Mengunggah...' : url ? 'Ganti gambar' : 'Pilih gambar'}
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                  JPG, PNG, WebP, atau GIF · maks. 5 MB
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  aria-label="Pilih gambar dari perangkat"
+                  onChange={handleFileSelect}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="tiptap-media-url" required>URL</Label>
+              <Input
+                id="tiptap-media-url"
+                value={url}
+                onChange={(e) => {
+                  setUrl(e.target.value)
+                  setError(null)
+                }}
+                placeholder={meta.placeholder}
+                aria-label="URL"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleConfirm()
+                  }
+                }}
               />
             </div>
-          ) : null}
+          )}
+
+          {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div className="rounded-xl border border-input bg-muted p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pratinjau</p>
@@ -206,14 +240,24 @@ export function TipTapMediaDialog({
             {kind === 'link' && (
               <div className="min-h-[72px] rounded-lg border border-dashed border-input bg-card p-3">
                 {trimmedUrl ? (
-                  <SafeExternalLink
-                    href={trimmedUrl}
-                    className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
-                    fallback={<p className="text-sm text-amber-700">URL tautan tidak valid.</p>}
-                  >
-                    <ExternalLink className="h-4 w-4 shrink-0" />
-                    {trimmedUrl}
-                  </SafeExternalLink>
+                  parseProtectedFileReference(trimmedUrl) ? (
+                    <ProtectedFileLink
+                      href={trimmedUrl}
+                      className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
+                    >
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                      {trimmedUrl}
+                    </ProtectedFileLink>
+                  ) : (
+                    <SafeExternalLink
+                      href={trimmedUrl}
+                      className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary underline underline-offset-2"
+                      fallback={<p className="text-sm text-amber-700">URL tautan tidak valid.</p>}
+                    >
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                      {trimmedUrl}
+                    </SafeExternalLink>
+                  )
                 ) : (
                   <p className="text-sm text-muted-foreground">Tautan akan tampil di sini.</p>
                 )}
@@ -242,7 +286,7 @@ export function TipTapMediaDialog({
                   <p className="text-sm text-muted-foreground">Memuat gambar…</p>
                 ) : (
                   <p className="px-4 text-center text-sm text-muted-foreground">
-                    Pratinjau gambar akan tampil di sini. Path `/files/...` didukung.
+                    Pratinjau gambar akan tampil setelah file dipilih.
                   </p>
                 )}
               </div>
@@ -276,8 +320,13 @@ export function TipTapMediaDialog({
             <Button type="button" variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>
               Batal
             </Button>
-            <Button type="button" className="rounded-full" onClick={handleConfirm}>
-              Sisipkan
+            <Button
+              type="button"
+              className="rounded-full"
+              onClick={() => void handleConfirm()}
+              disabled={isCheckingYoutube || isUploading || (kind === 'image' && !trimmedUrl)}
+            >
+              {isCheckingYoutube ? 'Memeriksa...' : 'Sisipkan'}
             </Button>
           </div>
         </DialogFooter>

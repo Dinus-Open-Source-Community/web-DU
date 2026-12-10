@@ -6,9 +6,9 @@ import (
 	"backend/internal/handler/middleware"
 	"backend/internal/model/entity"
 	"backend/internal/utils"
+	"bytes"
 	"encoding/json"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -18,22 +18,20 @@ import (
 	"gorm.io/gorm"
 )
 
-var slugInvalidChars = regexp.MustCompile(`[^a-z0-9-]+`)
-
-func buildSlug(raw string) string {
-	raw = strings.TrimSpace(strings.ToLower(raw))
-	raw = strings.ReplaceAll(raw, " ", "-")
-	raw = slugInvalidChars.ReplaceAllString(raw, "")
-	raw = strings.Trim(raw, "-")
-	if raw == "" {
-		return "course"
-	}
-	return raw
-}
-
 func parseFormBool(v string) bool {
 	v = strings.TrimSpace(strings.ToLower(v))
 	return v == "true" || v == "1"
+}
+
+func deleteCourseCoverObject(fileURL string) {
+	if strings.TrimSpace(fileURL) == "" {
+		return
+	}
+	bucket, objectKey, err := utils.BucketAndObjectFromPublicURL(fileURL)
+	if err != nil || objectKey == "" || bucket != utils.GetBucketCourses() {
+		return
+	}
+	_ = utils.DeleteFile(bucket, objectKey)
 }
 
 func parseWhatYouLearn(c *gin.Context) (json.RawMessage, error) {
@@ -78,7 +76,6 @@ func parseWhatYouLearn(c *gin.Context) (json.RawMessage, error) {
 // @Param        title            formData  string  true   "Course title"
 // @Param        subtitle         formData  string  false  "Course subtitle/header"
 // @Param        header           formData  string  false  "Alias for subtitle"
-// @Param        slug             formData  string  false  "Course slug (auto-generated from title when empty)"
 // @Param        category_uid     formData  string  true   "Dynamic category uid"
 // @Param        course_type_uid  formData  string  true   "Dynamic course type uid"
 // @Param        level            formData  string  true   "Course level: PEMULA | MENENGAH | LANJUTAN"
@@ -142,13 +139,6 @@ func PostAdminCourseFunc(c *gin.Context) {
 	subtitle := strings.TrimSpace(c.PostForm("subtitle"))
 	if subtitle == "" {
 		subtitle = strings.TrimSpace(c.PostForm("header"))
-	}
-
-	slug := strings.TrimSpace(c.PostForm("slug"))
-	if slug == "" {
-		slug = buildSlug(title)
-	} else {
-		slug = buildSlug(slug)
 	}
 
 	learningPointsRaw, err := parseWhatYouLearn(c)
@@ -236,9 +226,19 @@ func PostAdminCourseFunc(c *gin.Context) {
 		file, err = c.FormFile("thumbnail")
 	}
 	if err == nil && file != nil {
-		// Upload to MinIO
+		// Upload to MinIO setelah validasi + re-encode agar bukan file arbitrer.
 		bucket := utils.GetBucketCourses()
-		url, err := utils.UploadFile(file, bucket)
+		data, ext, contentType, validationErr := utils.ValidateAndReencodeCourseCover(file)
+		if validationErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cover kursus tidak valid. Gunakan JPG, PNG, atau WebP maksimal 5MB.",
+				"data":    nil,
+				"error":   validationErr.Error(),
+			})
+			return
+		}
+		url, err := utils.UploadFileFromReader(bytes.NewReader(data), int64(len(data)), bucket, "cover"+ext, contentType)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
@@ -272,7 +272,6 @@ func PostAdminCourseFunc(c *gin.Context) {
 		CreatedByUid: &creatorUID,
 		Title:        titleEnc,
 		Subtitle:     subtitleEnc,
-		Slug:         slug,
 		CategoryUid:  &categoryUID,
 		ClassTypeUid: &classTypeUID,
 		Level:        level,
@@ -334,7 +333,6 @@ func multipartFormHas(c *gin.Context, key string) bool {
 // @Param        title            formData  string  false  "Course title"
 // @Param        subtitle         formData  string  false  "Course subtitle/header"
 // @Param        header           formData  string  false  "Alias for subtitle"
-// @Param        slug             formData  string  false  "Course slug"
 // @Param        category_uid     formData  string  false  "Dynamic category uid"
 // @Param        course_type_uid  formData  string  false  "Dynamic course type uid"
 // @Param        level            formData  string  false  "Course level: PEMULA | MENENGAH | LANJUTAN"
@@ -422,32 +420,6 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 			return
 		}
 		course.Description = description
-	}
-
-	if multipartFormHas(c, "slug") {
-		slug := buildSlug(strings.TrimSpace(c.PostForm("slug")))
-		if slug != course.Slug {
-			var existingCount int64
-			if err := database.DB.Model(&entity.Course{}).Where("slug = ? AND uid != ?", slug, course.Uid).Count(&existingCount).Error; err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"success": false,
-					"message": "Failed to validate course slug",
-					"data":    nil,
-					"error":   err.Error(),
-				})
-				return
-			}
-			if existingCount > 0 {
-				c.JSON(http.StatusBadRequest, gin.H{
-					"success": false,
-					"message": "slug is already taken",
-					"data":    nil,
-					"error":   nil,
-				})
-				return
-			}
-		}
-		course.Slug = slug
 	}
 
 	if multipartFormHas(c, "what_you_learn") || len(c.PostFormArray("what_you_learn[]")) > 0 || len(c.PostFormArray("what_you_learn")) > 0 {
@@ -542,13 +514,24 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 		}
 	}
 
+	oldCoverURL := course.CoverURL
 	file, err := c.FormFile("cover")
 	if err != nil || file == nil {
 		file, err = c.FormFile("thumbnail")
 	}
 	if err == nil && file != nil {
 		bucket := utils.GetBucketCourses()
-		url, err := utils.UploadFile(file, bucket)
+		data, ext, contentType, validationErr := utils.ValidateAndReencodeCourseCover(file)
+		if validationErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "Cover kursus tidak valid. Gunakan JPG, PNG, atau WebP maksimal 5MB.",
+				"data":    nil,
+				"error":   validationErr.Error(),
+			})
+			return
+		}
+		url, err := utils.UploadFileFromReader(bytes.NewReader(data), int64(len(data)), bucket, "cover"+ext, contentType)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"success": false,
@@ -570,6 +553,9 @@ func UpdateAdminCourseFunc(c *gin.Context) {
 			"error":   err.Error(),
 		})
 		return
+	}
+	if oldCoverURL != "" && oldCoverURL != course.CoverURL {
+		deleteCourseCoverObject(oldCoverURL)
 	}
 	cache.InvalidateCourse(course.Uid.String())
 
@@ -646,7 +632,12 @@ func DeleteAdminCourseFunc(c *gin.Context) {
 	course.Status = entity.CourseStatusTidakActive
 	course.IsPublished = false
 
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to delete course",
@@ -982,9 +973,18 @@ func ActivateCourseStatusFunc(c *gin.Context) {
 		return
 	}
 
+	wasActive := course.Status == entity.CourseStatusActive
 	course.Status = entity.CourseStatusActive
 	course.IsPublished = true
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		if wasActive {
+			return nil
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to update course status",
@@ -1018,7 +1018,12 @@ func ArchiveAdminCourseFunc(c *gin.Context) {
 	}
 	course.Status = entity.CourseStatusTidakActive
 	course.IsPublished = false
-	if err := database.DB.Save(&course).Error; err != nil {
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&course).Error; err != nil {
+			return err
+		}
+		return database.ResetCourseProgress(tx, course.Uid)
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to archive course", "data": nil, "error": err.Error()})
 		return
 	}
@@ -1053,14 +1058,17 @@ type CourseStudentSafeItem struct {
 	EnrollmentUid    uuid.UUID               `json:"enrollment_uid"`
 	StudentUid       uuid.UUID               `json:"student_uid"`
 	StudentName      string                  `json:"student_name"`
+	StudentEmail     string                  `json:"-"`
 	StudentAvatarURL string                  `json:"student_avatar_url,omitempty"`
 	EnrolledAt       time.Time               `json:"enrolled_at"`
-	Progress         float64                 `json:"progress"`
+	Progress         float64                 `json:"progress"` // fraksi 0.0–1.0
 	Status           entity.EnrollmentStatus `json:"status"`
 	LastActiveAt     *time.Time              `json:"last_active_at,omitempty"`
 }
 
-// buildEnrollmentProgressMap menghitung progress (0.0–1.0) per enrollment dari lesson_readings dan lesson_assignment_submissions.
+// buildEnrollmentProgressMap menghitung progress (0.0–1.0) per enrollment dari
+// lesson_readings dan tugas yang sudah dibuka atau dikumpulkan. Tugas yang
+// belum dibuka tetap masuk penyebut, tetapi tidak menambah pembilang.
 func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]float64 {
 	result := make(map[uuid.UUID]float64, len(enrollments))
 	if len(enrollments) == 0 {
@@ -1070,44 +1078,12 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 	enrollmentUIDs := make([]uuid.UUID, 0, len(enrollments))
 	courseUIDs := make([]uuid.UUID, 0, len(enrollments))
 	seenCourse := make(map[uuid.UUID]struct{}, len(enrollments))
-	userUIDs := make([]uuid.UUID, 0, len(enrollments))
-	seenUser := make(map[uuid.UUID]struct{}, len(enrollments))
-	missingUserEnrollmentUIDs := make([]uuid.UUID, 0)
-	userByEnrollment := make(map[uuid.UUID]uuid.UUID, len(enrollments))
 
 	for _, en := range enrollments {
 		enrollmentUIDs = append(enrollmentUIDs, en.Uid)
 		if _, ok := seenCourse[en.CourseUid]; !ok {
 			seenCourse[en.CourseUid] = struct{}{}
 			courseUIDs = append(courseUIDs, en.CourseUid)
-		}
-		if en.UserUid != uuid.Nil {
-			userByEnrollment[en.Uid] = en.UserUid
-			if _, ok := seenUser[en.UserUid]; !ok {
-				seenUser[en.UserUid] = struct{}{}
-				userUIDs = append(userUIDs, en.UserUid)
-			}
-		} else {
-			missingUserEnrollmentUIDs = append(missingUserEnrollmentUIDs, en.Uid)
-		}
-	}
-
-	if len(missingUserEnrollmentUIDs) > 0 {
-		type userLookupRow struct {
-			Uid     uuid.UUID `gorm:"column:uid"`
-			UserUid uuid.UUID `gorm:"column:user_uid"`
-		}
-		var userLookupRows []userLookupRow
-		database.DB.Table("enrollments").
-			Select("uid, user_uid").
-			Where("uid IN ?", missingUserEnrollmentUIDs).
-			Scan(&userLookupRows)
-		for _, row := range userLookupRows {
-			userByEnrollment[row.Uid] = row.UserUid
-			if _, ok := seenUser[row.UserUid]; !ok {
-				seenUser[row.UserUid] = struct{}{}
-				userUIDs = append(userUIDs, row.UserUid)
-			}
 		}
 	}
 
@@ -1120,7 +1096,7 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 		database.DB.Table("lessons l").
 			Select("m.course_uid AS course_uid, COUNT(l.uid) AS total_lessons").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ?", courseUIDs).
+			Where("m.course_uid IN ? AND l.status = ?", courseUIDs, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&lessonCountRows)
 	}
@@ -1139,7 +1115,7 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 			Select("m.course_uid AS course_uid, COUNT(la.uid) AS total_assignments").
 			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND la.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit).
+			Where("m.course_uid IN ? AND la.status = ? AND l.status = ?", courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 			Group("m.course_uid").
 			Scan(&assignmentCountRows)
 	}
@@ -1148,44 +1124,18 @@ func buildEnrollmentProgressMap(enrollments []entity.Enrollment) map[uuid.UUID]f
 		totalAssignmentByCourse[row.CourseUID] = row.TotalAssignments
 	}
 
-	type submittedAssignmentRow struct {
-		CourseUID      uuid.UUID `gorm:"column:course_uid"`
-		UserUID        uuid.UUID `gorm:"column:user_uid"`
-		SubmittedCount int64     `gorm:"column:submitted_count"`
-	}
-	var submittedAssignmentRows []submittedAssignmentRow
-	if len(courseUIDs) > 0 && len(userUIDs) > 0 {
-		database.DB.Table("lesson_assignment_submissions sub").
-			Select("m.course_uid AS course_uid, sub.user_uid AS user_uid, COUNT(DISTINCT sub.lesson_assignment_uid) AS submitted_count").
-			Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
-			Joins("JOIN lessons l ON l.uid = la.lesson_uid").
-			Joins("JOIN modules m ON m.uid = l.module_uid").
-			Where("m.course_uid IN ? AND sub.user_uid IN ? AND la.status = ?", courseUIDs, userUIDs, entity.LessonAssignmentStatusTerbit).
-			Group("m.course_uid, sub.user_uid").
-			Scan(&submittedAssignmentRows)
-	}
-	type userCourseKey struct {
-		UserUID   uuid.UUID
-		CourseUID uuid.UUID
-	}
-	submittedMap := make(map[userCourseKey]int64, len(submittedAssignmentRows))
-	for _, row := range submittedAssignmentRows {
-		submittedMap[userCourseKey{UserUID: row.UserUID, CourseUID: row.CourseUID}] = row.SubmittedCount
-	}
-
 	readCountMap := fetchEnrollmentLessonReadCount(enrollmentUIDs)
+	completedAssignmentMap := fetchEnrollmentCompletedAssignmentCount(enrollments)
 	for _, en := range enrollments {
-		userUID := en.UserUid
-		if userUID == uuid.Nil {
-			userUID = userByEnrollment[en.Uid]
-		}
 		totalLessons := totalLessonByCourse[en.CourseUid]
 		totalAssignments := totalAssignmentByCourse[en.CourseUid]
 		readLessons := readCountMap[en.Uid]
-		submittedAssignments := submittedMap[userCourseKey{UserUID: userUID, CourseUID: en.CourseUid}]
+		completedAssignments := completedAssignmentMap[en.Uid]
 
+		// Progress bertambah dari materi yang dibaca dan tugas yang menu-nya
+		// sudah dibuka atau sudah dikumpulkan.
 		totalItems := totalLessons + totalAssignments
-		completedItems := readLessons + submittedAssignments
+		completedItems := readLessons + completedAssignments
 
 		if totalItems > 0 {
 			prog := float64(completedItems) / float64(totalItems)
@@ -1227,14 +1177,83 @@ func fetchEnrollmentLessonReadCount(enrollmentUIDs []uuid.UUID) map[uuid.UUID]in
 		ReadCount     int64     `gorm:"column:read_count"`
 	}
 	var rows []row
-	database.DB.Table("lesson_readings").
-		Select("enrollment_uid, COUNT(uid) AS read_count").
-		Where("enrollment_uid IN ?", enrollmentUIDs).
-		Group("enrollment_uid").
+	database.DB.Table("lesson_readings lr").
+		Select("lr.enrollment_uid, COUNT(lr.uid) AS read_count").
+		Joins("JOIN lessons l ON l.uid = lr.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+		Where("lr.enrollment_uid IN ?", enrollmentUIDs).
+		Group("lr.enrollment_uid").
 		Scan(&rows)
 
 	for _, r := range rows {
 		result[r.EnrollmentUID] = r.ReadCount
+	}
+	return result
+}
+
+func fetchEnrollmentCompletedAssignmentCount(enrollments []entity.Enrollment) map[uuid.UUID]int64 {
+	result := make(map[uuid.UUID]int64, len(enrollments))
+	if len(enrollments) == 0 {
+		return result
+	}
+
+	userUIDs := make([]uuid.UUID, 0, len(enrollments))
+	courseUIDs := make([]uuid.UUID, 0, len(enrollments))
+	seenUser := make(map[uuid.UUID]struct{}, len(enrollments))
+	seenCourse := make(map[uuid.UUID]struct{}, len(enrollments))
+	for _, en := range enrollments {
+		if _, ok := seenUser[en.UserUid]; !ok {
+			seenUser[en.UserUid] = struct{}{}
+			userUIDs = append(userUIDs, en.UserUid)
+		}
+		if _, ok := seenCourse[en.CourseUid]; !ok {
+			seenCourse[en.CourseUid] = struct{}{}
+			courseUIDs = append(courseUIDs, en.CourseUid)
+		}
+	}
+
+	type key struct {
+		UserUID   uuid.UUID
+		CourseUID uuid.UUID
+	}
+	type assignmentRow struct {
+		UserUID       uuid.UUID `gorm:"column:user_uid"`
+		CourseUID     uuid.UUID `gorm:"column:course_uid"`
+		AssignmentUID uuid.UUID `gorm:"column:assignment_uid"`
+	}
+
+	completed := make(map[key]map[uuid.UUID]struct{}, len(enrollments))
+	addRows := func(rows []assignmentRow) {
+		for _, r := range rows {
+			k := key{UserUID: r.UserUID, CourseUID: r.CourseUID}
+			if completed[k] == nil {
+				completed[k] = make(map[uuid.UUID]struct{})
+			}
+			completed[k][r.AssignmentUID] = struct{}{}
+		}
+	}
+
+	var submittedRows []assignmentRow
+	database.DB.Table("lesson_assignment_submissions sub").
+		Select("sub.user_uid AS user_uid, m.course_uid AS course_uid, la.uid AS assignment_uid").
+		Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
+		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
+		Joins("JOIN modules m ON m.uid = l.module_uid").
+		Where("sub.user_uid IN ? AND m.course_uid IN ? AND la.status = ? AND l.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
+		Scan(&submittedRows)
+	addRows(submittedRows)
+
+	var viewedRows []assignmentRow
+	database.DB.Table("lesson_assignment_views v").
+		Select("v.user_uid AS user_uid, m.course_uid AS course_uid, v.lesson_assignment_uid AS assignment_uid").
+		Joins("JOIN lesson_assignments la ON la.uid = v.lesson_assignment_uid").
+		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
+		Joins("JOIN modules m ON m.uid = l.module_uid").
+		Where("v.user_uid IN ? AND m.course_uid IN ? AND la.status = ? AND l.status = ?", userUIDs, courseUIDs, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
+		Scan(&viewedRows)
+	addRows(viewedRows)
+
+	for _, en := range enrollments {
+		result[en.Uid] = int64(len(completed[key{UserUID: en.UserUid, CourseUID: en.CourseUid}]))
 	}
 	return result
 }
@@ -1266,8 +1285,8 @@ func fetchEnrollmentLastActive(courseUID uuid.UUID, enrollmentUIDs []uuid.UUID) 
 	return result
 }
 
-// @Summary      Get all enrolled students in a course (Public)
-// @Description  Retrieve list of all students enrolled in a specific course. Response is sanitized and excludes sensitive user fields.
+// @Summary      Get enrolled students in a course (Admin / assigned mentor)
+// @Description  Retrieve enrolled students for admin and mentors assigned to the course.
 // @Tags         Course
 // @Accept       json
 // @Produce      json
@@ -1276,12 +1295,28 @@ func fetchEnrollmentLastActive(courseUID uuid.UUID, enrollmentUIDs []uuid.UUID) 
 // @Param        per_page query int  false  "Items per page (default: 10, max: 100)"
 // @Param        name     query string false "Search student by name"
 // @Success      200  {object}  map[string]any  "Students retrieved successfully"
+// @Failure      401  {object}  map[string]any  "Unauthorized"
+// @Failure      403  {object}  map[string]any  "Access denied"
 // @Failure      404  {object}  map[string]any  "Course not found"
 // @Failure      500  {object}  map[string]any  "Failed to retrieve students"
 // @Router       /courses/{id}/students [get]
 func GetCourseStudentsFunc(c *gin.Context) {
+	user, ok := getAuthenticatedUser(c)
+	if !ok {
+		return
+	}
+
 	courseID, ok := resolveUIDParam(c, "courses", "id", "course")
 	if !ok {
+		return
+	}
+	allowed, err := canViewCourseParticipants(user, courseID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to validate access", "data": nil, "error": err.Error()})
+		return
+	}
+	if !allowed {
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "Access denied: Admin or assigned mentor only", "data": nil, "error": nil})
 		return
 	}
 
@@ -1300,7 +1335,11 @@ func GetCourseStudentsFunc(c *gin.Context) {
 	// Parse pagination params
 	pageStr := c.DefaultQuery("page", "1")
 	perPageStr := c.DefaultQuery("per_page", "10")
-	nameFilter := strings.TrimSpace(c.Query("name"))
+	searchFilter := strings.ToLower(strings.TrimSpace(c.Query("search")))
+	if searchFilter == "" {
+		// Kompatibilitas parameter lama: name hanya mencari nama.
+		searchFilter = strings.ToLower(strings.TrimSpace(c.Query("name")))
+	}
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
@@ -1315,54 +1354,24 @@ func GetCourseStudentsFunc(c *gin.Context) {
 		perPage = maxPerPage
 	}
 
-	// Count total enrollments for this course
-	var total int64
-	countQuery := database.DB.Table("enrollments e").
-		Joins("JOIN users u ON u.uid = e.user_uid").
-		Where("e.course_uid = ?", course.Uid).
-		Where("u.role = ?", entity.StudentRole)
-
-	if nameFilter != "" {
-		nameLike := "%" + strings.ToLower(nameFilter) + "%"
-		countQuery = countQuery.Where("LOWER(u.name) LIKE ?", nameLike)
-	}
-
-	if err := countQuery.Count(&total).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false,
-			"message": "Failed to count students",
-			"data":    nil,
-			"error":   err.Error(),
-		})
-		return
-	}
-
-	// Get paginated enrollments
-	offset := (page - 1) * perPage
-	var students []CourseStudentSafeItem
-	studentQuery := database.DB.Table("enrollments e").
+	// Nama dan email user tersimpan terenkripsi, jadi pencarian dilakukan
+	// setelah dekripsi di memori; LIKE pada ciphertext tidak akan cocok.
+	var allStudents []CourseStudentSafeItem
+	if err := database.DB.Table("enrollments e").
 		Select(`
 			e.uid as enrollment_uid,
 			e.user_uid as student_uid,
 			u.name as student_name,
+			u.email as student_email,
 			u.avatar_url as student_avatar_url,
 			e.enrolled_at,
 			e.status
 		`).
 		Joins("JOIN users u ON u.uid = e.user_uid").
 		Where("e.course_uid = ?", course.Uid).
-		Where("u.role = ?", entity.StudentRole)
-
-	if nameFilter != "" {
-		nameLike := "%" + strings.ToLower(nameFilter) + "%"
-		studentQuery = studentQuery.Where("LOWER(u.name) LIKE ?", nameLike)
-	}
-
-	if err := studentQuery.
+		Where("u.role = ?", entity.StudentRole).
 		Order("e.enrolled_at DESC").
-		Limit(perPage).
-		Offset(offset).
-		Scan(&students).Error; err != nil {
+		Scan(&allStudents).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to retrieve students",
@@ -1372,11 +1381,39 @@ func GetCourseStudentsFunc(c *gin.Context) {
 		return
 	}
 
+	for i := range allStudents {
+		if decryptedName, decErr := utils.Decrypt(allStudents[i].StudentName); decErr == nil {
+			allStudents[i].StudentName = decryptedName
+		}
+		decryptedEmail, _ := utils.Decrypt(allStudents[i].StudentEmail)
+		allStudents[i].StudentEmail = decryptedEmail
+	}
+
+	if searchFilter != "" {
+		filtered := make([]CourseStudentSafeItem, 0, len(allStudents))
+		for _, student := range allStudents {
+			haystack := strings.ToLower(student.StudentName + " " + student.StudentEmail)
+			if strings.Contains(haystack, searchFilter) {
+				filtered = append(filtered, student)
+			}
+		}
+		allStudents = filtered
+	}
+
+	total := int64(len(allStudents))
+	offset := (page - 1) * perPage
+	if offset > len(allStudents) {
+		offset = len(allStudents)
+	}
+	end := offset + perPage
+	if end > len(allStudents) {
+		end = len(allStudents)
+	}
+	students := make([]CourseStudentSafeItem, end-offset)
+	copy(students, allStudents[offset:end])
+
 	enrollmentUIDs := make([]uuid.UUID, 0, len(students))
 	for i := range students {
-		if decryptedName, decErr := utils.Decrypt(students[i].StudentName); decErr == nil {
-			students[i].StudentName = decryptedName
-		}
 		enrollmentUIDs = append(enrollmentUIDs, students[i].EnrollmentUid)
 	}
 
@@ -1456,12 +1493,26 @@ func GetCourseProgressFunc(c *gin.Context) {
 		return
 	}
 
+	if userData.Role == entity.StudentRole && course.Status != entity.CourseStatusActive {
+		c.JSON(http.StatusForbidden, gin.H{
+			"success": false,
+			"message": "Course is not active yet",
+			"data":    nil,
+			"error":   "course must be ACTIVE before students can access it",
+		})
+		return
+	}
+
 	// --- Hitung total lesson di course ini ---
-	var totalLessons int64
-	if err := database.DB.Table("lessons l").
+	isAdminOrMentor := hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole
+	lessonCountQuery := database.DB.Table("lessons l").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ?", courseUID).
-		Count(&totalLessons).Error; err != nil {
+		Where("m.course_uid = ?", courseUID)
+	if !isAdminOrMentor {
+		lessonCountQuery = lessonCountQuery.Where("l.status = ?", entity.LessonStatusTerbit)
+	}
+	var totalLessons int64
+	if err := lessonCountQuery.Count(&totalLessons).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
 			"message": "Failed to count total lessons",
@@ -1476,7 +1527,7 @@ func GetCourseProgressFunc(c *gin.Context) {
 	if err := database.DB.Table("lesson_assignments la").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ? AND la.status = ?", courseUID, entity.LessonAssignmentStatusTerbit).
+		Where("m.course_uid = ? AND la.status = ? AND l.status = ?", courseUID, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Count(&totalAssignments).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -1488,7 +1539,6 @@ func GetCourseProgressFunc(c *gin.Context) {
 	}
 
 	// Admin & Mentor: boleh lihat, progress selalu 0 (tidak punya enrollment)
-	isAdminOrMentor := hasAdminAccess(userData.Role) || userData.Role == entity.MentorRole
 	if isAdminOrMentor {
 		c.JSON(http.StatusOK, gin.H{
 			"success": true,
@@ -1530,7 +1580,8 @@ func GetCourseProgressFunc(c *gin.Context) {
 	// --- Hitung lesson yang sudah dibaca user (via enrollment) ---
 	var lessonsRead int64
 	if err := database.DB.Model(&entity.LessonReading{}).
-		Where("enrollment_uid = ?", enrollment.Uid).
+		Joins("JOIN lessons l ON l.uid = lesson_readings.lesson_uid AND l.status = ?", entity.LessonStatusTerbit).
+		Where("lesson_readings.enrollment_uid = ?", enrollment.Uid).
 		Count(&lessonsRead).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -1547,7 +1598,7 @@ func GetCourseProgressFunc(c *gin.Context) {
 		Joins("JOIN lesson_assignments la ON la.uid = sub.lesson_assignment_uid").
 		Joins("JOIN lessons l ON l.uid = la.lesson_uid").
 		Joins("JOIN modules m ON m.uid = l.module_uid").
-		Where("m.course_uid = ? AND sub.user_uid = ? AND la.status = ?", courseUID, userData.Uid, entity.LessonAssignmentStatusTerbit).
+		Where("m.course_uid = ? AND sub.user_uid = ? AND la.status = ? AND l.status = ?", courseUID, userData.Uid, entity.LessonAssignmentStatusTerbit, entity.LessonStatusTerbit).
 		Count(&assignmentsSubmitted).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -1558,9 +1609,12 @@ func GetCourseProgressFunc(c *gin.Context) {
 		return
 	}
 
-	// Kalkulasi progress (0.0 – 1.0)
+	// Tugas dihitung selesai saat menu tugas dibuka atau saat dikumpulkan.
+	completedAssignments := fetchEnrollmentCompletedAssignmentCount([]entity.Enrollment{enrollment})[enrollment.Uid]
+
+	// Kalkulasi progress (0.0 – 1.0).
 	totalItems := totalLessons + totalAssignments
-	completedItems := lessonsRead + assignmentsSubmitted
+	completedItems := lessonsRead + completedAssignments
 	progress := 0.0
 	if totalItems > 0 {
 		progress = float64(completedItems) / float64(totalItems)
@@ -1583,6 +1637,7 @@ func GetCourseProgressFunc(c *gin.Context) {
 			"lessons_read":          lessonsRead,
 			"total_assignments":     totalAssignments,
 			"assignments_submitted": assignmentsSubmitted,
+			"assignments_completed": completedAssignments,
 			"progress":              progress,
 			"enrollment_uid":        enrollment.Uid,
 			"enrollment_status":     effectiveStatus,

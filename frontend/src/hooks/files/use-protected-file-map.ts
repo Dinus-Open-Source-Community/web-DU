@@ -6,6 +6,7 @@ import {
   isResolvableProtectedFileReference,
   parseProtectedFileReference,
 } from '@/lib/files/parse-protected-file-reference'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { fetchProtectedFilesObjectUrlMap } from '@/services/file-proxy'
 
 import { protectedFileKeys } from './file-keys'
@@ -29,7 +30,7 @@ export function useProtectedFileMap(
   const referencesKey = useMemo(
     () =>
       references
-        .map((reference) => reference?.trim() ?? '')
+        .map((reference) => normalizeStorageFileReference(reference) ?? '')
         .filter(Boolean)
         .sort()
         .join('\u0000'),
@@ -85,7 +86,7 @@ export function useProtectedFileMap(
 
   const getDisplayUrl = useCallback(
     (reference?: string | null) => {
-      const trimmed = reference?.trim()
+      const trimmed = normalizeStorageFileReference(reference)
       if (!trimmed) return null
 
       const resolved = displayUrlBySource.get(trimmed)

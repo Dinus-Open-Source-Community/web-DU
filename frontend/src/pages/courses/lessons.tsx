@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ChevronRight, Circle, Play } from 'lucide-react'
 
-import { EmptyState } from '@/components/shared/EmptyState'
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { NotFoundContent } from '@/components/shared/Error'
 import { CourseLessonsSkeleton } from '@/components/courses/CourseLessonsSkeleton'
 import { Progress } from '@/components/ui/progress'
@@ -115,7 +115,7 @@ export default function CourseLessonsPage() {
 
         {lessonEntries.length === 0 ? (
           <div className="mt-6">
-            <EmptyState
+            <DataEmptyState
               title="Belum ada materi"
               description="Modul dan lesson untuk kursus ini belum tersedia."
             />

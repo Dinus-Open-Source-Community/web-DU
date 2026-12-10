@@ -29,7 +29,6 @@ type MentorListData = {
 export type MentorAssignment = {
   course_uid: string
   course_title: string
-  course_slug: string
   course_status: string
   cover_url: string
   thumbnail_url: string

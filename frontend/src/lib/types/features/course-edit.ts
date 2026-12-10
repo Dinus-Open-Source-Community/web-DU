@@ -2,6 +2,7 @@ import type { LessonDeliveryType } from '../common/domain'
 import type { ICourseDetailItem } from '../data/course'
 import type { ILesson, ILessonDetailItem } from '../data/lesson'
 import type { ICourseDetailModule } from '../data/module'
+import type { RichTextContentFormat } from '../data/rich-text'
 
 export type CourseEditRole = 'mentor' | 'admin'
 export type CourseEditorTab = 'content' | 'homework'
@@ -27,13 +28,18 @@ export interface ICourseEditClientProps {
 
 export interface ILessonContentDrafts {
   textContentHtml?: string
+  textContentFormat?: RichTextContentFormat
   videoUrl?: string
   videoDescriptionHtml?: string
+  videoDescriptionFormat?: RichTextContentFormat
 }
 
 export type IEditableLesson = ILesson & {
   uid?: string
   contentDrafts?: ILessonContentDrafts
+  /** RFC3339. Kosong berarti sesi belum dijadwalkan. */
+  start_time?: string
+  end_time?: string
 }
 
 export type IEditableModule = Omit<ICourseDetailModule, 'lessons'> & {

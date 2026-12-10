@@ -46,13 +46,21 @@ const withQuery = (path: string, params?: IQueryParamsPayload) => {
 
 export const API_ROUTES = {
   auth: {
+    providers: `/auth/providers`,
     login: `/login`,
     register: `/register`,
     verifyOtp: `/verify-otp`,
     resendOtp: `/resend-otp`,
+    forgotPassword: `/forgot-password`,
+    resetPassword: `/reset-password`,
     oauth: {
       googleLogin: `/oauth/google`,
       googleCallback: `/oauth/google/callback`,
+      googleBind: `/oauth/google/bind`,
+      googleBindStatus: `/oauth/google/bind/status`,
+      ssoLogin: `/auth/sso/login`,
+      ssoBind: `/auth/sso/bind`,
+      ssoBindStatus: `/auth/sso/bind/status`,
     },
   },
   avatar: {
@@ -106,6 +114,8 @@ export const API_ROUTES = {
       withQuery(`/courses/${uid}/students`, params),
     getCandidateStudentsByUid: (uid: Uid, params?: IQueryParamsPayload) => withQuery(`/courses/${uid}/candidate-students`, params),
     addParticipantsByUid: (uid: Uid) => `/courses/${uid}/participants`,
+    removeParticipantByUid: (uid: Uid, studentUid: Uid) =>
+      `/courses/${uid}/participants/${studentUid}`,
     assignments: {
       getAllByCourseUid: (courseUid: Uid, params?: IQueryParamsPayload) =>
         withQuery(`/courses/${courseUid}/assignments`, params),
@@ -162,6 +172,7 @@ export const API_ROUTES = {
     getByUid: (uid: Uid) => `/lessons/${uid}`,
     updateByUid: (uid: Uid) => `/lessons/${uid}`,
     deleteByUid: (uid: Uid) => `/lessons/${uid}`,
+    validateYoutube: `/lessons/youtube/validate`,
     read: {
       getStatusByLessonUid: (lessonUid: Uid, params?: IQueryParamsPayload) =>
         withQuery(`/lessons/${lessonUid}/read`, params),
@@ -175,10 +186,12 @@ export const API_ROUTES = {
     },
     assignment: {
       getByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
+      viewByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment/view`,
       createByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       updateByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       deleteByLessonUid: (lessonUid: Uid) => `/lessons/${lessonUid}/assignment`,
       uploadImage: `/lessons/assignment/upload-image`,
+      uploadAttachment: `/lessons/assignment/upload-attachment`,
       submission: {
         getByLessonUid: (lessonUid: Uid) =>
           `/lessons/${lessonUid}/assignment/submission`,

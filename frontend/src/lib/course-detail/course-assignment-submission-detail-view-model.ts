@@ -18,6 +18,8 @@ export type CourseAssignmentSubmissionDetailPageViewModel = {
   staffViewer: StaffSubmissionViewer | null
   staffDirectory: StaffGraderDirectoryEntry[]
   activeSubmissionUid: string | null
+  /** Baris siswa yang sedang dibuka, termasuk yang belum mengumpulkan. */
+  activeRosterRow: ICourseAssignmentRosterRow | null
   sidebarRows: ICourseAssignmentRosterRow[]
   sidebarSearchQuery: string
   onSidebarSearchQueryChange: (query: string) => void

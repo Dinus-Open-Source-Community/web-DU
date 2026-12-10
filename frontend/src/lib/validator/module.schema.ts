@@ -1,16 +1,16 @@
 import { z } from 'zod'
 import {
-  beResolvableUidSchema,
   moduleTitleSchema,
   paginationPageSchema,
   paginationPerPageSchema,
+  resolvableUidSchema,
   searchQuerySchema,
 } from './common'
 
 /** Payload POST `/modules` — selaras `dto.CreateModuleRequest`. */
 export const moduleCreateRequestSchema = z
   .object({
-    course_uid: beResolvableUidSchema,
+    course_uid: resolvableUidSchema('Kursus'),
     title: moduleTitleSchema,
     order_index: z
       .number({ message: 'Urutan modul wajib diisi' })
@@ -33,7 +33,7 @@ export const moduleUpdateRequestSchema = z
   })
   .strict()
   .refine((data) => data.title !== undefined || data.order_index !== undefined, {
-    message: 'Minimal satu field harus diisi untuk pembaruan modul',
+    message: 'Minimal satu data harus diubah untuk pembaruan modul',
   })
   .superRefine((data, ctx) => {
     if (data.title !== undefined && data.title.trim() === '') {
@@ -53,8 +53,8 @@ export const moduleListParamsSchema = z
   })
   .strict()
 
-export const moduleUidParamSchema = beResolvableUidSchema
-export const moduleCourseUidParamSchema = beResolvableUidSchema
+export const moduleUidParamSchema = resolvableUidSchema('Modul')
+export const moduleCourseUidParamSchema = resolvableUidSchema('Kursus')
 
 export type ModuleCreateRequestValidated = z.infer<typeof moduleCreateRequestSchema>
 export type ModuleUpdateRequestValidated = z.infer<typeof moduleUpdateRequestSchema>

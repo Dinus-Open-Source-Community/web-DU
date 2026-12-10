@@ -34,7 +34,7 @@ export async function persistLesson({
 }: PersistLessonContext): Promise<PersistLessonResult> {
   let moduleUid = module.uid
   if (!moduleUid) {
-    throw new Error('Modul lesson belum memiliki uid.')
+    throw new Error('Data modul belum lengkap. Muat ulang halaman ini.')
   }
 
   const previousLessonId = lesson.uid ?? lesson.id
@@ -61,9 +61,16 @@ export async function persistLesson({
     modifiedModuleUids.delete(moduleUid)
   }
 
+  // Urutan harus mengikuti posisi nyata di modul. Placeholder fallback bisa
+  // membuat lesson.order bernilai 2 saat modul belum punya lesson tersimpan.
+  const lessonPosition = workingModule.lessons.findIndex(
+    (item) => (item.uid ?? item.id) === previousLessonId,
+  )
+  const orderIndex = lessonPosition >= 0 ? lessonPosition + 1 : lesson.order
+
   const payload = parseLessonPayloadInput(
-    editableLessonToPayloadInput(lesson, moduleUid),
-    'Data lesson tidak valid',
+    editableLessonToPayloadInput(lesson, moduleUid, orderIndex),
+    'Data materi tidak valid',
   )
 
   let savedLesson: EditableLesson

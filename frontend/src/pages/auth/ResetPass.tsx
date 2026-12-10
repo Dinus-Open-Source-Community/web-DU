@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { AuthFormPanel } from '@/components/auth/AuthFormPanel'
@@ -15,8 +15,10 @@ import { Button } from '@/components/ui/button'
 import AuthLayout from '@/components/layouts/AuthLayouts'
 import { Message, resolveActionError } from '@/lib/Message'
 import { parseResetPasswordForm } from '@/lib/validator/auth'
+import { resetPassword } from '@/services/auth'
 
 export function FormResetPassword() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')
 
@@ -29,18 +31,20 @@ export function FormResetPassword() {
   const passwordMismatch =
     confirmPassword.length > 0 && password !== confirmPassword
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (passwordMismatch || !password || !token || isSubmitting) return
 
     setIsSubmitting(true)
     try {
-      parseResetPasswordForm({
+      const payload = parseResetPasswordForm({
         token,
         password,
         confirmPassword,
       })
-      toast.error(Message.auth.resetPasswordUnavailable)
+      await resetPassword({ token: payload.token, password: payload.password })
+      toast.success(Message.auth.resetPasswordSuccess)
+      navigate('/auth/login', { replace: true })
     } catch (err) {
       toast.error(
         resolveActionError(
@@ -82,7 +86,7 @@ export function FormResetPassword() {
       <AuthFormPanel>
         <AuthPageHeader
           title="Buat password baru"
-          description="Password baru harus berbeda dari password sebelumnya. Reset akan aktif setelah endpoint backend tersedia."
+          description="Password baru harus berbeda dari password sebelumnya."
           backHref="/auth/login"
           backLabel="Kembali ke login"
         />

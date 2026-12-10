@@ -8,6 +8,7 @@ import { lessonAssignmentKeys } from '@/hooks/query-keys'
 import { toMinimalLessonAssignment } from '@/lib/course-detail/map-course-assignment-bulk'
 import { fetchLessonAssignmentSubmissions } from '@/services/lesson-assignment-submission'
 import { toAssignmentOverviewItems } from '@/lib/course-detail/course-assignment-overview-presenter'
+import { resolveActionError } from '@/lib/Message'
 import type { StaffAssignmentRole } from '@/lib/course-detail/course-assignment-navigation'
 import type { CourseDetailAssignmentsViewModel } from '@/lib/course-detail/course-detail-assignments-view-model'
 import type { CourseAssignmentTaskFilter } from '@/lib/types/features/course-detail-assignments'
@@ -103,7 +104,7 @@ export function useCourseDetailAssignmentsView({
             moduleTitle: assignment.moduleTitle,
             assignment: toMinimalLessonAssignment(assignment),
           }),
-        staleTime: 30_000,
+        staleTime: 0,
       })
     },
     [queryClient, sources],
@@ -114,7 +115,7 @@ export function useCourseDetailAssignmentsView({
     isLoading,
     isHydratingSubmissions,
     isError,
-    errorMessage: (error as Error | undefined)?.message ?? null,
+    errorMessage: error ? resolveActionError(error, 'Gagal memuat daftar tugas.') : null,
     taskFilter: activeTaskFilter,
     onTaskFilterChange: setTaskFilter,
     searchQuery,

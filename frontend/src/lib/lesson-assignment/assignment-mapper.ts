@@ -53,5 +53,6 @@ export function mapLessonDetailAssignment(raw: LessonAssignmentApiRaw | null | u
       typeof raw.max_resubmit_count === 'number' ? raw.max_resubmit_count : null,
     created_at: String(raw.created_at ?? ''),
     updated_at: String(raw.updated_at ?? ''),
+    viewed_at: raw.viewed_at ?? null,
   }
 }

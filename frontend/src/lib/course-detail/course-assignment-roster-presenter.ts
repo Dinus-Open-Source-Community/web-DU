@@ -37,22 +37,43 @@ export function buildAssignmentRoster(
 ): ICourseAssignmentRosterRow[] {
   const submissionByStudentUid = indexLatestSubmissionsByStudent(submissions)
 
-  return students
-    .map((student) => {
-      const submission = submissionByStudentUid.get(student.student_uid) ?? null
-      const status: AssignmentSubmissionStatus = submission
-        ? 'submitted'
-        : 'not_submitted'
+  const rows: ICourseAssignmentRosterRow[] = students.map((student) => {
+    const submission = submissionByStudentUid.get(student.student_uid) ?? null
+    const status: AssignmentSubmissionStatus = submission
+      ? 'submitted'
+      : 'not_submitted'
 
-      return {
-        student,
-        submission,
-        status,
-      }
+    return {
+      student,
+      submission,
+      status,
+    }
+  })
+
+  // Kiriman tetap tampil walau daftar peserta sedang basi / siswa tidak ada di
+  // daftar enrollment, supaya pengumpulan tidak terbaca "Belum ada jawaban".
+  const listedStudentUids = new Set(students.map((student) => student.student_uid))
+  for (const [studentUid, submission] of submissionByStudentUid) {
+    if (listedStudentUids.has(studentUid)) continue
+
+    rows.push({
+      student: {
+        enrollment_uid: `submission-${studentUid}`,
+        student_uid: studentUid,
+        student_name: submission.student.name,
+        student_avatar_url: submission.student.avatar_url,
+        enrolled_at: '',
+        progress: 0,
+        status: 'Aktif',
+      },
+      submission,
+      status: 'submitted',
     })
-    .sort((left, right) =>
-      left.student.student_name.localeCompare(right.student.student_name, 'id'),
-    )
+  }
+
+  return rows.sort((left, right) =>
+    left.student.student_name.localeCompare(right.student.student_name, 'id'),
+  )
 }
 
 export function filterRosterBySearch(

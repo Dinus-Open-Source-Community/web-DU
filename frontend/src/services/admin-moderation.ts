@@ -38,7 +38,7 @@ export async function fetchAdminReviews(
   const response = await api.get<IResponse<AdminModerationListData>>(
     API_ROUTES.admin.moderation.reviews(validatedParams),
   )
-  const data = unwrapApiResponse(response.data, 'Gagal mengambil review admin')
+  const data = unwrapApiResponse(response.data, 'Gagal mengambil ulasan admin')
 
   const reviews = (data.reviews ?? [])
     .map(mapAdminReviewItem)
@@ -79,7 +79,7 @@ export async function replyAdminReview(
     API_ROUTES.admin.moderation.replyReview(validatedUid),
     validatedPayload,
   )
-  return unwrapApiResponse(response.data, 'Gagal mengirim balasan review')
+  return unwrapApiResponse(response.data, 'Gagal mengirim balasan ulasan')
 }
 
 export async function replyAdminQnaThread(

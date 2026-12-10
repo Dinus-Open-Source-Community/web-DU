@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import type {
   CourseEditNavigationActions,
@@ -40,6 +41,7 @@ type CourseEditShellProps = CourseEditNavigationActions & {
   modules: IModulesData[]
   loadingModuleId: string | null
   activeModuleId: string | null
+  expandedModuleId: string | null
   activeLessonId: string | null
   activeLesson: EditableLesson | null
   activeModuleTitle: string | null
@@ -75,6 +77,7 @@ export function CourseEditShell({
   modules,
   loadingModuleId,
   activeModuleId,
+  expandedModuleId,
   activeLessonId,
   activeLesson,
   activeModuleTitle,
@@ -100,7 +103,11 @@ export function CourseEditShell({
   onDiscardActiveLessonContent,
   onDiscardActiveAssignmentEdits,
 }: CourseEditShellProps) {
-  const [editorTab, setEditorTab] = useState<CourseEditorTab>('content')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const [editorTab, setEditorTab] = useState<CourseEditorTab>(
+    tabParam === 'homework' ? 'homework' : 'content',
+  )
   const [unsavedTabDialogOpen, setUnsavedTabDialogOpen] = useState(false)
   const [pendingEditorTab, setPendingEditorTab] = useState<CourseEditorTab | null>(
     null,
@@ -112,19 +119,39 @@ export function CourseEditShell({
     activeLessonId,
   )
 
+  const setTabQuery = useCallback(
+    (tab: CourseEditorTab) => {
+      const next = new URLSearchParams(searchParams)
+      next.set('tab', tab)
+      if (next.toString() === searchParams.toString()) return
+      setSearchParams(next, { replace: true })
+    },
+    [searchParams, setSearchParams],
+  )
+  const setTabQueryRef = useRef(setTabQuery)
+  useEffect(() => {
+    setTabQueryRef.current = setTabQuery
+  }, [setTabQuery])
+
+  useEffect(() => {
+    if (tabParam !== 'content' && tabParam !== 'homework') {
+      setTabQueryRef.current('content')
+    }
+  }, [tabParam])
+
   const handleSelectLessonFromOutline = useCallback(
     (lessonId: string) => {
       const didNavigate = onSelectLesson(lessonId)
+      if (didNavigate !== false) {
+        setEditorTab('content')
+        setTabQueryRef.current('content')
+      }
       if (isCompact && compactPane === 'outline' && didNavigate !== false) {
         openEditor()
       }
     },
     [compactPane, isCompact, onSelectLesson, openEditor],
   )
-
-  useEffect(() => {
-    setEditorTab('content')
-  }, [activeLessonId])
 
   const handleEditorTabChange = useCallback(
     (tab: CourseEditorTab) => {
@@ -140,8 +167,9 @@ export function CourseEditShell({
       }
 
       setEditorTab(tab)
+      setTabQuery(tab)
     },
-    [editorTab, hasUnsavedAssignment, hasUnsavedLesson],
+    [editorTab, hasUnsavedAssignment, hasUnsavedLesson, setTabQuery],
   )
 
   const handleSaveTabAndContinue = useCallback(async () => {
@@ -154,6 +182,7 @@ export function CourseEditShell({
 
       if (pendingEditorTab) {
         setEditorTab(pendingEditorTab)
+        setTabQuery(pendingEditorTab)
       }
       setPendingEditorTab(null)
       setUnsavedTabDialogOpen(false)
@@ -167,6 +196,7 @@ export function CourseEditShell({
     onSaveAssignment,
     onSaveLesson,
     pendingEditorTab,
+    setTabQuery,
   ])
 
   const handleDiscardTabAndContinue = useCallback(() => {
@@ -178,6 +208,7 @@ export function CourseEditShell({
 
     if (pendingEditorTab) {
       setEditorTab(pendingEditorTab)
+      setTabQuery(pendingEditorTab)
     }
     setPendingEditorTab(null)
     setUnsavedTabDialogOpen(false)
@@ -188,6 +219,7 @@ export function CourseEditShell({
     onDiscardActiveAssignmentEdits,
     onDiscardActiveLessonContent,
     pendingEditorTab,
+    setTabQuery,
   ])
 
   const moduleLabel =
@@ -250,6 +282,7 @@ export function CourseEditShell({
               modules={modules}
               loadingModuleId={loadingModuleId}
               activeModuleId={activeModuleId}
+              expandedModuleId={expandedModuleId}
               activeLessonId={activeLessonId}
               onSelectModule={onSelectModule}
               onSelectLesson={handleSelectLessonFromOutline}

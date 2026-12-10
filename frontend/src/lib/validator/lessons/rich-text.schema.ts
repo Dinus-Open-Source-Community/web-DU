@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { RICH_TEXT_CONTENT_VERSION } from '@/lib/types/rich-text'
 
 export const richTextContentFormatSchema = z.enum(['tiptap', 'html'], {
-  message: 'Format konten harus tiptap atau html',
+  message: 'Format konten materi tidak valid',
 })
 
 const EMPTY_HTML_PATTERN = /^(?:<p>\s*(?:<br\s*\/?>)?\s*<\/p>|<br\s*\/?>|\s|&nbsp;)*$/i
@@ -32,10 +32,9 @@ export const richTextEnvelopeSchema = z
       .max(99, 'Versi konten tidak valid')
       .default(RICH_TEXT_CONTENT_VERSION),
     contentHtml: z
-      .string({ message: 'Konten HTML wajib diisi' })
-      .min(1, 'Konten HTML wajib diisi')
-      .max(500_000, 'Konten terlalu panjang (maks. 500.000 karakter)')
-      .refine(hasMeaningfulHtml, 'Konten lesson tidak boleh kosong'),
+      .string({ message: 'Konten materi wajib diisi' })
+      .min(1, 'Konten materi wajib diisi')
+      .refine(hasMeaningfulHtml, 'Konten materi tidak boleh kosong'),
     contentType: richTextContentFormatSchema,
   })
   .strict()

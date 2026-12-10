@@ -1,12 +1,13 @@
 import { useParams, useSearchParams } from 'react-router-dom'
 
 import { CourseEditClient } from '@/components/courses/(authorized)/editCourse'
-import { AppSidebarProvider } from '@/components/shared/Sidebar'
+import { AppNavbarProvider } from '@/components/shared/Sidebar'
 import { PageSkeleton } from '@/components/shared/PageSkeleton'
 import { NotFoundContent } from '@/components/shared/Error'
 import { useCourseEditController } from '@/hooks/use-course-edit-controller'
 import { useRegisterCourseNavbarBreadcrumb } from '@/hooks/layout/use-register-course-navbar-breadcrumb'
 import type { ICourseDetailItem } from '@/lib/types/course'
+import { appPageContentClassName } from '@/lib/layout/page-layout'
 import { useSidebarUser } from '@/hooks/use-sidebar-user'
 import { useCourseEditModules } from '@/hooks/use-course'
 import { useAuth } from '@/providers/auth-provider'
@@ -23,28 +24,33 @@ export default function MentorCourseEditPage() {
 
   if (isLoading) {
     return (
-      <AppSidebarProvider role={shellRole} user={sidebarUser}>
+      <AppNavbarProvider role={shellRole} user={sidebarUser}>
         <PageSkeleton message="Memuat course..." />
-      </AppSidebarProvider>
+      </AppNavbarProvider>
     )
   }
 
   if (!courseUid || !courseDetail.data) {
     return (
-      <AppSidebarProvider role={shellRole} user={sidebarUser}>
+      <AppNavbarProvider role={shellRole} user={sidebarUser}>
         <NotFoundContent />
-      </AppSidebarProvider>
+      </AppNavbarProvider>
     )
   }
 
+  // Sidebar disembunyikan agar editor materi selebar halaman admin/super admin.
   return (
-    <AppSidebarProvider role={shellRole} user={sidebarUser}>
+    <AppNavbarProvider
+      role={shellRole}
+      user={sidebarUser}
+      contentClassName={`${appPageContentClassName} flex-1 gap-6 py-4 lg:py-6`}
+    >
       <MentorCourseEditContent
         courseData={courseDetail.data as ICourseDetailItem}
         modules={modules}
         initialModuleId={moduleId}
       />
-    </AppSidebarProvider>
+    </AppNavbarProvider>
   )
 }
 

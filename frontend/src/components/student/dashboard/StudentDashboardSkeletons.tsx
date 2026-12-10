@@ -48,8 +48,8 @@ export function StudentKpiCardsSkeleton() {
 function ResumeCourseCardSkeleton() {
   return (
     <div aria-hidden className={cn(appCourseCardClassName, 'flex h-full w-full flex-col overflow-hidden')}>
-      <Skeleton className="h-40 w-full shrink-0 rounded-t-xl rounded-b-none sm:h-44" />
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <Skeleton className="h-28 w-full shrink-0 rounded-t-xl rounded-b-none sm:h-44" />
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
         {/* level */}
         <div className="mb-2.5 flex items-center gap-2">
           <Skeleton className="h-4 w-16 rounded-sm" />
@@ -60,7 +60,7 @@ function ResumeCourseCardSkeleton() {
             <Skeleton className="h-[22px] w-40 max-w-full rounded-sm" />
             <Skeleton className="h-[22px] w-24 rounded-sm" />
           </div>
-          <div className="space-y-1">
+          <div className="hidden space-y-1 sm:block">
             <Skeleton className="h-[22px] w-full rounded-sm" />
             <Skeleton className="h-[22px] w-2/3 rounded-sm" />
           </div>

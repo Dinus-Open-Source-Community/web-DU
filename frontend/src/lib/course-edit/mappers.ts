@@ -1,10 +1,12 @@
 import { isCoursePublished } from '@/lib/course-detail/publish-state'
+import { normalizeLessonScheduleIso } from '@/lib/course-edit/datetime-local'
 import { parseLessonContent, toCourseDetailLesson } from '@/lib/rich-text'
 import type { RichTextContentFormat } from '@/lib/types/rich-text'
 import type { ICourseDetailItem, ICourseDetailModule } from '@/lib/types/course'
 import type {
   CourseDetailLesson,
   IQuiz,
+  LessonContentVariants,
   LessonDetailAssignment,
   LessonPayloadInput,
 } from '@/lib/types/lesson'
@@ -35,6 +37,7 @@ export function createFallbackLesson(order = 1): EditableLesson {
     title: `Lesson ${order}`,
     order,
     durationMinutes: 10,
+    status: 'DRAFT',
     hasHomework: false,
     homeworkTitle: '',
     homeworkAssignmentUid: null,
@@ -101,7 +104,21 @@ export function toMentorCourse(course: ICourseDetailItem): Partial<ICourseDetail
 export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLesson {
   const parsedContent = parseLessonContent(item.content)
   const lessonContentType =
-    item.content_type === 'video' || Boolean(item.video_url) ? 'video' : 'text'
+    item.content_type === 'video' ? 'video' : 'text'
+  const variants = item.content_variants
+  const normalizeFormat = (value?: string): RichTextContentFormat =>
+    value === 'html' ? 'html' : 'tiptap'
+  const contentDrafts = {
+    textContentHtml: variants?.text?.contentHtml,
+    textContentFormat: variants?.text
+      ? normalizeFormat(variants.text.contentFormat)
+      : undefined,
+    videoUrl: variants?.video?.videoUrl ?? item.video_url ?? '',
+    videoDescriptionHtml: variants?.video?.contentHtml,
+    videoDescriptionFormat: variants?.video
+      ? normalizeFormat(variants.video.contentFormat)
+      : undefined,
+  }
 
   const assignment = item.assignment
   const hasAssignment = Boolean(assignment?.uid)
@@ -112,6 +129,9 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     title: item.title ?? `Lesson ${fallbackOrder}`,
     order: Number(item.order_index ?? fallbackOrder) || fallbackOrder,
     durationMinutes: 10,
+    status: item.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(item.start_time),
+    end_time: normalizeLessonScheduleIso(item.end_time),
     hasHomework: hasAssignment,
     homeworkTitle: assignment?.title ?? item.title ?? `Lesson ${fallbackOrder}`,
     homeworkAssignmentUid: assignment?.uid ?? null,
@@ -136,6 +156,7 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
       videoUrl: item.video_url ?? '',
       contentHtml,
       contentFormat,
+      contentDrafts,
     }
   }
 
@@ -144,6 +165,7 @@ export function toLesson(item: LessonApiItem, fallbackOrder: number): EditableLe
     contentType: 'text',
     contentHtml,
     contentFormat,
+    contentDrafts,
   }
 }
 
@@ -156,6 +178,11 @@ export function mergeLessonDetailFromApi(
     ...hydrated,
     id: existing.id,
     uid: existing.uid ?? lessonUid,
+    status: existing.status ?? hydrated.status,
+    start_time:
+      existing.start_time !== undefined ? existing.start_time : hydrated.start_time,
+    end_time:
+      existing.end_time !== undefined ? existing.end_time : hydrated.end_time,
     hasHomework: existing.hasHomework || hydrated.hasHomework,
     homeworkTitle: existing.homeworkTitle || hydrated.homeworkTitle,
     homeworkAssignmentUid: existing.homeworkAssignmentUid ?? hydrated.homeworkAssignmentUid,
@@ -163,6 +190,22 @@ export function mergeLessonDetailFromApi(
     homeworkDescriptionHtml: existing.homeworkDescriptionHtml ?? hydrated.homeworkDescriptionHtml,
     homeworkQuiz: existing.homeworkQuiz ?? hydrated.homeworkQuiz,
     homeworkRules: existing.homeworkRules ?? hydrated.homeworkRules,
+    contentDrafts: {
+      textContentHtml:
+        hydrated.contentDrafts?.textContentHtml ??
+        existing.contentDrafts?.textContentHtml,
+      textContentFormat:
+        hydrated.contentDrafts?.textContentFormat ??
+        existing.contentDrafts?.textContentFormat,
+      videoUrl:
+        hydrated.contentDrafts?.videoUrl ?? existing.contentDrafts?.videoUrl,
+      videoDescriptionHtml:
+        hydrated.contentDrafts?.videoDescriptionHtml ??
+        existing.contentDrafts?.videoDescriptionHtml,
+      videoDescriptionFormat:
+        hydrated.contentDrafts?.videoDescriptionFormat ??
+        existing.contentDrafts?.videoDescriptionFormat,
+    },
   }
 }
 
@@ -181,26 +224,53 @@ export function toModule(
   }
 }
 
+/** Kumpulkan kedua varian konten agar backend tidak menghapus format yang tidak aktif. */
+export function editableLessonContentVariants(
+  lesson: EditableLesson,
+): LessonContentVariants {
+  const isText = lesson.contentType === 'text'
+  const drafts = lesson.contentDrafts
+  const activeVideoUrl = lesson.contentType === 'video' ? lesson.videoUrl : ''
+
+  return {
+    text: {
+      contentHtml: isText ? lesson.contentHtml : drafts?.textContentHtml ?? '',
+      contentFormat: isText
+        ? lesson.contentFormat ?? 'tiptap'
+        : drafts?.textContentFormat ?? 'tiptap',
+    },
+    video: {
+      contentHtml: isText ? drafts?.videoDescriptionHtml ?? '' : lesson.contentHtml ?? '',
+      contentFormat: isText
+        ? drafts?.videoDescriptionFormat ?? 'tiptap'
+        : lesson.contentFormat ?? 'tiptap',
+      videoUrl: isText ? drafts?.videoUrl ?? '' : activeVideoUrl,
+    },
+  }
+}
+
 export function editableLessonToPayloadInput(
   lesson: EditableLesson,
   moduleUid: string,
+  orderIndex = lesson.order,
 ): LessonPayloadInput {
   const deliveryType = lesson.contentType === 'video' ? 'video' : 'text'
 
   return {
     module_uid: moduleUid,
     title: lesson.title.trim(),
-    order_index: lesson.order,
+    order_index: orderIndex,
     deliveryType,
-    contentHtml:
-      deliveryType === 'text' && lesson.contentType === 'text'
-        ? lesson.contentHtml
-        : undefined,
+    status: lesson.status ?? 'DRAFT',
+    contentHtml: lesson.contentHtml ?? '',
     contentFormat: lesson.contentFormat ?? 'tiptap',
+    contentVariants: editableLessonContentVariants(lesson),
     videoUrl:
       deliveryType === 'video' && lesson.contentType === 'video'
         ? lesson.videoUrl
         : undefined,
+    start_time: normalizeLessonScheduleIso(lesson.start_time),
+    end_time: normalizeLessonScheduleIso(lesson.end_time),
   }
 }
 
@@ -216,6 +286,13 @@ export function buildEditableLessonFromOutline(
     title: outlineLesson.title,
     order: outlineLesson.order_index ?? lessonIndex + 1,
     durationMinutes: prevLesson?.durationMinutes ?? 10,
+    status: prevLesson?.status ?? outlineLesson.status ?? 'DRAFT',
+    start_time: normalizeLessonScheduleIso(
+      prevLesson?.start_time ?? outlineLesson.start_time,
+    ),
+    end_time: normalizeLessonScheduleIso(
+      prevLesson?.end_time ?? outlineLesson.end_time,
+    ),
     hasHomework: prevLesson?.hasHomework ?? false,
     homeworkTitle: prevLesson?.homeworkTitle ?? outlineLesson.title,
     homeworkAssignmentUid: prevLesson?.homeworkAssignmentUid ?? null,

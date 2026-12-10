@@ -209,6 +209,21 @@ func enableGarageBucketWebsite(ctx context.Context, bucketAlias string) error {
 
 // UploadFile mengunggah file dari multipart upload ke Garage S3 apa adanya.
 func UploadFile(file *multipart.FileHeader, bucket string) (string, error) {
+	return uploadFileWithPrefix(file, bucket, "")
+}
+
+// UploadFileForUser mengunggah file dengan UID pengunggah sebagai prefix nama
+// object. Prefix ini dipakai proxy berkas agar pengunggah tetap bisa membaca
+// file yang belum tersimpan di konten mana pun (mis. gambar yang baru disisipkan
+// di editor tapi lesson belum disimpan).
+func UploadFileForUser(file *multipart.FileHeader, bucket string, ownerUID uuid.UUID) (string, error) {
+	if ownerUID == uuid.Nil {
+		return UploadFile(file, bucket)
+	}
+	return uploadFileWithPrefix(file, bucket, ownerUID.String()+"_")
+}
+
+func uploadFileWithPrefix(file *multipart.FileHeader, bucket, prefix string) (string, error) {
 	if MinioClient == nil {
 		return "", fmt.Errorf("Garage S3 client is not initialized")
 	}
@@ -225,13 +240,27 @@ func UploadFile(file *multipart.FileHeader, bucket string) (string, error) {
 	}
 
 	extension := strings.ToLower(filepath.Ext(file.Filename))
-	objectName := uuid.New().String() + extension
+	objectName := prefix + uuid.New().String() + extension
 
 	if err := putObject(context.Background(), bucket, objectName, src, file.Size, contentType); err != nil {
 		return "", err
 	}
 
 	return GetPublicURL(bucket, objectName), nil
+}
+
+// ParseObjectOwnerUID membaca UID pengunggah dari nama object hasil
+// UploadFileForUser. Object lama tanpa prefix mengembalikan false.
+func ParseObjectOwnerUID(objectName string) (uuid.UUID, bool) {
+	objectName = strings.TrimSpace(objectName)
+	if len(objectName) < 37 || objectName[36] != '_' {
+		return uuid.Nil, false
+	}
+	uid, err := uuid.Parse(objectName[:36])
+	if err != nil || uid == uuid.Nil {
+		return uuid.Nil, false
+	}
+	return uid, true
 }
 
 // UploadFileFromReader sama seperti UploadFile tetapi menerima io.Reader.
@@ -252,6 +281,27 @@ func UploadFileFromReader(reader io.Reader, size int64, bucket, filename, conten
 	}
 
 	return GetPublicURL(bucket, objectName), nil
+}
+
+// OpenObject membuka object S3 untuk dibaca dan mengembalikan metadata-nya.
+// Pemanggil wajib menutup object yang dikembalikan.
+func OpenObject(bucket, objectName string) (*minio.Object, minio.ObjectInfo, error) {
+	if MinioClient == nil {
+		return nil, minio.ObjectInfo{}, fmt.Errorf("Garage S3 client is not initialized")
+	}
+
+	obj, err := MinioClient.GetObject(context.Background(), bucket, objectName, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, minio.ObjectInfo{}, err
+	}
+
+	info, err := obj.Stat()
+	if err != nil {
+		_ = obj.Close()
+		return nil, minio.ObjectInfo{}, err
+	}
+
+	return obj, info, nil
 }
 
 // PutObject mengunggah plaintext sebagai object S3 dengan objectName eksplisit.
@@ -291,9 +341,23 @@ func DeleteFile(bucket, objectName string) error {
 	return nil
 }
 
-// GetPublicURL mengembalikan URL publik untuk sebuah object di Garage S3.
+// GetPublicURL mengembalikan URL yang bisa dijangkau browser.
+// Prioritas: proxy backend (BASE_URL/files/...) agar file terproteksi tetap
+// melewati autentikasi. Fallback ke URL Garage langsung hanya jika BASE_URL kosong.
 func GetPublicURL(bucket, objectName string) string {
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("BASE_URL")), "/")
+	if baseURL != "" {
+		return baseURL + "/files/" + url.PathEscape(bucket) + "/" + encodeObjectPath(objectName)
+	}
 	return GetDirectMinioURL(bucket, objectName)
+}
+
+func encodeObjectPath(objectPath string) string {
+	segments := strings.Split(objectPath, "/")
+	for i, segment := range segments {
+		segments[i] = url.PathEscape(segment)
+	}
+	return strings.Join(segments, "/")
 }
 
 // GetDirectMinioURL mengembalikan URL publik langsung ke Garage S3 Web endpoint
@@ -359,10 +423,14 @@ func BucketAndObjectFromPublicURL(objectURL string) (bucket string, objectKey st
 		}
 	}
 
-	segs := strings.Split(trimmedPath, "/")
-	if len(segs) >= 1 && segs[0] == "files" {
-		segs = segs[1:]
+	// Proxy backend bisa berada di bawah prefix (mis. /api-dkelas/api/files/...).
+	if _, after, ok := strings.Cut(trimmedPath, "/files/"); ok {
+		trimmedPath = after
+	} else if strings.HasPrefix(trimmedPath, "files/") {
+		trimmedPath = strings.TrimPrefix(trimmedPath, "files/")
 	}
+
+	segs := strings.Split(trimmedPath, "/")
 	if len(segs) < 2 {
 		return "", "", fmt.Errorf("url path must contain bucket and object name")
 	}

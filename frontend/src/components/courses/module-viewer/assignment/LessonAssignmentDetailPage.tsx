@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { getSubmissionLateness } from '@/lib/lesson-assignment/lateness'
 import { buildSubmissionHistoryViewModel } from '@/lib/lesson-assignment/submission-history'
 import { formatSubmissionSubmittedAt } from '@/lib/lesson-assignment/submission-status'
 import type {
@@ -36,6 +37,10 @@ export function LessonAssignmentDetailPage({
 }: LessonAssignmentDetailPageProps) {
   const isDark = theme === 'dark'
   const submittedLabel = formatSubmissionSubmittedAt(submission)
+  const lateness = getSubmissionLateness(
+    assignment.deadline_at,
+    submission.updatedAt || submission.createdAt,
+  )
   const history = useMemo(
     () => buildSubmissionHistoryViewModel(assignment, submission, phase),
     [assignment, phase, submission],
@@ -68,6 +73,18 @@ export function LessonAssignmentDetailPage({
             <p className={cn('text-sm tabular-nums', isDark ? 'text-zinc-400' : 'text-ink-500')}>
               Dikumpulkan {submittedLabel}
             </p>
+            {lateness.isLate && lateness.label ? (
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+                  isDark
+                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                    : 'border-amber-200 bg-amber-50 text-amber-800',
+                )}
+              >
+                {lateness.label}
+              </span>
+            ) : null}
             {history.showScore && history.scoreLabel ? (
               <p className={cn('text-sm font-semibold tabular-nums', isDark ? 'text-zinc-200' : 'text-ink-800')}>
                 Nilai {history.scoreLabel}

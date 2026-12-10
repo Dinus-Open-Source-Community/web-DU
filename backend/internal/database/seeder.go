@@ -19,7 +19,7 @@ import (
 // # Incremental — aman dijalankan ulang tanpa hapus data
 //
 // Seeder ini TIDAK melakukan TRUNCATE/DELETE massal. Setiap seed*():
-//   - INSERT jika record belum ada (lookup via kunci stabil: slug, email_hash, transaction_id, dll.)
+//   - INSERT jika record belum ada (lookup via kunci stabil: judul kursus, email_hash, transaction_id, dll.)
 //   - SKIP jika sudah ada (enrollment, payment, review, submission, …)
 //   - UPDATE ringan pada beberapa seed lama (mis. user seed, patch course created_by_uid)
 //
@@ -31,7 +31,7 @@ import (
 //
 // Cara menambah data seed baru:
 //  1. Tambahkan entry di slice seed*() yang relevan
-//  2. Pastikan ada kunci idempoten (transaction_id unik, seed key Q&A, slug, order_index, …)
+//  2. Pastikan ada kunci idempoten (transaction_id unik, seed key Q&A, judul kursus, order_index, …)
 //  3. Jalankan salah satu cara di atas — hanya data baru yang masuk
 //
 // Catatan terkait sistem enkripsi:
@@ -40,7 +40,7 @@ import (
 //     hook BeforeSave pada masing-masing entity akan mengenkripsi ciphertext sebelum
 //     ditulis ke DB. Seeder cukup mengirim plaintext.
 //   - Lookup idempotent menggunakan kolom yang TIDAK dienkripsi (uid, email_hash,
-//     slug, name untuk CourseCategory/ClassType, atau order_index). Mencari berdasar
+//     judul kursus, name untuk CourseCategory/ClassType, atau order_index). Mencari berdasar
 //     kolom terenkripsi seperti title atau email tidak akan pernah cocok karena
 //     AES-GCM bersifat non-deterministik (ciphertext berbeda tiap enkripsi).
 func RunSeeder(db *gorm.DB) {
@@ -242,8 +242,8 @@ func seedUsers(db *gorm.DB) {
 	}
 }
 
-// seedCourses membuat 5 course awal. Lookup idempotent menggunakan slug yang
-// disimpan plaintext (slug dipakai untuk routing dan tidak dienkripsi).
+// seedCourses membuat 5 course awal. Lookup idempotent memakai judul kursus
+// yang dibandingkan setelah dekripsi karena kolom judul terenkripsi.
 func seedCourses(db *gorm.DB) {
 	log.Println("[Seeder] Seeding Courses...")
 
@@ -282,7 +282,6 @@ func seedCourses(db *gorm.DB) {
 			ClassTypeUid: &classTypes[0].Uid,
 			Title:        "Golang Fundamentals",
 			Subtitle:     "Belajar Go dari dasar hingga siap produksi",
-			Slug:         "golang-fundamentals",
 			Description:  "Pelajari dasar-dasar bahasa pemrograman Go dari nol hingga mahir",
 			Level:        entity.CourseLevelPemula,
 			WhatYouLearn: learningPoints,
@@ -299,7 +298,6 @@ func seedCourses(db *gorm.DB) {
 			ClassTypeUid: &classTypes[1].Uid,
 			Title:        "Web Development dengan Next.js",
 			Subtitle:     "Bangun aplikasi modern dengan Next.js",
-			Slug:         "web-development-nextjs",
 			Description:  "Buat aplikasi web modern menggunakan Next.js dan React",
 			Level:        entity.CourseLevelMenengah,
 			WhatYouLearn: learningPoints,
@@ -316,7 +314,6 @@ func seedCourses(db *gorm.DB) {
 			ClassTypeUid: &classTypes[1].Uid,
 			Title:        "Database Design dan SQL",
 			Subtitle:     "Rancang skema DB yang scalable",
-			Slug:         "database-design-sql",
 			Description:  "Desain database yang efisien dan kuasai SQL untuk berbagai kebutuhan",
 			Level:        entity.CourseLevelPemula,
 			WhatYouLearn: learningPoints,
@@ -333,7 +330,6 @@ func seedCourses(db *gorm.DB) {
 			ClassTypeUid: &classTypes[2].Uid,
 			Title:        "REST API Development",
 			Subtitle:     "Bangun API robust dan aman",
-			Slug:         "rest-api-development",
 			Description:  "Buat REST API yang robust dan scalable menggunakan best practices",
 			Level:        entity.CourseLevelMenengah,
 			WhatYouLearn: learningPoints,
@@ -350,7 +346,6 @@ func seedCourses(db *gorm.DB) {
 			ClassTypeUid: &classTypes[0].Uid,
 			Title:        "DevOps Essentials",
 			Subtitle:     "Deploy aplikasi dengan pipeline modern",
-			Slug:         "devops-essentials",
 			Description:  "Pelajari deployment, Docker, dan CI/CD pipeline untuk production",
 			Level:        entity.CourseLevelLanjutan,
 			WhatYouLearn: learningPoints,
@@ -363,8 +358,7 @@ func seedCourses(db *gorm.DB) {
 	}
 
 	for _, course := range courses {
-		var existing entity.Course
-		err := db.Where("slug = ?", course.Slug).First(&existing).Error
+		existing, err := findSeedCourseByTitle(db, course.Title)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			if err := db.Create(&course).Error; err != nil {
 				log.Printf("[Error] Gagal membuat course %s: %v", course.Title, err)
@@ -372,7 +366,7 @@ func seedCourses(db *gorm.DB) {
 			}
 			log.Printf("[Success] Course %s berhasil dibuat", course.Title)
 		} else if err != nil {
-			log.Printf("[Error] Gagal cek course %s: %v", course.Slug, err)
+			log.Printf("[Error] Gagal cek course %s: %v", course.Title, err)
 		} else {
 			patch := map[string]any{}
 			if existing.CreatedByUid == nil {
@@ -383,9 +377,9 @@ func seedCourses(db *gorm.DB) {
 			}
 			if len(patch) > 0 {
 				if err := db.Model(&existing).Updates(patch).Error; err != nil {
-					log.Printf("[Warning] Gagal patch course %s: %v", course.Slug, err)
+					log.Printf("[Warning] Gagal patch course %s: %v", course.Title, err)
 				} else {
-					log.Printf("[Info] course %s diperbarui (%v)", course.Slug, patch)
+					log.Printf("[Info] course %s diperbarui (%v)", course.Title, patch)
 				}
 			}
 		}
@@ -401,7 +395,7 @@ func seedEnrollments(db *gorm.DB) {
 
 	type seedEnrollment struct {
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		Progress     float64
 		Status       entity.EnrollmentStatus
 	}
@@ -456,11 +450,11 @@ func seedEnrollments(db *gorm.DB) {
 	}
 
 	enrollments := []seedEnrollment{
-		{StudentEmail: "siti@doscom.id", CourseSlug: "golang-fundamentals", Progress: 90, Status: entity.EnrollmentActive},
-		{StudentEmail: "siti@doscom.id", CourseSlug: "web-development-nextjs", Progress: 65, Status: entity.EnrollmentActive},
-		{StudentEmail: "siti@doscom.id", CourseSlug: "rest-api-development", Progress: 30, Status: entity.EnrollmentActive},
-		{StudentEmail: "siti@doscom.id", CourseSlug: "devops-essentials", Progress: 15, Status: entity.EnrollmentActive},
-		{StudentEmail: "siti@doscom.id", CourseSlug: "database-design-sql", Progress: 0, Status: entity.EnrollmentActive},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "Golang Fundamentals", Progress: 90, Status: entity.EnrollmentActive},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "Web Development dengan Next.js", Progress: 65, Status: entity.EnrollmentActive},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "REST API Development", Progress: 30, Status: entity.EnrollmentActive},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "DevOps Essentials", Progress: 15, Status: entity.EnrollmentActive},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "Database Design dan SQL", Progress: 0, Status: entity.EnrollmentActive},
 	}
 
 	for _, item := range enrollments {
@@ -470,9 +464,9 @@ func seedEnrollments(db *gorm.DB) {
 			continue
 		}
 
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course slug %s tidak ditemukan untuk enrollment: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course %s tidak ditemukan untuk enrollment: %v", item.CourseTitle, err)
 			continue
 		}
 
@@ -489,12 +483,12 @@ func seedEnrollments(db *gorm.DB) {
 				"status":   status,
 			}
 			if err := db.Model(&existing).Updates(updates).Error; err != nil {
-				log.Printf("[Warning] Gagal update enrollment %s / %s: %v", item.StudentEmail, item.CourseSlug, err)
+				log.Printf("[Warning] Gagal update enrollment %s / %s: %v", item.StudentEmail, item.CourseTitle, err)
 			}
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseSlug, err)
+			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseTitle, err)
 			continue
 		}
 
@@ -505,9 +499,9 @@ func seedEnrollments(db *gorm.DB) {
 			Progress:  item.Progress,
 		}
 		if err := db.Create(&enrollment).Error; err != nil {
-			log.Printf("[Error] Gagal membuat enrollment %s / %s: %v", item.StudentEmail, item.CourseSlug, err)
+			log.Printf("[Error] Gagal membuat enrollment %s / %s: %v", item.StudentEmail, item.CourseTitle, err)
 		} else {
-			log.Printf("[Success] Enrollment %s untuk course %s berhasil dibuat", item.StudentEmail, item.CourseSlug)
+			log.Printf("[Success] Enrollment %s untuk course %s berhasil dibuat", item.StudentEmail, item.CourseTitle)
 		}
 	}
 }
@@ -519,7 +513,7 @@ func seedCourseReviews(db *gorm.DB) {
 
 	type seedReview struct {
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		Rating       int
 		Comment      string
 	}
@@ -527,25 +521,25 @@ func seedCourseReviews(db *gorm.DB) {
 	reviews := []seedReview{
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "golang-fundamentals",
+			CourseTitle:  "Golang Fundamentals",
 			Rating:       4,
 			Comment:      "Contoh kodenya membantu, tinggal ditambah latihan mandiri lagi.",
 		},
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "web-development-nextjs",
+			CourseTitle:  "Web Development dengan Next.js",
 			Rating:       5,
 			Comment:      "Penjelasan SSR dan routing App Router sangat jelas.",
 		},
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "rest-api-development",
+			CourseTitle:  "REST API Development",
 			Rating:       3,
 			Comment:      "Bagian autentikasi agak cepat, perlu dipelajari ulang beberapa kali.",
 		},
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "devops-essentials",
+			CourseTitle:  "DevOps Essentials",
 			Rating:       5,
 			Comment:      "Pipeline CI/CD dan Docker dijelaskan dengan contoh yang bisa langsung dicoba.",
 		},
@@ -562,9 +556,9 @@ func seedCourseReviews(db *gorm.DB) {
 			continue
 		}
 
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course slug %s tidak ditemukan untuk review: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course %s tidak ditemukan untuk review: %v", item.CourseTitle, err)
 			continue
 		}
 
@@ -574,11 +568,11 @@ func seedCourseReviews(db *gorm.DB) {
 			student.Uid, course.Uid).
 			First(&activeEnrollment).Error
 		if errors.Is(enrollErr, gorm.ErrRecordNotFound) {
-			log.Printf("[Seeder] User %s tidak memiliki enrollment aktif untuk course %s, review dilewati", item.StudentEmail, item.CourseSlug)
+			log.Printf("[Seeder] User %s tidak memiliki enrollment aktif untuk course %s, review dilewati", item.StudentEmail, item.CourseTitle)
 			continue
 		}
 		if enrollErr != nil {
-			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseSlug, enrollErr)
+			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseTitle, enrollErr)
 			continue
 		}
 
@@ -588,7 +582,7 @@ func seedCourseReviews(db *gorm.DB) {
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			log.Printf("[Error] Gagal cek review %s / %s: %v", item.StudentEmail, item.CourseSlug, err)
+			log.Printf("[Error] Gagal cek review %s / %s: %v", item.StudentEmail, item.CourseTitle, err)
 			continue
 		}
 
@@ -599,10 +593,10 @@ func seedCourseReviews(db *gorm.DB) {
 			Comment:   item.Comment,
 		}
 		if err := db.Create(&review).Error; err != nil {
-			log.Printf("[Error] Gagal membuat review %s / %s: %v", item.StudentEmail, item.CourseSlug, err)
+			log.Printf("[Error] Gagal membuat review %s / %s: %v", item.StudentEmail, item.CourseTitle, err)
 			continue
 		}
-		log.Printf("[Success] Review %s untuk course %s berhasil dibuat", item.StudentEmail, item.CourseSlug)
+		log.Printf("[Success] Review %s untuk course %s berhasil dibuat", item.StudentEmail, item.CourseTitle)
 	}
 
 	seedCourseReviewReplies(db)
@@ -615,7 +609,7 @@ func seedCourseReviewReplies(db *gorm.DB) {
 
 	type seedReply struct {
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		MentorEmail  string
 		Comment      string
 	}
@@ -623,13 +617,13 @@ func seedCourseReviewReplies(db *gorm.DB) {
 	replies := []seedReply{
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "golang-fundamentals",
+			CourseTitle:  "Golang Fundamentals",
 			MentorEmail:  "andi.mentor@doscom.id",
 			Comment:      "Terima kasih Siti, saran latihan mandirinya akan kami pertimbangkan di update berikutnya.",
 		},
 		{
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "rest-api-development",
+			CourseTitle:  "REST API Development",
 			MentorEmail:  "admin@doscom.id",
 			Comment:      "Terima kasih feedbacknya Siti. Kami akan menambah modul latihan autentikasi di update berikutnya.",
 		},
@@ -648,16 +642,16 @@ func seedCourseReviewReplies(db *gorm.DB) {
 			continue
 		}
 
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course slug %s tidak ditemukan untuk balasan review: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course %s tidak ditemukan untuk balasan review: %v", item.CourseTitle, err)
 			continue
 		}
 
 		var review entity.CourseReview
 		if err := db.Where("user_uid = ? AND course_uid = ?", student.Uid, course.Uid).First(&review).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				log.Printf("[Seeder] Review %s / %s belum ada, balasan dilewati", item.StudentEmail, item.CourseSlug)
+				log.Printf("[Seeder] Review %s / %s belum ada, balasan dilewati", item.StudentEmail, item.CourseTitle)
 			} else {
 				log.Printf("[Error] Gagal mengambil review untuk balasan: %v", err)
 			}
@@ -683,7 +677,7 @@ func seedCourseReviewReplies(db *gorm.DB) {
 			log.Printf("[Error] Gagal membuat balasan review: %v", err)
 			continue
 		}
-		log.Printf("[Success] Balasan mentor %s pada review %s / %s berhasil dibuat", item.MentorEmail, item.StudentEmail, item.CourseSlug)
+		log.Printf("[Success] Balasan mentor %s pada review %s / %s berhasil dibuat", item.MentorEmail, item.StudentEmail, item.CourseTitle)
 	}
 }
 
@@ -698,7 +692,7 @@ func seedCourseQaThreads(db *gorm.DB) {
 	type seedThread struct {
 		SeedKey      string
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		Title        string
 		Body         string
 		Replies      []seedQaReply
@@ -708,7 +702,7 @@ func seedCourseQaThreads(db *gorm.DB) {
 		{
 			SeedKey:      "qa-go-error-handling",
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "golang-fundamentals",
+			CourseTitle:  "Golang Fundamentals",
 			Title:        "Bagaimana cara menangani error di Go?",
 			Body:         "Saya bingung kapan pakai panic vs return error. Ada contoh praktisnya?",
 			Replies: []seedQaReply{
@@ -721,7 +715,7 @@ func seedCourseQaThreads(db *gorm.DB) {
 		{
 			SeedKey:      "qa-nextjs-rsc",
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "web-development-nextjs",
+			CourseTitle:  "Web Development dengan Next.js",
 			Title:        "Perbedaan Server Component dan Client Component",
 			Body:         "Kapan sebaiknya memakai masing-masing di Next.js App Router?",
 			Replies: []seedQaReply{
@@ -734,14 +728,14 @@ func seedCourseQaThreads(db *gorm.DB) {
 		{
 			SeedKey:      "qa-sql-index",
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "database-design-sql",
+			CourseTitle:  "Database Design dan SQL",
 			Title:        "Kapan perlu menambahkan index di tabel?",
 			Body:         "Apakah semua kolom foreign key wajib di-index?",
 		},
 		{
 			SeedKey:      "qa-rest-jwt",
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "rest-api-development",
+			CourseTitle:  "REST API Development",
 			Title:        "Best practice menyimpan JWT di frontend",
 			Body:         "Lebih aman di httpOnly cookie atau localStorage?",
 			Replies: []seedQaReply{
@@ -754,7 +748,7 @@ func seedCourseQaThreads(db *gorm.DB) {
 		{
 			SeedKey:      "qa-devops-docker",
 			StudentEmail: "siti@doscom.id",
-			CourseSlug:   "devops-essentials",
+			CourseTitle:  "DevOps Essentials",
 			Title:        "Perbedaan Docker image dan container",
 			Body:         "Saya masih bingung konsep image vs container saat deploy.",
 		},
@@ -766,9 +760,9 @@ func seedCourseQaThreads(db *gorm.DB) {
 			log.Printf("[Error] Siswa seed %s tidak ditemukan untuk Q&A: %v", item.StudentEmail, err)
 			continue
 		}
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course seed %s tidak ditemukan untuk Q&A: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course seed %s tidak ditemukan untuk Q&A: %v", item.CourseTitle, err)
 			continue
 		}
 
@@ -787,7 +781,7 @@ func seedCourseQaThreads(db *gorm.DB) {
 			log.Printf("[Error] Gagal membuat Q&A thread: %v", err)
 			continue
 		}
-		log.Printf("[Success] Q&A thread %s untuk course %s berhasil dibuat", item.Title, item.CourseSlug)
+		log.Printf("[Success] Q&A thread %s untuk course %s berhasil dibuat", item.Title, item.CourseTitle)
 
 		for _, replySeed := range item.Replies {
 			author, err := findSeedUserByEmail(db, replySeed.AuthorEmail)
@@ -828,10 +822,20 @@ func findSeedUserByEmail(db *gorm.DB, email string) (entity.User, error) {
 	return user, err
 }
 
-func findSeedCourseBySlug(db *gorm.DB, slug string) (entity.Course, error) {
-	var course entity.Course
-	err := db.Where("slug = ?", slug).First(&course).Error
-	return course, err
+// findSeedCourseByTitle mencocokkan judul setelah dekripsi karena kolom judul terenkripsi.
+// shortcut: scan seluruh course; cukup untuk data seed, ganti dengan kunci stabil jika jumlah course membesar.
+func findSeedCourseByTitle(db *gorm.DB, title string) (entity.Course, error) {
+	var courses []entity.Course
+	if err := db.Find(&courses).Error; err != nil {
+		return entity.Course{}, err
+	}
+
+	for _, course := range courses {
+		if strings.EqualFold(strings.TrimSpace(course.Title), strings.TrimSpace(title)) {
+			return course, nil
+		}
+	}
+	return entity.Course{}, gorm.ErrRecordNotFound
 }
 
 // seedModules membuat modules untuk setiap course (2-3 modules per course).
@@ -1155,7 +1159,7 @@ func seedLessonReadings(db *gorm.DB) {
 
 	type seedReading struct {
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		// LessonOrderIndexes adalah order_index lesson yang sudah dibaca student.
 		LessonOrderIndexes []int
 	}
@@ -1163,13 +1167,13 @@ func seedLessonReadings(db *gorm.DB) {
 	// Siti baru membaca lesson pertama saja (sedang baru mulai).
 	readings := []seedReading{
 		// Siti — golang-fundamentals
-		{StudentEmail: "siti@doscom.id", CourseSlug: "golang-fundamentals", LessonOrderIndexes: []int{1}},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "Golang Fundamentals", LessonOrderIndexes: []int{1}},
 		// Siti — web-development-nextjs
-		{StudentEmail: "siti@doscom.id", CourseSlug: "web-development-nextjs", LessonOrderIndexes: []int{1}},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "Web Development dengan Next.js", LessonOrderIndexes: []int{1}},
 		// Siti — rest-api-development
-		{StudentEmail: "siti@doscom.id", CourseSlug: "rest-api-development", LessonOrderIndexes: []int{1}},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "REST API Development", LessonOrderIndexes: []int{1}},
 		// Siti — devops-essentials
-		{StudentEmail: "siti@doscom.id", CourseSlug: "devops-essentials", LessonOrderIndexes: []int{1}},
+		{StudentEmail: "siti@doscom.id", CourseTitle: "DevOps Essentials", LessonOrderIndexes: []int{1}},
 	}
 
 	for _, item := range readings {
@@ -1179,9 +1183,9 @@ func seedLessonReadings(db *gorm.DB) {
 			continue
 		}
 
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course slug %s tidak ditemukan untuk lesson reading: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course %s tidak ditemukan untuk lesson reading: %v", item.CourseTitle, err)
 			continue
 		}
 
@@ -1192,11 +1196,11 @@ func seedLessonReadings(db *gorm.DB) {
 			[]entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted},
 		).First(&enrollment).Error
 		if errors.Is(enrollErr, gorm.ErrRecordNotFound) {
-			log.Printf("[Seeder] User %s tidak punya enrollment aktif di course %s, reading dilewati", item.StudentEmail, item.CourseSlug)
+			log.Printf("[Seeder] User %s tidak punya enrollment aktif di course %s, reading dilewati", item.StudentEmail, item.CourseTitle)
 			continue
 		}
 		if enrollErr != nil {
-			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseSlug, enrollErr)
+			log.Printf("[Error] Gagal cek enrollment %s / %s: %v", item.StudentEmail, item.CourseTitle, enrollErr)
 			continue
 		}
 
@@ -1209,7 +1213,7 @@ func seedLessonReadings(db *gorm.DB) {
 			Find(&lessons)
 
 		if len(lessons) == 0 {
-			log.Printf("[Seeder] Tidak ada lesson ditemukan untuk course %s dengan order_index %v", item.CourseSlug, item.LessonOrderIndexes)
+			log.Printf("[Seeder] Tidak ada lesson ditemukan untuk course %s dengan order_index %v", item.CourseTitle, item.LessonOrderIndexes)
 			continue
 		}
 
@@ -1230,10 +1234,10 @@ func seedLessonReadings(db *gorm.DB) {
 				ReadAt:        time.Now(),
 			}
 			if err := db.Create(&reading).Error; err != nil {
-				log.Printf("[Error] Gagal membuat lesson reading %s / lesson order_index=%d (course %s): %v", item.StudentEmail, lesson.OrderIndex, item.CourseSlug, err)
+				log.Printf("[Error] Gagal membuat lesson reading %s / lesson order_index=%d (course %s): %v", item.StudentEmail, lesson.OrderIndex, item.CourseTitle, err)
 				continue
 			}
-			log.Printf("[Success] Lesson reading %s / lesson order_index=%d (course %s) berhasil dibuat", item.StudentEmail, lesson.OrderIndex, item.CourseSlug)
+			log.Printf("[Success] Lesson reading %s / lesson order_index=%d (course %s) berhasil dibuat", item.StudentEmail, lesson.OrderIndex, item.CourseTitle)
 		}
 	}
 }
@@ -1258,7 +1262,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 
 	type seedSubmission struct {
 		StudentEmail string
-		CourseSlug   string
+		CourseTitle  string
 		// ModuleOrderIndex dan LessonOrderIndex dipakai untuk mencari lesson spesifik.
 		ModuleOrderIndex int
 		LessonOrderIndex int
@@ -1293,7 +1297,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		// golang-fundamentals, Module 1 (Pengenalan Go), Lesson 1 — text, dinilai baik
 		{
 			StudentEmail:     "siti@doscom.id",
-			CourseSlug:       "golang-fundamentals",
+			CourseTitle:      "Golang Fundamentals",
 			ModuleOrderIndex: 1,
 			LessonOrderIndex: 1,
 			IsQuiz:           false,
@@ -1307,7 +1311,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		// golang-fundamentals, Module 2 (Syntax dan Tipe Data), Lesson 1 — quiz, auto-graded skor rendah
 		{
 			StudentEmail:     "siti@doscom.id",
-			CourseSlug:       "golang-fundamentals",
+			CourseTitle:      "Golang Fundamentals",
 			ModuleOrderIndex: 2,
 			LessonOrderIndex: 1,
 			IsQuiz:           true,
@@ -1322,7 +1326,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		// web-development-nextjs, Module 1 (React Basics), Lesson 1 — text, pending penilaian
 		{
 			StudentEmail:     "siti@doscom.id",
-			CourseSlug:       "web-development-nextjs",
+			CourseTitle:      "Web Development dengan Next.js",
 			ModuleOrderIndex: 1,
 			LessonOrderIndex: 1,
 			IsQuiz:           false,
@@ -1335,7 +1339,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		// rest-api-development, Module 1 (API Principles), Lesson 1 — text, sudah dinilai
 		{
 			StudentEmail:     "siti@doscom.id",
-			CourseSlug:       "rest-api-development",
+			CourseTitle:      "REST API Development",
 			ModuleOrderIndex: 1,
 			LessonOrderIndex: 1,
 			IsQuiz:           false,
@@ -1349,7 +1353,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		// devops-essentials, Module 1 (Docker Fundamentals), Lesson 1 — text, pending penilaian
 		{
 			StudentEmail:     "siti@doscom.id",
-			CourseSlug:       "devops-essentials",
+			CourseTitle:      "DevOps Essentials",
 			ModuleOrderIndex: 1,
 			LessonOrderIndex: 1,
 			IsQuiz:           false,
@@ -1368,9 +1372,9 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 			continue
 		}
 
-		course, err := findSeedCourseBySlug(db, item.CourseSlug)
+		course, err := findSeedCourseByTitle(db, item.CourseTitle)
 		if err != nil {
-			log.Printf("[Error] Course slug %s tidak ditemukan untuk submission: %v", item.CourseSlug, err)
+			log.Printf("[Error] Course %s tidak ditemukan untuk submission: %v", item.CourseTitle, err)
 			continue
 		}
 
@@ -1380,14 +1384,14 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 			student.Uid, course.Uid,
 			[]entity.EnrollmentStatus{entity.EnrollmentActive, entity.EnrollmentCompleted},
 		).First(&enrollment).Error; err != nil {
-			log.Printf("[Seeder] User %s tidak punya enrollment aktif di course %s, submission dilewati", item.StudentEmail, item.CourseSlug)
+			log.Printf("[Seeder] User %s tidak punya enrollment aktif di course %s, submission dilewati", item.StudentEmail, item.CourseTitle)
 			continue
 		}
 
 		// Cari module spesifik berdasarkan order_index
 		var module entity.Module
 		if err := db.Where("course_uid = ? AND order_index = ?", course.Uid, item.ModuleOrderIndex).First(&module).Error; err != nil {
-			log.Printf("[Seeder] Module order_index=%d di course %s tidak ditemukan: %v", item.ModuleOrderIndex, item.CourseSlug, err)
+			log.Printf("[Seeder] Module order_index=%d di course %s tidak ditemukan: %v", item.ModuleOrderIndex, item.CourseTitle, err)
 			continue
 		}
 
@@ -1403,7 +1407,7 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 		if err := db.Where("lesson_uid = ?", lesson.Uid).First(&assignment).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				log.Printf("[Seeder] Lesson %s (module=%d, lesson=%d, course=%s) tidak punya assignment, submission dilewati",
-					lesson.Uid, item.ModuleOrderIndex, item.LessonOrderIndex, item.CourseSlug)
+					lesson.Uid, item.ModuleOrderIndex, item.LessonOrderIndex, item.CourseTitle)
 			} else {
 				log.Printf("[Error] Gagal cek assignment lesson=%s: %v", lesson.Uid, err)
 			}
@@ -1469,6 +1473,6 @@ func seedLessonAssignmentSubmissions(db *gorm.DB) {
 			continue
 		}
 		log.Printf("[Success] Submission %s untuk assignment di course=%s (module=%d, lesson=%d) berhasil dibuat",
-			item.StudentEmail, item.CourseSlug, item.ModuleOrderIndex, item.LessonOrderIndex)
+			item.StudentEmail, item.CourseTitle, item.ModuleOrderIndex, item.LessonOrderIndex)
 	}
 }

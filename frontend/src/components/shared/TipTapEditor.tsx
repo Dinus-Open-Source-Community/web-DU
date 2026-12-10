@@ -1,11 +1,12 @@
 'use client'
 
 import type { Editor } from '@tiptap/core'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Tiptap, useEditor, useTiptapState } from '@tiptap/react'
 import '@/styles/tiptap-editor.css'
 import { cn } from '../../lib/utils'
 import { createTiptapExtensions } from '../../lib/tiptap-extensions'
+import { stripNearWhiteTextColors } from '@/lib/rich-text-color'
 import { useAppTheme } from '@/providers/theme-provider'
 import type { TiptapEditorProps } from '../../lib/types/rich-text'
 import { TipTapToolbar } from './TipTapToolbar'
@@ -49,17 +50,37 @@ export function TiptapEditor({
 
   const editor = useEditor({
     extensions,
-    content: initialContent?.trim() || '<p></p>',
+    content: stripNearWhiteTextColors(initialContent?.trim() || '<p></p>'),
     immediatelyRender: false,
     editorProps: {
       attributes: {
         class: cn('max-w-none focus:outline-none', variant === 'compact' && 'min-h-[160px]'),
       },
+      // Teks dari halaman bertema gelap sering membawa `color: #fff` yang tak
+      // terlihat di editor berlatar putih.
+      transformPastedHTML: (html: string) => stripNearWhiteTextColors(html),
     },
     onUpdate: ({ editor: ed }: { editor: Editor }) => {
       onChange(ed.getHTML())
     },
   })
+
+  // Sinkronkan konten saat parent mengganti `initialContent` dari luar editor
+  // (mis. tombol "Buang & Lanjut"). Jangan lakukan saat editor fokus agar
+  // kursor/undo history pengguna tidak terganggu.
+  useEffect(() => {
+    if (!editor) return
+
+    // Editor yang sedang disembunyikan (mis. tab Tugas aktif) tetap harus
+    // menerima konten hasil discard meskipun fokus DOM belum berpindah.
+    const isHidden = editor.view.dom.offsetParent === null
+    if (editor.isFocused && !isHidden) return
+
+    const nextContent = stripNearWhiteTextColors(initialContent?.trim() || '<p></p>')
+    if (editor.getHTML() === nextContent) return
+
+    editor.commands.setContent(nextContent, { emitUpdate: false })
+  }, [editor, initialContent])
 
   if (!editor) {
     return (
@@ -77,7 +98,9 @@ export function TiptapEditor({
   return (
     <div
       className={cn(
-        'tiptap-editor-root overflow-hidden rounded-xl border shadow-none',
+        // overflow-clip keeps the rounded corners without creating a scroll
+        // container, so the sticky toolbar can stick to the viewport.
+        'tiptap-editor-root overflow-clip rounded-xl border shadow-none',
         isDark && 'tiptap-editor-root--dark',
         'border-input bg-card',
         variant === 'compact' && 'tiptap-editor-root--compact',

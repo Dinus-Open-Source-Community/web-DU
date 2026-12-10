@@ -2,16 +2,11 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  BookOpen,
-  Compass,
-  Layers,
-  Rocket,
-  Sparkles,
   Star,
-  type LucideIcon,
 } from 'lucide-react'
 
 import { StickerTape } from '@/components/playful/Stickers'
+import { CourseCardCoverFallback } from '@/components/shared/CourseCardCoverFallback'
 import { detailLayout } from '@/lib/course-detail/detail-layout'
 import { apiLevelToUi } from '@/lib/course-form/level'
 import { ROUTES } from '@/lib/routes'
@@ -26,8 +21,6 @@ const CARD_ACCENTS = [
   { bg: 'bg-note-lavender' },
   { bg: 'bg-note-pink' },
 ] as const
-
-const FALLBACK_ICONS: LucideIcon[] = [BookOpen, Compass, Layers, Rocket, Sparkles]
 
 const TAPE_POSITIONS = [
   'absolute -top-2.5 left-6 -rotate-2',
@@ -93,7 +86,6 @@ export function PopularCoursesStrip({
         >
           {displayItems.map((course, i) => {
           const accent = CARD_ACCENTS[i % CARD_ACCENTS.length]
-          const FallbackIcon = FALLBACK_ICONS[i % FALLBACK_ICONS.length]
           const tapeClass = TAPE_POSITIONS[i % TAPE_POSITIONS.length]
           const levelLabel = apiLevelToUi(course.level)
           const detailHref = ROUTES.courseDetail(course.uid)
@@ -118,8 +110,12 @@ export function PopularCoursesStrip({
                     accent.bg,
                   )}
                 >
-                  <div className="absolute inset-0 flex items-center justify-center p-3 select-none opacity-30">
-                    <FallbackIcon className="size-8 text-ink-900" />
+                  <div className="absolute inset-0 flex items-center justify-center p-3 select-none">
+                    <CourseCardCoverFallback
+                      name={course.title}
+                      className="rounded-none bg-transparent"
+                      letterClassName="text-5xl text-ink-900/25"
+                    />
                   </div>
 
                   {course.cover_url || course.thumbnail_url ? (

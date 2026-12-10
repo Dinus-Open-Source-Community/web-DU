@@ -18,7 +18,7 @@ export const userNameSchema = requiredStringSchema('Nama')
 /** Selaras `entity.Module.Title` / `entity.Lesson.Title` — varchar(200). */
 export const moduleTitleSchema = requiredStringSchema('Judul modul').max(200, 'Judul modul maksimal 200 karakter')
 
-export const lessonTitleSchema = requiredStringSchema('Judul lesson').max(200, 'Judul lesson maksimal 200 karakter')
+export const lessonTitleSchema = requiredStringSchema('Judul materi').max(200, 'Judul materi maksimal 200 karakter')
 
 export const passwordSchema = z
   .string()
@@ -44,15 +44,20 @@ export const HEX_UID_PREFIX_REGEX = /^[0-9a-fA-F]{4,32}$/
 /**
  * UID yang bisa di-resolve BE: full UUID atau prefix hex (>=4 karakter).
  * Selaras `backend/internal/database/uid.go` — `ResolveUID`.
+ * Gunakan label yang dilihat pengguna agar pesan tidak menyebut istilah "UID".
  */
-export const beResolvableUidSchema = z
-  .string({ message: 'UID wajib diisi' })
-  .trim()
-  .min(1, 'UID wajib diisi')
-  .refine(
-    (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
-    'Format UID tidak valid (full UUID atau prefix hex minimal 4 karakter)',
-  )
+export function resolvableUidSchema(label = 'Data yang dipilih') {
+  return z
+    .string({ message: `${label} wajib diisi` })
+    .trim()
+    .min(1, `${label} wajib diisi`)
+    .refine(
+      (value) => FULL_UUID_REGEX.test(value) || HEX_UID_PREFIX_REGEX.test(value),
+      `${label} tidak valid`,
+    )
+}
+
+export const beResolvableUidSchema = resolvableUidSchema()
 
 export const paginationPageSchema = z
   .number({ message: 'Halaman harus berupa angka' })
@@ -66,7 +71,10 @@ export const paginationPerPageSchema = z
   .max(100, 'Jumlah per halaman maksimal 100')
 
 /** Cover/thumbnail kursus — BE `UploadFile` tidak membatasi MIME ketat di handler create course. */
-export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
+export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'] as const
+
+/** Ekstensi cadangan saat browser tidak melaporkan MIME (mis. .jfif dari Windows). */
+export const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.webp', '.gif'] as const
 
 /** Avatar — selaras `utils.allowedAvatarExts` + magic-byte check di BE. */
 export const ALLOWED_AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif'] as const
@@ -90,20 +98,42 @@ export const nonNegativeIntSchema = z
   .int('Nilai harus bilangan bulat')
   .min(0, 'Nilai tidak boleh negatif')
 
-/** Selaras `utils.MaxLessonAssignmentSubmissionAttachmentBytes` di BE — 10 MiB per file. */
-export const MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES = 10 * 1024 * 1024
+/** Selaras `maxLessonAssignmentSubmissionAttachmentBytes` di BE — 5 MiB per file. */
+export const MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES = 5 * 1024 * 1024
 
 /** Selaras `entity.LessonAssignment.Title` — varchar(200). */
 export const MAX_ASSIGNMENT_TITLE_LENGTH = 200
+
+function isAllowedImageUpload(file: File) {
+  if (ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+    return true
+  }
+
+  // Sebagian browser/OS mengosongkan MIME untuk JPEG varian .jfif/.jpe.
+  // Frontend hanya memfilter UX; validasi isi berkas tetap di backend.
+  const mimeUnavailable = file.type === '' || file.type === 'application/octet-stream'
+  if (!mimeUnavailable) return false
+
+  const dotIndex = file.name.lastIndexOf('.')
+  if (dotIndex < 0) return false
+  const extension = file.name.slice(dotIndex).toLowerCase()
+  return ALLOWED_IMAGE_EXTENSIONS.includes(extension as (typeof ALLOWED_IMAGE_EXTENSIONS)[number])
+}
 
 export const imageUploadFileSchema = z
   .instanceof(File, { message: 'File gambar tidak valid' })
   .refine((file) => file.size > 0, 'File gambar tidak boleh kosong')
   .refine((file) => file.size <= MAX_IMAGE_UPLOAD_BYTES, 'Ukuran gambar maksimal 5 MB')
   .refine(
-    (file) => ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]),
-    'Format gambar harus JPEG, PNG, WebP, atau GIF',
+    isAllowedImageUpload,
+    'Format gambar harus JPEG (jpg/jpeg/jfif), PNG, WebP, atau GIF',
   )
+
+/** Cover kursus: JPG/PNG/WebP, max 5 MiB, GIF/SVG ditolak. */
+export const courseCoverFileSchema = imageUploadFileSchema.refine(
+  (file) => file.type !== 'image/gif',
+  'GIF tidak didukung untuk cover kursus. Gunakan JPG, PNG, atau WebP.',
+)
 
 /** Selaras `utils.ValidateAndReencodeAvatar` — jpg/jpeg/png/gif, max 5 MiB. */
 export const avatarUploadFileSchema = z

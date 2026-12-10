@@ -72,7 +72,7 @@ export function LessonHomeworkPanel({
             }
             homeworkQuiz={controller.homeworkLesson.homeworkQuiz!}
             onTitleChange={(title) => {
-              if (title.trim() === (controller.homeworkLesson.homeworkTitle ?? '').trim()) return
+              if (title === (controller.homeworkLesson.homeworkTitle ?? '')) return
               controller.patchHomework({ homeworkTitle: title })
             }}
             onTypeChange={controller.setHomeworkType}

@@ -12,10 +12,13 @@ import { authSubmitButtonClassName } from '@/components/auth/constants'
 import { GlobalInput } from '@/components/shared/Input'
 import OauthButton from '@/components/shared/OauthButton'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import AuthLayout from '@/components/layouts/AuthLayouts'
+import { useAuthProviders } from '@/hooks/use-user'
 import { Message } from '@/lib/Message'
 import { ROUTES } from '@/lib/routes'
 import { resolveSafeRedirectPath } from '@/lib/security/safe-redirect'
+import type { IResponse } from '@/lib/types/api'
 import { parseLoginPayload } from '@/lib/validator/auth'
 import { useAuth } from '@/providers/auth-provider'
 import { getApiErrorMessage, resolveAppErrorSource } from '@/services/api-error'
@@ -23,11 +26,19 @@ import { getApiErrorMessage, resolveAppErrorSource } from '@/services/api-error'
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { signIn, startGoogleOAuth } = useAuth()
+  const { signIn, startGoogleOAuth, startDoscomSSO } = useAuth()
+  const authProviders = useAuthProviders()
+  const hasOAuth = authProviders.data?.google === true || authProviders.data?.doscom === true
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const startOAuth = (start: () => void) => {
+    const from = resolveSafeRedirectPath(location.state?.from, '')
+    if (from) sessionStorage.setItem('auth-redirect-path', from)
+    start()
+  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -47,19 +58,36 @@ export default function LoginPage() {
     } catch (err) {
       const appErr = resolveAppErrorSource(err instanceof Error ? err : null)
       const errorMsg = appErr
-        ? getApiErrorMessage(appErr, Message.auth.loginFailed)
+        ? getApiErrorMessage(appErr, Message.auth.loginFailed, {
+            statusMessages: { 401: Message.auth.loginFailed },
+          })
         : Message.auth.loginFailed
 
       if (
         errorMsg.toLowerCase().includes('verifikasi') ||
         (isAxiosError(appErr) && appErr.response?.status === 403)
       ) {
+        let otpSent = true
+        let retryAfter = 0
+
+        if (isAxiosError(appErr)) {
+          const data = (
+            appErr.response?.data as
+              | IResponse<{ otp_sent?: boolean; retry_after?: number }>
+              | undefined
+          )?.data
+          otpSent = data?.otp_sent !== false
+          retryAfter = typeof data?.retry_after === 'number' ? data.retry_after : 0
+        }
+
         toast.error(errorMsg)
         navigate(ROUTES.verifyOtp, {
           state: {
             email,
             from: location.state?.from,
             authChoice: location.state?.authChoice,
+            otpSent,
+            retryAfter,
           },
         })
         return
@@ -100,6 +128,7 @@ export default function LoginPage() {
                   className="text-sm font-medium text-foreground"
                 >
                   Password
+                  <RequiredMark />
                 </label>
                 <Link
                   to="/auth/forgot-password"
@@ -158,16 +187,18 @@ export default function LoginPage() {
             )}
           </Button>
 
-          <AuthDivider label="Atau masuk dengan" />
+          {hasOAuth ? (
+            <>
+              <AuthDivider label="Atau masuk dengan" />
 
-          <OauthButton
-            isSubmitting={isSubmitting}
-            onGoogleSignIn={() => {
-              const from = resolveSafeRedirectPath(location.state?.from, '')
-              if (from) sessionStorage.setItem('auth-redirect-path', from)
-              startGoogleOAuth()
-            }}
-          />
+              <OauthButton
+                isSubmitting={isSubmitting}
+                providers={authProviders.data}
+                onGoogleSignIn={() => startOAuth(startGoogleOAuth)}
+                onDoscomSignIn={() => startOAuth(startDoscomSSO)}
+              />
+            </>
+          ) : null}
         </form>
       </AuthFormPanel>
     </AuthLayout>

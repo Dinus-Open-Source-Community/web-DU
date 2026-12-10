@@ -2,7 +2,12 @@ package service
 
 import (
 	"bytes"
+	"mime"
 	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 
 	"backend/internal/database"
 	"backend/internal/handler/middleware"
@@ -11,6 +16,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// Object avatar selalu UUID + ekstensi hasil re-encode (jpg/png/gif).
+var avatarObjectNamePattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|gif)$`)
+
+// publicAvatarURL mengubah URL Garage internal menjadi URL backend publik.
+// Browser pengguna tidak bisa menjangkau host garage internal seperti
+// avatars.web.garage.localhost, jadi avatar disajikan lewat GET /avatars/:object.
+func publicAvatarURL(bucket, objectName string) string {
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("BASE_URL")), "/")
+	if baseURL == "" {
+		return utils.GetPublicURL(bucket, objectName)
+	}
+	return baseURL + "/avatars/" + objectName
+}
 
 // @Summary      Update user avatar (All Roles)
 // @Description  Upload and update avatar. Allowed types: JPEG, PNG, GIF (animated GIFs are normalized to the first frame). Max size 5MiB enforced before processing and again after decode/re-encode.
@@ -30,6 +49,10 @@ func PostAvatarFunc(c *gin.Context) {
 	// Ambil data userID dari context yang sudah diset oleh middleware
 	userID, _ := c.Get(middleware.UIDCK)
 
+	var previousUser entity.User
+	_ = database.DB.Select("avatar_url").Where("uid = ?", userID).First(&previousUser).Error
+	previousAvatarURL := previousUser.AvatarURL
+
 	var avatarURL string
 	file, err := c.FormFile("avatar")
 
@@ -39,6 +62,16 @@ func PostAvatarFunc(c *gin.Context) {
 			"message": "Failed to process avatar file",
 			"data":    nil,
 			"error":   err.Error(),
+		})
+		return
+	}
+
+	if file == nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "File avatar wajib diunggah (field: avatar)",
+			"data":    nil,
+			"error":   nil,
 		})
 		return
 	}
@@ -76,6 +109,9 @@ func PostAvatarFunc(c *gin.Context) {
 			})
 			return
 		}
+		if _, objectName, parseErr := utils.BucketAndObjectFromPublicURL(avatarURL); parseErr == nil {
+			avatarURL = publicAvatarURL(bucket, objectName)
+		}
 	}
 
 	avatar := entity.User{
@@ -93,10 +129,56 @@ func PostAvatarFunc(c *gin.Context) {
 		return
 	}
 
+	if previousAvatarURL != "" && previousAvatarURL != avatarURL {
+		deleteAvatarObject(previousAvatarURL)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "Updated avatar successfully!",
 		"data":    gin.H{"avatar_url": avatarURL},
 		"error":   nil,
 	})
+}
+
+func deleteAvatarObject(fileURL string) {
+	bucket, objectKey, err := utils.BucketAndObjectFromPublicURL(fileURL)
+	if err != nil || objectKey == "" || bucket != utils.GetBucketAvatars() {
+		return
+	}
+	_ = utils.DeleteFile(bucket, objectKey)
+}
+
+// @Summary      Get avatar image (Public)
+// @Description  Serve avatar files through the backend so browsers do not need access to the internal Garage host.
+// @Tags         User
+// @Produce      image/jpeg,image/png,image/gif
+// @Param        object  path  string  true  "Avatar object name (UUID + extension)"
+// @Success      200  {file}  binary  "Avatar image"
+// @Failure      404  {object}  map[string]any  "Avatar not found"
+// @Router       /avatars/{object} [get]
+func GetAvatarFunc(c *gin.Context) {
+	objectName := strings.TrimSpace(c.Param("object"))
+	if !avatarObjectNamePattern.MatchString(objectName) {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	object, info, err := utils.OpenObject(utils.GetBucketAvatars(), objectName)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	defer object.Close()
+
+	contentType := info.ContentType
+	if contentType == "" {
+		contentType = mime.TypeByExtension(filepath.Ext(objectName))
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+
+	c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	c.DataFromReader(http.StatusOK, info.Size, contentType, object, nil)
 }

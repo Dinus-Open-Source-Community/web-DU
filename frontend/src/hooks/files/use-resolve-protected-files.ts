@@ -6,6 +6,7 @@ import {
   isResolvableProtectedFileReference,
   parseProtectedFileReference,
 } from '@/lib/files/parse-protected-file-reference'
+import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import {
   fetchProtectedFileObjectUrl,
   fetchProtectedFilesObjectUrlMap,
@@ -24,7 +25,7 @@ const FILE_GC_TIME = 30 * 60_000
 
 function normalizeReferences(references: readonly (string | null | undefined)[]) {
   return references
-    .map((reference) => reference?.trim() ?? '')
+    .map((reference) => normalizeStorageFileReference(reference) ?? '')
     .filter(Boolean)
     .sort()
     .join('\u0000')
@@ -127,7 +128,7 @@ export function useResolveProtectedFiles(
 
   const getDisplayUrl = useCallback(
     (reference?: string | null) => {
-      const trimmed = reference?.trim()
+      const trimmed = normalizeStorageFileReference(reference)
       if (!trimmed) return null
 
       const resolved = displayUrlBySource.get(trimmed)

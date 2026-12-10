@@ -7,6 +7,7 @@ import { manageDetailLayout } from '@/lib/course-detail/manage-detail-layout'
 import { appCardHeaderClassName, appToolbarPrimaryButtonClassName } from '@/lib/design/app-shell-tokens'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
+import { DataEmptyState } from './DataEmptyState'
 import { CourseDetailTabSectionIntro } from '@/components/shared/course-detail-manage/CourseDetailTabSectionIntro'
 
 type CourseCurriculumTabProps = {
@@ -92,23 +93,18 @@ export function CourseCurriculumTab({ modules, editHref, editNavigationState }: 
       </div>
 
       {displayModules.length === 0 ? (
-        <div className="px-4 py-12 text-center sm:px-5">
-          <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-paper-paper text-ink-400">
-              <BookOpen className="size-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-ink-900">Belum ada modul</h3>
-              <p className="mt-1 text-sm leading-6 text-ink-500">Tambahkan modul di editor agar kurikulum dapat ditampilkan.</p>
-            </div>
-          </div>
-        </div>
+        <DataEmptyState
+          title="Belum ada modul"
+          description="Tambahkan modul di editor agar kurikulum dapat ditampilkan."
+        />
       ) : (
         <div className="divide-y divide-line-light">
           {displayModules.map((module, moduleIndex) => {
             const lessons = module.lessons ?? []
             const expanded = expandedModuleIds.has(module.uid)
-            const moduleNumber = module.order_index ?? moduleIndex + 1
+            // Number by position: stored order_index can repeat, so it is not a
+            // reliable display number.
+            const moduleNumber = moduleIndex + 1
             const ModuleChevron = expanded ? ChevronDown : ChevronRight
 
             return (
@@ -141,7 +137,7 @@ export function CourseCurriculumTab({ modules, editHref, editNavigationState }: 
                 {expanded ? (
                   <div className="border-t border-line-light bg-paper-paper/50 px-4 pb-4 pt-2 sm:px-5">
                     {lessons.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-line-light bg-paper-white px-4 py-5 text-center text-sm text-ink-500">Belum ada lesson di modul ini.</div>
+                      <DataEmptyState title="Belum ada lesson di modul ini." className="py-4" />
                     ) : (
                       <ol className="ml-4 space-y-1 border-l-2 border-line-light pl-4">
                         {lessons.map((lesson, lessonIndex) => {

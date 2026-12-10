@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 type CourseDetailMobileSummaryProps = {
   previewImage?: string
+  title?: string
   rating: number
   totalReviews: number
   className?: string
@@ -17,6 +18,7 @@ type CourseDetailMobileSummaryProps = {
 
 export function CourseDetailMobileSummary({
   previewImage,
+  title,
   rating,
   totalReviews,
   className,
@@ -33,6 +35,7 @@ export function CourseDetailMobileSummary({
         <CourseCardCover
           src={previewImage}
           alt="Pratinjau kursus"
+          name={title}
           fill
           className="rounded-lg"
           imgClassName="rounded-lg"

@@ -1,9 +1,13 @@
+import { useId, useState, type FormEvent } from 'react'
 import { Star } from 'lucide-react'
 
 import { ReviewLottieIllustration } from '@/components/playful/ReviewLottieIllustration'
 import { StickerTape } from '@/components/playful/Stickers'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { detailLayout } from '@/lib/course-detail/detail-layout'
 import type { CourseDetailReview } from '@/lib/types/course'
+import type { CreateCourseReviewPayload } from '@/lib/course-review/types'
 import { cn } from '@/lib/utils'
 
 export interface FeedbackBreakdown {
@@ -17,6 +21,10 @@ interface CourseUnifiedReviewHubProps {
   totalReviews: number
   reviews: CourseDetailReview[]
   className?: string
+  canReview?: boolean
+  hasReviewed?: boolean
+  isSubmittingReview?: boolean
+  onSubmitReview?: (payload: CreateCourseReviewPayload) => Promise<void>
 }
 
 function getInitials(name: string) {
@@ -50,6 +58,10 @@ export function CourseUnifiedReviewHub({
   totalReviews,
   reviews = [],
   className,
+  canReview = false,
+  hasReviewed = false,
+  isSubmittingReview = false,
+  onSubmitReview,
 }: CourseUnifiedReviewHubProps) {
   const count = totalReviews || reviews.length
   const breakdown = getFeedbackBreakdown(reviews, count)
@@ -118,6 +130,13 @@ export function CourseUnifiedReviewHub({
 
       {/* Divider */}
       <div className="my-8 border-t-2 border-dashed border-ink-900/15" />
+
+      {canReview && !hasReviewed && onSubmitReview ? (
+        <>
+          <ReviewComposer isSubmitting={isSubmittingReview} onSubmit={onSubmitReview} />
+          <div className="my-8 border-t-2 border-dashed border-ink-900/15" />
+        </>
+      ) : null}
 
       {/* Reviews List */}
       {reviews.length > 0 ? (
@@ -211,6 +230,125 @@ export function CourseUnifiedReviewHub({
         </div>
       )}
     </section>
+  )
+}
+
+function ReviewComposer({
+  isSubmitting,
+  onSubmit,
+}: {
+  isSubmitting: boolean
+  onSubmit: (payload: CreateCourseReviewPayload) => Promise<void>
+}) {
+  const commentId = useId()
+  const [rating, setRating] = useState(0)
+  const [hoveredRating, setHoveredRating] = useState(0)
+  const [comment, setComment] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const displayRating = hoveredRating || rating
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trimmedComment = comment.trim()
+
+    if (rating < 1) {
+      setError('Pilih rating bintang terlebih dahulu.')
+      return
+    }
+    if (!trimmedComment) {
+      setError('Tulis komentar ulasan terlebih dahulu.')
+      return
+    }
+
+    setError(null)
+    try {
+      await onSubmit({ rating, comment: trimmedComment })
+      setRating(0)
+      setComment('')
+    } catch {
+      // Toast error ditangani oleh mutation hook.
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-2xl border-2 border-dashed border-ink-900/25 bg-paper-panel/40 p-4 sm:p-5"
+    >
+      <div className="flex flex-col gap-1">
+        <h3 className="font-display text-base font-black text-ink-900">Bagikan pengalamanmu</h3>
+        <p className="text-xs leading-5 text-ink-600">
+          Ulasanmu membantu peserta lain memilih kursus yang tepat.
+        </p>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2">
+        <span className="font-mono text-xs font-bold text-ink-700">Rating kursus</span>
+        <div className="flex items-center gap-1" onMouseLeave={() => setHoveredRating(0)}>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={`Beri ${value} bintang`}
+              aria-pressed={rating === value}
+              onMouseEnter={() => setHoveredRating(value)}
+              onClick={() => {
+                setRating(value)
+                setError(null)
+              }}
+              className="rounded-md p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Star
+                className={cn(
+                  'size-7',
+                  value <= displayRating
+                    ? 'fill-note-yellow text-ink-900'
+                    : 'text-ink-300 hover:text-ink-500',
+                )}
+              />
+            </button>
+          ))}
+          <span className="ml-2 font-mono text-xs font-bold text-ink-600">
+            {rating > 0 ? `${rating}/5` : 'Pilih bintang'}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-1.5">
+        <label htmlFor={commentId} className="font-mono text-xs font-bold text-ink-700">
+          Komentar
+        </label>
+        <Textarea
+          id={commentId}
+          value={comment}
+          onChange={(event) => {
+            setComment(event.target.value)
+            setError(null)
+          }}
+          maxLength={5000}
+          placeholder="Ceritakan materi, mentor, dan pengalaman belajarmu..."
+          disabled={isSubmitting}
+          className="min-h-28 border-2 border-ink-900/25 bg-paper-white text-sm"
+        />
+        <span className="self-end font-mono text-[10px] text-ink-500">{comment.length}/5000</span>
+      </div>
+
+      {error ? (
+        <p role="alert" className="mt-2 font-mono text-xs font-bold text-rose-600">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex justify-end">
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="h-10 rounded-xl border-2 border-ink-900 bg-brand-blue px-5 text-sm font-extrabold text-white hover:bg-brand-hover"
+        >
+          {isSubmitting ? 'Mengirim...' : 'Kirim ulasan'}
+        </Button>
+      </div>
+    </form>
   )
 }
 

@@ -7,6 +7,7 @@ import type {
 import type { ILessonDetailAssignment, IQuiz, IQuizQuestion } from '@/lib/types/lesson'
 import type { IRichTextEnvelope } from '@/lib/types/rich-text'
 import type { QuizAnswersMap } from '@/lib/lesson-assignment/types'
+import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 
 type RawSubmissionUser = {
   uid?: string
@@ -50,7 +51,7 @@ function resolveStudent(raw: RawStaffSubmission): ICourseStaffSubmissionStudent 
   return {
     uid: String(user?.uid ?? raw.user_uid ?? ''),
     name: String(user?.name ?? 'Siswa'),
-    avatar_url: String(user?.avatar_url ?? ''),
+    avatar_url: normalizeAvatarDisplayUrl(String(user?.avatar_url ?? '')) ?? '',
   }
 }
 

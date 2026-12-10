@@ -19,6 +19,9 @@ var otpEmailHTML string
 //go:embed templates/email_change_confirm.html
 var emailChangeConfirmHTML string
 
+//go:embed templates/password_reset.html
+var passwordResetHTML string
+
 type Mailer struct {
 	host        string
 	port        string
@@ -76,6 +79,14 @@ func (m *Mailer) Configured() bool {
 	return m.user != "" && m.pass != ""
 }
 
+// ensureConfigured mencegah backend melaporkan "email terkirim" saat SMTP belum diisi.
+func (m *Mailer) ensureConfigured() error {
+	if m.Configured() {
+		return nil
+	}
+	return fmt.Errorf("SMTP belum dikonfigurasi: isi MAIL_USERNAME dan MAIL_PASSWORD")
+}
+
 // normalizeCRLF ensures CRLF line endings required by SMTP standards.
 func normalizeCRLF(s string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n")
@@ -83,9 +94,9 @@ func normalizeCRLF(s string) string {
 
 // SendOTP sends an email containing the OTP code.
 func (m *Mailer) SendOTP(to, name, code string, expiresMinutes int) error {
-	if !m.Configured() {
-		log.Printf("[mailer] SMTP not configured. OTP code for %s (%s): %s", to, name, code)
-		return nil
+	if err := m.ensureConfigured(); err != nil {
+		log.Printf("[mailer] Gagal kirim OTP ke %s: %v", to, err)
+		return err
 	}
 
 	body := otpEmailHTML
@@ -102,9 +113,9 @@ func (m *Mailer) SendOTP(to, name, code string, expiresMinutes int) error {
 
 // SendEmailChangeConfirmation mengirim tautan konfirmasi pergantian alamat email ke inbox email lama pengguna.
 func (m *Mailer) SendEmailChangeConfirmation(toOldEmail, name, newEmail, confirmURL string, expiresMinutes int) error {
-	if !m.Configured() {
-		log.Printf("[mailer] SMTP not configured. Email change link for %s -> %s (%s): %s", toOldEmail, newEmail, name, confirmURL)
-		return nil
+	if err := m.ensureConfigured(); err != nil {
+		log.Printf("[mailer] Gagal kirim konfirmasi perubahan email ke %s: %v", toOldEmail, err)
+		return err
 	}
 
 	body := emailChangeConfirmHTML
@@ -118,6 +129,25 @@ func (m *Mailer) SendEmailChangeConfirmation(toOldEmail, name, newEmail, confirm
 		return err
 	}
 	log.Printf("[mailer] Successfully sent email-change confirmation to %s (new: %s)", toOldEmail, newEmail)
+	return nil
+}
+
+// SendPasswordReset mengirim tautan atur ulang kata sandi ke email pengguna.
+func (m *Mailer) SendPasswordReset(to, name, resetURL string, expiresMinutes int) error {
+	if err := m.ensureConfigured(); err != nil {
+		log.Printf("[mailer] Gagal kirim reset password ke %s: %v", to, err)
+		return err
+	}
+
+	body := passwordResetHTML
+	body = strings.ReplaceAll(body, "{{.Name}}", name)
+	body = strings.ReplaceAll(body, "{{.ResetURL}}", resetURL)
+	body = strings.ReplaceAll(body, "{{.ExpiresMinutes}}", fmt.Sprintf("%d", expiresMinutes))
+
+	if err := m.sendHTML(to, "Atur Ulang Kata Sandi — DKelas", body); err != nil {
+		return err
+	}
+	log.Printf("[mailer] Successfully sent password reset email to %s", to)
 	return nil
 }
 

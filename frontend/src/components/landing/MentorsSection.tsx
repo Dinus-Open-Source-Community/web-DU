@@ -1,4 +1,5 @@
-import { Users } from 'lucide-react'
+import { ArrowRight, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/playful/Reveal'
 import MentorCard from '@/components/landing/MentorCard'
@@ -42,15 +43,25 @@ export default function MentorsSection() {
               Belajar langsung dari praktisi yang aktif berkarya di industri dan siap mendampingi progresmu.
             </p>
           </div>
+
+          <Reveal y={32} delay={0.1} className="shrink-0">
+            <Link
+              to={mentors.allHref}
+              className="group/btn inline-flex h-12 items-center gap-2 rounded-2xl border-2 border-ink-900 bg-paper-white px-6 text-sm font-extrabold tracking-wider uppercase text-ink-900 shadow-button outline-none transition-all hover:bg-note-mint focus-visible:ring-4 focus-visible:ring-brand-blue/50"
+            >
+              {mentors.allLabel}
+              <ArrowRight className="size-5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+            </Link>
+          </Reveal>
         </div>
 
         {/* Grid Kartu Mentor Polaroid — 4 Kolom Sejajar */}
         {isLoading ? (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-72 rounded-[20px] border-2 border-ink-900/20 bg-muted p-3.5 shadow-paper animate-pulse"
+                className="h-56 rounded-xl border-2 border-ink-900/20 bg-muted p-3 shadow-paper animate-pulse sm:h-72 sm:rounded-[20px] sm:p-3.5"
               />
             ))}
           </div>
@@ -71,7 +82,7 @@ export default function MentorsSection() {
             </div>
           </Reveal>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {preview.slice(0, 4).map((mentor, i) => (
               <MentorCard
                 key={mentor.uid}

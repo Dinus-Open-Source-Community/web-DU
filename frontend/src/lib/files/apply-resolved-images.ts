@@ -10,7 +10,9 @@ import type { IManagedUsersListResponse } from '@/lib/types/features/user-manage
 import type { IUserData } from '@/lib/types/user'
 import type { ManagedUserDetailApiResponse } from '@/lib/user-manage/user-detail-api-types'
 
+import { normalizeAvatarDisplayUrl } from './avatar-display-url'
 import { isResolvableProtectedFileReference } from './parse-protected-file-reference'
+import { normalizeStorageFileReference } from './storage-url'
 
 type ResolveDisplayUrl = (reference?: string | null) => string | null | undefined
 
@@ -22,6 +24,22 @@ function resolveReference(getDisplayUrl: ResolveDisplayUrl, reference?: string |
 
   if (isResolvableProtectedFileReference(reference)) return ''
   return reference
+}
+
+/** Avatar lama bisa tersimpan sebagai host Garage internal; arahkan ke proxy /avatars. */
+function resolveAvatarReference(
+  getDisplayUrl: ResolveDisplayUrl,
+  reference?: string | null,
+) {
+  return resolveReference(getDisplayUrl, normalizeAvatarDisplayUrl(reference))
+}
+
+/** Cover/thumbnail lama bisa berupa URL Garage; ubah ke proxy publik. */
+function resolveStorageReference(
+  getDisplayUrl: ResolveDisplayUrl,
+  reference?: string | null,
+) {
+  return resolveReference(getDisplayUrl, normalizeStorageFileReference(reference))
 }
 
 type CourseImageFields = {
@@ -37,16 +55,16 @@ function applyCourseImageFields<T extends CourseImageFields>(
 ): T {
   return {
     ...course,
-    cover_url: resolveReference(getDisplayUrl, course.cover_url),
-    thumbnail_url: resolveReference(getDisplayUrl, course.thumbnail_url),
+    cover_url: resolveStorageReference(getDisplayUrl, course.cover_url),
+    thumbnail_url: resolveStorageReference(getDisplayUrl, course.thumbnail_url),
     mentors: course.mentors?.map((mentor) => ({
       ...mentor,
-      avatar_url: resolveReference(getDisplayUrl, mentor.avatar_url),
+      avatar_url: resolveAvatarReference(getDisplayUrl, mentor.avatar_url),
     })),
     created_by: course.created_by
       ? {
           ...course.created_by,
-          avatar_url: resolveReference(getDisplayUrl, course.created_by.avatar_url),
+          avatar_url: resolveAvatarReference(getDisplayUrl, course.created_by.avatar_url),
         }
       : course.created_by,
   }
@@ -69,13 +87,13 @@ export function applyResolvedImagesToCourseDetail(
       ...review,
       user: {
         ...review.user,
-        avatar_url: resolveReference(getDisplayUrl, review.user.avatar_url),
+        avatar_url: resolveAvatarReference(getDisplayUrl, review.user.avatar_url),
       },
       replies: review.replies?.map((reply) => ({
         ...reply,
         user: {
           ...reply.user,
-          avatar_url: resolveReference(getDisplayUrl, reply.user.avatar_url),
+          avatar_url: resolveAvatarReference(getDisplayUrl, reply.user.avatar_url),
         },
       })),
     })),
@@ -90,7 +108,7 @@ export function applyResolvedImagesToCourseStudents(
     ...students,
     enrollments: (students.enrollments ?? []).map((student) => ({
       ...student,
-      student_avatar_url: resolveReference(getDisplayUrl, student.student_avatar_url),
+      student_avatar_url: resolveAvatarReference(getDisplayUrl, student.student_avatar_url),
     })),
   }
 }
@@ -103,7 +121,7 @@ export function applyResolvedImagesToCourseMentors(
     ...mentorsResponse,
     mentors: (mentorsResponse.mentors ?? []).map((mentor) => ({
       ...mentor,
-      avatar_url: resolveReference(getDisplayUrl, mentor.avatar_url) ?? '',
+      avatar_url: resolveAvatarReference(getDisplayUrl, mentor.avatar_url) ?? '',
     })),
   }
 }
@@ -114,7 +132,7 @@ export function applyResolvedAvatarToUserProfile(
 ): IUserData {
   return {
     ...profile,
-    avatar_url: resolveReference(getDisplayUrl, profile.avatar_url),
+    avatar_url: resolveAvatarReference(getDisplayUrl, profile.avatar_url),
   }
 }
 
@@ -124,7 +142,7 @@ export function applyResolvedImagesToUserProfile(
 ): IUserData {
   return {
     ...profile,
-    avatar_url: resolveReference(getDisplayUrl, profile.avatar_url),
+    avatar_url: resolveAvatarReference(getDisplayUrl, profile.avatar_url),
     joined_courses: profile.joined_courses.map((course) =>
       applyCourseImageFields(course, getDisplayUrl),
     ),
@@ -142,7 +160,7 @@ export function applyResolvedImagesToManagedUsersList(
     ...response,
     users: response.users.map((user) => ({
       ...user,
-      avatar_url: resolveReference(getDisplayUrl, user.avatar_url),
+      avatar_url: resolveAvatarReference(getDisplayUrl, user.avatar_url),
     })),
   }
 }
@@ -153,11 +171,11 @@ export function applyResolvedImagesToManagedUserDetail(
 ): ManagedUserDetailApiResponse {
   return {
     ...detail,
-    avatar_url: resolveReference(getDisplayUrl, detail.avatar_url),
+    avatar_url: resolveAvatarReference(getDisplayUrl, detail.avatar_url),
     joined_courses: detail.joined_courses.map((course) => ({
       ...course,
-      cover_url: resolveReference(getDisplayUrl, course.cover_url),
-      thumbnail_url: resolveReference(getDisplayUrl, course.thumbnail_url),
+      cover_url: resolveStorageReference(getDisplayUrl, course.cover_url),
+      thumbnail_url: resolveStorageReference(getDisplayUrl, course.thumbnail_url),
     })),
   }
 }
@@ -168,7 +186,7 @@ export function applyResolvedImagesToAdminReview(
 ): IAdminReview {
   return {
     ...review,
-    studentAvatar: resolveReference(getDisplayUrl, review.studentAvatar),
+    studentAvatar: resolveAvatarReference(getDisplayUrl, review.studentAvatar),
   }
 }
 
@@ -178,10 +196,10 @@ export function applyResolvedImagesToAdminQnaThread(
 ): IAdminQaThread {
   return {
     ...thread,
-    authorAvatar: resolveReference(getDisplayUrl, thread.authorAvatar),
+    authorAvatar: resolveAvatarReference(getDisplayUrl, thread.authorAvatar),
     replies: thread.replies.map((reply) => ({
       ...reply,
-      authorAvatar: resolveReference(getDisplayUrl, reply.authorAvatar),
+      authorAvatar: resolveAvatarReference(getDisplayUrl, reply.authorAvatar),
     })),
   }
 }

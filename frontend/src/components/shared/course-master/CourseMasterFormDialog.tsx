@@ -93,7 +93,7 @@ export function CourseMasterFormDialog({
 
           <div className="space-y-5 px-6 py-5">
             <div className={courseMasterLayout.fieldStack}>
-              <Label htmlFor="course-master-name" className={courseMasterLayout.fieldLabel}>
+              <Label htmlFor="course-master-name" className={courseMasterLayout.fieldLabel} required>
                 Nama {labels.singular}
               </Label>
               <Input

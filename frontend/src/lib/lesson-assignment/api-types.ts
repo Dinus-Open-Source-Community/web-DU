@@ -29,6 +29,7 @@ export type LessonAssignmentApiRaw = {
   max_resubmit_count?: number | null
   created_at?: string
   updated_at?: string
+  viewed_at?: string | null
 }
 
 export type LessonAssignmentGradingApiRaw = {

@@ -3,7 +3,6 @@ import type { EnrollmentStatus } from '@/lib/types/common/domain'
 export type ManagedUserDetailCourseRef = {
   uid: string
   title: string
-  slug: string
 }
 
 export type ManagedUserDetailAssignment = {
@@ -26,7 +25,6 @@ export type ManagedUserDetailJoinedCourse = {
   uid: string
   title: string
   subtitle: string
-  slug: string
   thumbnailUrl: string
   level: string
   levelLabel: string
@@ -45,7 +43,6 @@ export type ManagedUserDetailMentoredCourse = {
   uid: string
   title: string
   subtitle: string
-  slug: string
   level: string
   levelLabel: string
   status: string
@@ -61,7 +58,6 @@ export type ManagedUserDetailReview = {
   comment: string
   createdAtLabel: string
   courseTitle: string
-  courseSlug: string | null
 }
 
 export type ManagedUserDetailProfile = {

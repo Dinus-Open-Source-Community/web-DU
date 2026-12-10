@@ -53,6 +53,7 @@ const LoginPage = React.lazy(() => import("./pages/auth/Login.tsx"));
 const RegisterPage = React.lazy(() => import("./pages/auth/Register.tsx"));
 const VerifyOtpPage = React.lazy(() => import("./pages/auth/VerifyOtp.tsx"));
 const OAuthCallbackPage = React.lazy(() => import("./pages/auth/Oauth.tsx"));
+const SSOCallbackPage = React.lazy(() => import("./pages/auth/SSOCallback.tsx"));
 const ViewModuleAndLessons = React.lazy(
   () => import("./pages/courses/view.tsx"),
 );
@@ -196,6 +197,7 @@ const LOCKDOWN_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   ROUTES.verifyOtp,
   ROUTES.redeem,
   ROUTES.oauthCallback,
+  ROUTES.ssoCallback,
   ROUTES.forgotPassword,
   ROUTES.resetPassword,
   '*',
@@ -285,6 +287,13 @@ const routeConfig: RouteConfig[] = [
   {
     path: ROUTES.oauthCallback,
     element: <OAuthCallbackPage />,
+    public: true,
+    lazy: true,
+    fallback: AUTH_PAGE_FALLBACK,
+  },
+  {
+    path: ROUTES.ssoCallback,
+    element: <SSOCallbackPage />,
     public: true,
     lazy: true,
     fallback: AUTH_PAGE_FALLBACK,
@@ -446,7 +455,7 @@ const routeConfig: RouteConfig[] = [
     element: <DashboardCourseEditGateway />,
     public: false,
     lazy: false,
-    roles: ["admin", "super_admin", "mentor", "student"],
+    roles: ["admin", "super_admin", "mentor"],
   },
   {
     path: ROUTES.admin.reviewsAndQaPath,
@@ -461,7 +470,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearning />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: STUDENT_LEARNING_FALLBACK,
   },
   {
@@ -469,7 +478,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearningCourse />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: LESSON_VIEWER_FALLBACK,
   },
   {
@@ -477,7 +486,7 @@ const routeConfig: RouteConfig[] = [
     element: <StudentLearningCourse />,
     public: false,
     lazy: true,
-    roles: ["student", "mentor", "admin", "super_admin"],
+    roles: ["student"],
     fallback: LESSON_VIEWER_FALLBACK,
   },
   {
@@ -530,8 +539,8 @@ function renderRouteElement(route: RouteConfig) {
 function App() {
   return (
     <BrowserRouter>
-      <ScrollManager />
       <RouterErrorBoundary>
+        <ScrollManager />
         <Routes>
           {LEGACY_DASHBOARD_REDIRECTS.map((legacy) => (
             <Route

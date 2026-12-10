@@ -16,6 +16,7 @@ import type { CourseAssignmentRosterPageViewModel } from '@/lib/course-detail/co
 import type { AssignmentRosterStatusFilter } from '@/lib/types/features/course-detail-assignments'
 import type { IMentorCourseStudent, IModulesData } from '@/lib/types/course'
 import { deriveLessonsFromModules } from '@/lib/course-detail/derive-lessons-from-modules'
+import { resolveActionError } from '@/lib/Message'
 import { fetchLessonAssignment } from '@/services/lesson-assignment-admin'
 import { fetchLessonAssignmentSubmissions } from '@/services/lesson-assignment-submission'
 
@@ -61,7 +62,12 @@ export function useCourseAssignmentRosterPage({
         assignment: assignmentQuery.data!,
       }),
     enabled: Boolean(lessonUid && assignmentQuery.data),
-    staleTime: 30_000,
+    // Pengumpulan siswa bisa berubah kapan saja dari sesi lain. Jangan pakai
+    // cache prefetch yang mungkin dibuat sebelum siswa mengumpulkan.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
     retry: false,
   })
 
@@ -99,9 +105,12 @@ export function useCourseAssignmentRosterPage({
     isLoading: assignmentQuery.isLoading || submissionsQuery.isLoading,
     isError: assignmentQuery.isError || submissionsQuery.isError,
     errorMessage:
-      (assignmentQuery.error as Error | undefined)?.message ??
-      (submissionsQuery.error as Error | undefined)?.message ??
-      null,
+      assignmentQuery.error || submissionsQuery.error
+        ? resolveActionError(
+            assignmentQuery.error ?? submissionsQuery.error,
+            'Gagal memuat data tugas.',
+          )
+        : null,
     searchQuery,
     onSearchQueryChange: setSearchQuery,
     statusFilter,

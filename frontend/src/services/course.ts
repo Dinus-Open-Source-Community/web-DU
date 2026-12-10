@@ -28,8 +28,10 @@ import {
 import { normalizeCourseDetailItem } from '@/lib/course-review/mappers'
 import type { ManagedUserItem } from '@/lib/types/features/user-manage'
 import type {
+  CreateCourseReviewPayload,
   CreateCourseReviewReplyPayload,
   CreateCourseReviewReplyResponse,
+  CreateCourseReviewResponse,
 } from '@/lib/course-review/types'
 import {
   parseCourseUidParam,
@@ -39,6 +41,7 @@ import {
 } from '@/lib/validator/course-form'
 import {
   parseCourseReviewReplyParams,
+  parseCreateCourseReviewPayload,
   parseCreateCourseReviewReplyPayload,
 } from '@/lib/validator/course-review'
 import { parseCourseListParams, parseJoinCourseUidParam } from '@/lib/validator/query'
@@ -196,7 +199,20 @@ export async function fetchCourseProgress(courseUid: string) {
   const response = await api.get<IResponse<CourseReadingProgress>>(
     API_ROUTES.courses.getProgressByUid(validatedUid),
   )
-  return unwrapApiResponse(response.data, 'Gagal mengambil progress kursus')
+  return unwrapApiResponse(response.data, 'Gagal mengambil kemajuan kursus')
+}
+
+export async function createCourseReview(
+  courseUid: string,
+  payload: CreateCourseReviewPayload,
+) {
+  const validatedUid = parseCourseUidParam(courseUid)
+  const validatedPayload = parseCreateCourseReviewPayload(payload)
+  const response = await api.post<IResponse<CreateCourseReviewResponse>>(
+    API_ROUTES.courses.createReviewByUid(validatedUid),
+    validatedPayload,
+  )
+  return unwrapApiResponse(response.data, 'Gagal mengirim ulasan')
 }
 
 export async function replyToCourseReview(
@@ -210,7 +226,7 @@ export async function replyToCourseReview(
     API_ROUTES.courses.replyReviewByUid(validatedParams.courseUid, validatedParams.reviewUid),
     validatedPayload,
   )
-  return unwrapApiResponse(response.data, 'Gagal mengirim balasan review')
+  return unwrapApiResponse(response.data, 'Gagal mengirim balasan ulasan')
 }
 
 export async function assignMentorsToCourse(
@@ -308,4 +324,17 @@ export async function addCourseParticipants(
     payload,
   )
   return unwrapApiResponse(response.data, 'Gagal menambahkan peserta ke kursus')
+}
+
+export interface RemoveCourseParticipantResponse {
+  course_uid: string
+  student_uid: string
+}
+
+export async function removeCourseParticipant(courseUid: string, studentUid: string) {
+  const validatedUid = parseCourseUidParam(courseUid)
+  const response = await api.delete<IResponse<RemoveCourseParticipantResponse>>(
+    API_ROUTES.courses.removeParticipantByUid(validatedUid, studentUid),
+  )
+  return unwrapApiResponse(response.data, 'Gagal menghapus peserta dari kursus')
 }

@@ -3,6 +3,7 @@ import type {
   LessonAssignmentStatus,
   LessonAssignmentTaskType,
   LessonDeliveryType,
+  LessonStatus,
 } from '../common/domain'
 import type { IRichTextEnvelope, RichTextContentFormat } from './rich-text'
 
@@ -62,6 +63,20 @@ export interface ILessonDetailAssignment {
   max_resubmit_count: number | null
   created_at: string
   updated_at: string
+  /** Diisi saat student membuka menu tugas; dipakai untuk progress. */
+  viewed_at?: string | null
+}
+
+/** Satu varian format konten yang dipertahankan saat tipe lesson berganti. */
+export interface ILessonContentVariant {
+  contentHtml: string
+  contentFormat: RichTextContentFormat
+  videoUrl?: string
+}
+
+export interface ILessonContentVariants {
+  text?: ILessonContentVariant
+  video?: ILessonContentVariant
 }
 
 /** Request body POST `/lessons`. */
@@ -70,7 +85,9 @@ export interface ILessonCreateRequest {
   title: string
   content_type: LessonDeliveryType
   content: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url: string
+  status?: LessonStatus
   start_time?: string
   end_time?: string
   order_index: number
@@ -82,7 +99,9 @@ export interface ILessonUpdateRequest {
   title?: string
   content_type?: LessonDeliveryType
   content?: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url?: string
+  status?: LessonStatus
   start_time?: string
   end_time?: string
   order_index?: number
@@ -95,7 +114,9 @@ export interface ILessonResponse {
   title: string
   content_type: LessonDeliveryType
   content: IRichTextEnvelope | null
+  content_variants?: ILessonContentVariants | null
   video_url: string
+  status: LessonStatus
   start_time: string
   end_time: string
   order_index: number
@@ -123,6 +144,7 @@ interface ILessonEditorBase {
   title: string
   order: number
   durationMinutes: number
+  status?: LessonStatus
   hasHomework?: boolean
   homeworkTitle?: string
   homeworkAssignmentUid?: string | null
@@ -152,8 +174,10 @@ export interface ILessonPayloadInput {
   title: string
   order_index: number
   deliveryType: LessonDeliveryType
+  status?: LessonStatus
   contentHtml?: string
   contentFormat?: RichTextContentFormat
+  contentVariants?: ILessonContentVariants
   videoUrl?: string
   start_time?: string
   end_time?: string
@@ -166,6 +190,8 @@ export type CourseDetailLesson = ILessonResponse
 export type LessonCreateRequest = ILessonCreateRequest
 export type LessonUpdateRequest = ILessonUpdateRequest
 export type LessonPayloadInput = ILessonPayloadInput
+export type LessonContentVariant = ILessonContentVariant
+export type LessonContentVariants = ILessonContentVariants
 export type LessonDetailListResponse = ILessonDetailListResponse
 export type LessonAssignmentInstructionAttachment = ILessonAssignmentInstructionAttachment
 export type HomeworkRulesDraft = IHomeworkRulesDraft

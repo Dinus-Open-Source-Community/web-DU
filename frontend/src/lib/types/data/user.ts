@@ -51,7 +51,6 @@ export interface IConfirmEmailChangeResponse {
 
 export interface IUpdateProfilePayload {
   name?: string
-  email?: string
   social_links?: SocialLinkItem[]
 }
 
@@ -84,7 +83,6 @@ export interface ICourseCreator {
 export interface ICourseSummary {
   uid: string
   title: string
-  slug: string
 }
 
 /** Detail kursus di konteks enrollment user (profile/joined courses). */
@@ -92,7 +90,6 @@ export interface ICourseEnrollmentDetail {
   uid: string
   title: string
   subtitle: string
-  slug: string
   cover_url: string
   thumbnail_url: string
   level: CourseApiLevel
