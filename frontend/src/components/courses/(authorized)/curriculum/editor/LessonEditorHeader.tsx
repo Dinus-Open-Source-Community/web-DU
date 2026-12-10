@@ -32,28 +32,14 @@ export function LessonEditorHeader({
   onRenameLesson,
 }: LessonEditorHeaderProps) {
   const [isRenaming, setIsRenaming] = useState(false)
-  const [isSavingTitle, setIsSavingTitle] = useState(false)
 
+  // Reset hanya saat pindah lesson: judul berubah mengikuti ketikan pengguna.
   useEffect(() => {
     setIsRenaming(false)
-    setIsSavingTitle(false)
-  }, [lessonId, lessonTitle])
+  }, [lessonId])
 
-  const handleSave = async (title: string) => {
-    if (title === lessonTitle) {
-      setIsRenaming(false)
-      return
-    }
-
-    setIsSavingTitle(true)
-    try {
-      await onRenameLesson(lessonId, title)
-      setIsRenaming(false)
-    } catch {
-      // Error toast handled in controller.
-    } finally {
-      setIsSavingTitle(false)
-    }
+  const handleTitleChange = (title: string) => {
+    onRenameLesson(lessonId, title)
   }
 
   return (
@@ -71,9 +57,8 @@ export function LessonEditorHeader({
             <LessonTitleRenameField
               lessonId={lessonId}
               title={lessonTitle}
-              isSaving={isSavingTitle}
-              onSave={handleSave}
-              onCancel={() => setIsRenaming(false)}
+              onTitleChange={handleTitleChange}
+              onDismiss={() => setIsRenaming(false)}
             />
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

@@ -4,8 +4,11 @@ import {
   CalendarCheck2,
   CheckCircle2,
   Clock3,
+  FilePenLine,
+  FileQuestion,
   FolderOpen,
   ImagePlus,
+  LockKeyhole,
   MessagesSquare,
   Star,
 } from 'lucide-react'
@@ -21,6 +24,9 @@ export type PlayfulEmptyVariant =
   | 'gallery'
   | 'qa'
   | 'nothing'
+  | 'lesson_draft'
+  | 'lesson_closed'
+  | 'lesson_missing'
 
 export type PublicLottieIllustrationProps = {
   src?: string
@@ -117,6 +123,36 @@ function resolveTheme(src?: string, variant?: PlayfulEmptyVariant): BadgeTheme {
       iconWrapperBg: 'bg-note-lavender/40 border-indigo-400/30',
       iconColor: 'text-indigo-700',
       tilt: 'rotate-[-2deg]',
+    }
+  }
+
+  if (key.includes('lesson_draft')) {
+    return {
+      icon: <FilePenLine className="size-8 stroke-[2.2]" />,
+      cardBg: 'bg-note-yellow/25',
+      iconWrapperBg: 'bg-note-yellow/50 border-amber-500/20',
+      iconColor: 'text-amber-800',
+      tilt: 'rotate-[-2deg]',
+    }
+  }
+
+  if (key.includes('lesson_closed')) {
+    return {
+      icon: <LockKeyhole className="size-8 stroke-[2.2]" />,
+      cardBg: 'bg-paper-panel/60',
+      iconWrapperBg: 'bg-paper-paper border-ink-900/10',
+      iconColor: 'text-ink-500',
+      tilt: 'rotate-[2deg]',
+    }
+  }
+
+  if (key.includes('lesson_missing')) {
+    return {
+      icon: <FileQuestion className="size-8 stroke-[2.2]" />,
+      cardBg: 'bg-note-sky/25',
+      iconWrapperBg: 'bg-note-sky/50 border-blue-500/20',
+      iconColor: 'text-blue-800',
+      tilt: 'rotate-[-1deg]',
     }
   }
 

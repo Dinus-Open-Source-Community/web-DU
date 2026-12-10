@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 
 import type { LessonFooterNavAction } from '@/components/courses/module-viewer/LessonFooter'
+import type { LessonAccessState } from '@/lib/course-module-viewer/lesson-access-state'
 import type { LessonEntry, LessonThemeMode } from '@/lib/course-module-viewer/lesson-viewer-utils'
 import type { CourseModulePreviewVariant } from '@/lib/course-module-viewer/navigation'
 import type { CourseViewerPane } from '@/lib/lesson-assignment/types'
@@ -40,6 +41,7 @@ export type CourseModuleViewerViewModel = {
   effectiveActiveLessonId: string | null
   activeEntry: LessonEntry | null
   displayedLesson: LessonDetailItem | null
+  lessonAccessState: LessonAccessState
   isLessonLoading: boolean
   isAssignmentLoading: boolean
   readLessonIds: ReadonlySet<string>

@@ -39,6 +39,11 @@ import { shouldOpenAssignmentAfterLesson } from '@/lib/lesson-assignment/navigat
 import { mapLessonDetailAssignment } from '@/lib/lesson-assignment/assignment-mapper'
 import { isAssignmentVisibleToStudent } from '@/lib/lesson-assignment/submission-status'
 import { resolveActionError } from '@/lib/Message'
+import {
+  lessonStatusFromError,
+  type LessonAccessState,
+} from '@/lib/course-module-viewer/lesson-access-state'
+import { resolveAppErrorSource } from '@/services/api-error'
 import type { SubmitLessonAssignmentPayload } from '@/lib/lesson-assignment/submission-draft'
 import { useOptionalNavbarSearch } from '@/providers/navbar-search-provider'
 import { useAppTheme } from '@/providers/theme-provider'
@@ -214,6 +219,18 @@ export function useCourseModuleViewer({
   )
 
   const displayedLesson = resolvedActiveLesson
+  const requestedLessonStatus = useMemo(
+    () => lessonStatusFromError(resolveAppErrorSource(initialLessonQuery.error)),
+    [initialLessonQuery.error],
+  )
+  const isRequestedLessonLookupPending = Boolean(initialLessonUid) && !matchedEntry && initialLessonQuery.isLoading
+  const lessonAccessState: LessonAccessState = useMemo(() => {
+    if (displayedLesson) return 'available'
+    if (requestedLessonStatus === 'DRAFT') return 'draft'
+    if (requestedLessonStatus === 'DITUTUP') return 'closed'
+    if ((storedModules?.length ?? 0) > 0 && lessonEntries.length === 0) return 'empty'
+    return 'missing'
+  }, [displayedLesson, lessonEntries.length, requestedLessonStatus, storedModules])
   const isAssignmentPane =
     viewerPane === 'assignment' ||
     viewerPane === 'assignment-detail' ||
@@ -399,6 +416,12 @@ export function useCourseModuleViewer({
   // Redirect otomatis hanya jika URL belum memuat lessonUid, atau lessonUid tidak valid
   useEffect(() => {
     if (lessonEntries.length === 0) return
+    // Tunggu hasil lookup materi yang diminta agar tidak buru-buru pindah ke
+    // materi pertama sebelum statusnya diketahui.
+    if (isRequestedLessonLookupPending) return
+    // Jangan pindah materi bila materi yang diminta memang ada tapi belum
+    // diterbitkan; tampilkan pesan sesuai statusnya.
+    if (requestedLessonStatus === 'DRAFT' || requestedLessonStatus === 'DITUTUP') return
 
     // 1. Jika URL tidak memuat lessonUid, arahkan ke lesson pertama dengan short UID
     if (!initialLessonUid) {
@@ -432,10 +455,12 @@ export function useCourseModuleViewer({
     courseUid,
     initialLessonUid,
     initialViewerPane,
+    isRequestedLessonLookupPending,
     lessonEntries,
     location.pathname,
     matchedEntry,
     navigate,
+    requestedLessonStatus,
   ])
 
   const lastMarkedLessonIdRef = useRef<string | null>(null)
@@ -715,8 +740,9 @@ export function useCourseModuleViewer({
     effectiveActiveLessonId,
     activeEntry,
     displayedLesson,
+    lessonAccessState,
     isLessonLoading: isStudent
-      ? isActiveLessonDetailLoading
+      ? isActiveLessonDetailLoading || isRequestedLessonLookupPending
       : lessonDetailQuery.isLoading && !lessonDetailQuery.data,
     isAssignmentLoading,
     readLessonIds,

@@ -171,3 +171,26 @@ describe('assignment title whitespace', () => {
     expect(isAssignmentEqual({ ...lesson, homeworkTitle: 'Tugas bar u' }, lesson)).toBe(false)
   })
 })
+
+describe('lesson title', () => {
+  const lesson: EditableLesson = {
+    id: 'lesson-rename',
+    uid: 'lesson-rename',
+    title: 'Judul awal',
+    order: 1,
+    durationMinutes: 10,
+    contentType: 'text',
+    contentHtml: '<p>materi</p>',
+    contentFormat: 'tiptap',
+  }
+
+  it('marks a rename as an unsaved change for the shared save button', () => {
+    const baseline = createLessonContentBaseline(lesson)
+    expect(isLessonContentChanged({ ...lesson, title: 'Judul baru' }, baseline)).toBe(true)
+  })
+
+  it('ignores surrounding whitespace only', () => {
+    const baseline = createLessonContentBaseline(lesson)
+    expect(isLessonContentChanged({ ...lesson, title: '  Judul awal  ' }, baseline)).toBe(false)
+  })
+})

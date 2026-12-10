@@ -21,14 +21,16 @@ export function PasswordStrengthIndicator({ password, className }: PasswordStren
 
   if (!password) return null
 
-  const level = STRENGTH_LEVELS[strengthIndex]
+  // Green only when every requirement is met; otherwise cap at "Cukup" (amber).
+  const levelIndex = metCount === criteria.length ? strengthIndex : Math.min(strengthIndex, 2)
+  const level = STRENGTH_LEVELS[levelIndex]
   const segments = 4
 
   return (
     <div className={cn('flex flex-col gap-2.5', className)}>
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Kekuatan Password</span>
-        <span className={cn('text-[11px] font-bold', strengthIndex >= 3 ? 'text-emerald-600' : strengthIndex >= 2 ? 'text-amber-600' : 'text-rose-500')}>{level.label}</span>
+        <span className={cn('text-[11px] font-bold', levelIndex >= 3 ? 'text-emerald-600' : levelIndex >= 2 ? 'text-amber-600' : 'text-rose-500')}>{level.label}</span>
       </div>
 
       <div className="flex gap-1.5">
@@ -42,8 +44,8 @@ export function PasswordStrengthIndicator({ password, className }: PasswordStren
       <ul className="flex flex-col gap-1">
         {criteria.map((c) => (
           <li key={c.label} className="flex items-center gap-2">
-            {c.met ? <Check className="size-3.5 shrink-0 text-emerald-500" strokeWidth={2.5} /> : <X className="size-3.5 shrink-0 text-muted-foreground/40" strokeWidth={2.5} />}
-            <span className={cn('text-xs', c.met ? 'font-medium text-foreground' : 'text-muted-foreground')}>{c.label}</span>
+            {c.met ? <Check className="size-3.5 shrink-0 text-emerald-500" strokeWidth={2.5} /> : <X className="size-3.5 shrink-0 text-destructive" strokeWidth={2.5} />}
+            <span className={cn('text-xs', c.met ? 'font-medium text-foreground' : 'font-medium text-destructive')}>{c.label}</span>
           </li>
         ))}
       </ul>

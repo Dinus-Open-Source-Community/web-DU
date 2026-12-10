@@ -123,7 +123,7 @@ func ensureLessonPublishedForStudent(c *gin.Context, user entity.User, lesson en
 	c.JSON(http.StatusNotFound, gin.H{
 		"success": false,
 		"message": "Lesson not found",
-		"data":    nil,
+		"data":    gin.H{"status": lesson.Status},
 		"error":   "lesson is not published yet",
 	})
 	return false

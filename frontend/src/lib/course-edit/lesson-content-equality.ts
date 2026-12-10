@@ -3,6 +3,7 @@ import { normalizeLessonScheduleIso } from './datetime-local'
 import type { EditableLesson } from './types'
 
 export type LessonContentBaseline = {
+  title: string
   contentType: string
   textHtml: string
   textFormat: RichTextContentFormat
@@ -95,7 +96,7 @@ export function normalizeRichText(html?: string | null): string {
 
 type LessonContentVariantSnapshot = Omit<
   LessonContentBaseline,
-  'contentType' | 'status' | 'startTime' | 'endTime'
+  'title' | 'contentType' | 'status' | 'startTime' | 'endTime'
 >
 
 function lessonScheduleSnapshot(lesson: EditableLesson) {
@@ -132,6 +133,7 @@ export function createLessonContentBaseline(
   lesson: EditableLesson,
 ): LessonContentBaseline {
   return {
+    title: lesson.title.trim(),
     contentType: lesson.contentType,
     ...lessonContentVariantSnapshot(lesson),
     status: lesson.status ?? 'DRAFT',
@@ -144,6 +146,7 @@ export function isLessonContentEqual(
   b: EditableLesson,
 ): boolean {
   if (a === b) return true
+  if (a.title.trim() !== b.title.trim()) return false
   if (a.contentType !== b.contentType) return false
 
   const snapshotA = lessonContentVariantSnapshot(a)
@@ -168,6 +171,7 @@ export function isLessonContentChanged(
   baseline?: LessonContentBaseline | null,
 ): boolean {
   if (!baseline) return false
+  if (current.title.trim() !== baseline.title) return true
   if (current.contentType !== baseline.contentType) return true
 
   const snapshot = lessonContentVariantSnapshot(current)

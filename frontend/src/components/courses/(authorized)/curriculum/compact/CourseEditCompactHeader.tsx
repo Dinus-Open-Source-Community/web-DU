@@ -21,28 +21,14 @@ export function CourseEditCompactHeader({
   onRenameLesson,
 }: CourseEditCompactHeaderProps) {
   const [isRenaming, setIsRenaming] = useState(false)
-  const [isSavingTitle, setIsSavingTitle] = useState(false)
 
+  // Reset hanya saat pindah lesson: judul berubah mengikuti ketikan pengguna.
   useEffect(() => {
     setIsRenaming(false)
-    setIsSavingTitle(false)
-  }, [lessonId, lessonTitle])
+  }, [lessonId])
 
-  const handleSave = async (title: string) => {
-    if (title === lessonTitle) {
-      setIsRenaming(false)
-      return
-    }
-
-    setIsSavingTitle(true)
-    try {
-      await onRenameLesson(lessonId, title)
-      setIsRenaming(false)
-    } catch {
-      // Error toast handled in controller.
-    } finally {
-      setIsSavingTitle(false)
-    }
+  const handleTitleChange = (title: string) => {
+    onRenameLesson(lessonId, title)
   }
 
   return (
@@ -69,9 +55,8 @@ export function CourseEditCompactHeader({
               lessonId={lessonId}
               title={lessonTitle}
               compact
-              isSaving={isSavingTitle}
-              onSave={handleSave}
-              onCancel={() => setIsRenaming(false)}
+              onTitleChange={handleTitleChange}
+              onDismiss={() => setIsRenaming(false)}
             />
           ) : (
             <h2 className={`truncate ${editLayout.sectionTitle}`}>{lessonTitle}</h2>

@@ -82,7 +82,7 @@ import {
 import { useUpdateCourseStatus } from "@/hooks/use-course-mutations";
 import { useLessonAssignmentAdmin } from "@/hooks/use-lesson-assignment-admin";
 import { useLessonByUid, useLessonsByModule } from "@/hooks/use-lessons";
-import { deleteLesson, updateLesson } from "@/services/lessons";
+import { deleteLesson } from "@/services/lessons";
 
 type PendingNavigation =
   | { type: "lesson"; lessonId: string; moduleId?: string; label: string }
@@ -96,6 +96,7 @@ function applyLessonContentBaseline(
 
   return {
     ...lesson,
+    title: baseline.title,
     contentType,
     contentHtml:
       contentType === "text" ? baseline.textHtml : baseline.videoHtml,
@@ -1569,70 +1570,12 @@ export function useCourseEditController({
   );
 
   const handleRenameLesson = useCallback(
-    async (lessonId: string, title: string) => {
-      const trimmed = title.trim();
-      if (!trimmed) return;
-
-      const moduleForLesson = findModuleForLesson(modules, lessonId);
-      if (!moduleForLesson?.uid) return;
-
-      const currentLesson = findLesson(modules, lessonId);
-      if (!currentLesson || trimmed === currentLesson.title) return;
-
-      const previousTitle = currentLesson.title;
-
-      setModules((previous) =>
-        previous.map((module) => ({
-          ...module,
-          lessons: module.lessons.map((lesson) => {
-            const lessonKey = getLessonKey(lesson);
-            if (lessonKey !== lessonId && lesson.id !== lessonId) return lesson;
-            return { ...lesson, title: trimmed };
-          }),
-        })),
-      );
-
-      try {
-        if (persistedLessonUids.has(lessonId)) {
-          await updateLesson(lessonId, { title: trimmed });
-          await Promise.all([
-            invalidateModuleQueries(courseData.uid, moduleForLesson.uid),
-            queryClient.invalidateQueries({
-              queryKey: lessonKeys.detail(lessonId),
-            }),
-          ]);
-          toast.success(Message.lesson.renamed);
-          return;
-        }
-
-        // Lesson baru belum ada di server: simpan judul secara lokal saja.
-        // Ubah nama tidak boleh memaksa validasi konten/tugas yang belum diisi.
-        // Judul akan ikut tersimpan saat lesson disimpan.
-        toast.success(Message.lesson.renamed);
-      } catch (error) {
-        setModules((previous) =>
-          previous.map((module) => ({
-            ...module,
-            lessons: module.lessons.map((lesson) => {
-              const lessonKey = getLessonKey(lesson);
-              if (lessonKey !== lessonId && lesson.id !== lessonId) return lesson;
-              return { ...lesson, title: previousTitle };
-            }),
-          })),
-        );
-        toast.error(
-          resolveActionError(error instanceof Error ? error : null, Message.lesson.renameFailed),
-        );
-        throw error;
-      }
+    (lessonId: string, title: string) => {
+      // Judul hanya diubah secara lokal. Penyimpanan mengikuti tombol
+      // "Simpan lesson" agar nama dan konten memakai satu alur simpan.
+      patchLocalLesson(lessonId, (lesson) => ({ ...lesson, title }));
     },
-    [
-      courseData.uid,
-      invalidateModuleQueries,
-      modules,
-      persistedLessonUids,
-      queryClient,
-    ],
+    [patchLocalLesson],
   );
 
   const handleDeleteLesson = useCallback(

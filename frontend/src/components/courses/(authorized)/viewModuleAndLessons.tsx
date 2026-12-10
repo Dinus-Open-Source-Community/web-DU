@@ -25,6 +25,7 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
     effectiveActiveLessonId,
     activeEntry,
     displayedLesson,
+    lessonAccessState,
     isLessonLoading,
     isAssignmentLoading,
     readLessonIds,
@@ -89,6 +90,7 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
             theme={theme}
             isLoading={isLessonLoading}
             loadingType={activeEntry?.lesson.content_type}
+            accessState={lessonAccessState}
           />
         ) : null}
 

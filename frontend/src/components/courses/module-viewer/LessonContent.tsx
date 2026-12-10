@@ -1,3 +1,4 @@
+import { DataEmptyState } from '@/components/shared/DataEmptyState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
@@ -8,6 +9,8 @@ import { isResolvableProtectedFileReference } from '@/lib/files/parse-protected-
 import { normalizeStorageFileReference } from '@/lib/files/storage-url'
 import { resolveSafeEmbedUrl, resolveSafeExternalHref } from '@/lib/security/safe-external-url'
 import { cn } from '@/lib/utils'
+import { LESSON_ACCESS_COPY, type LessonAccessState } from '@/lib/course-module-viewer/lesson-access-state'
+import type { PlayfulEmptyVariant } from '@/components/playful/PublicLottieIllustration'
 import { LessonContentSkeleton } from './LessonViewerSkeleton'
 
 import { type LessonThemeMode } from '@/lib/course-module-viewer/lesson-viewer-utils'
@@ -17,9 +20,10 @@ type LessonContentProps = {
   theme: LessonThemeMode
   isLoading?: boolean
   loadingType?: LessonDetailItem['content_type']
+  accessState?: LessonAccessState
 }
 
-export function LessonContent({ lesson, theme, isLoading = false, loadingType }: LessonContentProps) {
+export function LessonContent({ lesson, theme, isLoading = false, loadingType, accessState = 'missing' }: LessonContentProps) {
   if (isLoading) {
     return <LessonContentSkeleton theme={theme} type={lesson?.content_type ?? loadingType} />
   }
@@ -27,6 +31,16 @@ export function LessonContent({ lesson, theme, isLoading = false, loadingType }:
   const isDark = theme === 'dark'
   const resolvedContent = lesson ? parseLessonContent(lesson.content) : null
   const hasRenderableContent = Boolean(resolvedContent?.contentHtml?.trim())
+  const unavailableCopy =
+    !lesson && accessState !== 'available' ? LESSON_ACCESS_COPY[accessState] : null
+  const accessVariant: PlayfulEmptyVariant =
+    accessState === 'draft'
+      ? 'lesson_draft'
+      : accessState === 'closed'
+        ? 'lesson_closed'
+        : accessState === 'missing'
+          ? 'lesson_missing'
+          : 'nothing'
 
   return (
     <main className="min-h-dvh px-4 pb-24 pt-20 transition-[padding] duration-200 sm:px-6 sm:pb-28 sm:pt-24 md:px-8 lg:px-10 lg:pt-26">
@@ -53,7 +67,12 @@ export function LessonContent({ lesson, theme, isLoading = false, loadingType }:
                 )}
               </>
             ) : (
-              <EmptyState title="Lesson tidak ditemukan" description="Konten lesson ini tidak tersedia." />
+              <DataEmptyState
+                variant={accessVariant}
+                title={unavailableCopy?.title ?? 'Materi tidak ditemukan'}
+                description={unavailableCopy?.description ?? 'Materi ini tidak tersedia atau sudah dihapus.'}
+                className="min-h-[60vh]"
+              />
             )}
           </div>
         </article>
