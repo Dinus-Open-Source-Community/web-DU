@@ -102,6 +102,7 @@ function SubmissionDetailMain({
     isError,
     errorMessage,
     activeRosterRow,
+    activeSubmissionUid,
     staffViewer,
     onSubmitScore,
     onSubmitFeedback,
@@ -138,6 +139,9 @@ function SubmissionDetailMain({
 
   if (!submission || !assignment) {
     const student = activeRosterRow?.student
+    // Baris siswa yang belum tampil di halaman sidebar yang sudah dimuat.
+    const isUnsubmittedStudentRoute =
+      activeSubmissionUid?.startsWith('student-') ?? false
 
     return (
       <div className={cn(manageDetailLayout.sectionCard, manageDetailLayout.sectionPadding)}>
@@ -155,10 +159,12 @@ function SubmissionDetailMain({
           <p className="mt-3 font-medium text-ink-800">
             {student
               ? `${student.student_name} belum mengumpulkan tugas ini.`
-              : 'Jawaban tidak ditemukan.'}
+              : isUnsubmittedStudentRoute
+                ? 'Siswa ini belum mengumpulkan tugas.'
+                : 'Jawaban tidak ditemukan.'}
           </p>
           <p className="mt-1 text-sm text-ink-500">
-            {student
+            {student || isUnsubmittedStudentRoute
               ? 'Jawaban akan tampil di sini setelah siswa mengumpulkan tugas.'
               : 'Kiriman mungkin sudah dihapus atau tautan tidak valid.'}
           </p>
@@ -255,8 +261,11 @@ export function CourseAssignmentSubmissionDetailView({
     sidebarRows,
     sidebarSearchQuery,
     onSidebarSearchQueryChange,
+    isSidebarLoading,
+    sidebarHasMore,
+    sidebarIsLoadingMore,
+    onSidebarLoadMore,
     buildSubmissionDetailHref,
-    isLoading,
     backHref,
   } = view
 
@@ -266,7 +275,7 @@ export function CourseAssignmentSubmissionDetailView({
         <aside
           className={cn(
             manageDetailLayout.sectionCard,
-            'order-2 w-full shrink-0 overflow-hidden lg:order-1 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:w-80',
+            'order-2 w-full shrink-0 overflow-hidden lg:order-1 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:w-80 lg:flex-col',
           )}
         >
           <CourseAssignmentSubmissionStudentSidebar
@@ -275,7 +284,10 @@ export function CourseAssignmentSubmissionDetailView({
             searchQuery={sidebarSearchQuery}
             onSearchQueryChange={onSidebarSearchQueryChange}
             buildSubmissionDetailHref={buildSubmissionDetailHref}
-            isLoading={isLoading}
+            isLoading={isSidebarLoading}
+            hasMore={sidebarHasMore}
+            isLoadingMore={sidebarIsLoadingMore}
+            onLoadMore={onSidebarLoadMore}
           />
         </aside>
 

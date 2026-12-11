@@ -47,7 +47,7 @@ export const LEGACY_DASHBOARD_REDIRECTS: Array<{ path: string; template: string 
   { path: '/mentor/courses/:courseUid/edit', template: dashboardMenu.courseEdit(':courseUid') },
   {
     path: '/mentor/courses/:courseUid/assignments',
-    template: dashboardMenu.courseAssignmentHub(':courseUid'),
+    template: `${dashboardMenu.courseDetail(':courseUid')}?tab=assignments`,
   },
   {
     path: '/mentor/courses/:courseUid/assignments/:lessonUid',

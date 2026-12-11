@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
 import type { IQueryParamsPayload } from '@/services/api-path'
-import type { ICourseItem, LessonDetailItem } from '@/lib/types/course'
+import type { ICourseItem, IMentorCourseStudent, LessonDetailItem } from '@/lib/types/course'
 import {
   applyResolvedImagesToCourseDetail,
   applyResolvedImagesToCourseItem,
@@ -213,10 +213,14 @@ export function useCourseTypes(params?: IQueryParamsPayload, options: { enabled?
   })
 }
 
-export function useCourseStudents(courseUid: string, params?: IQueryParamsPayload) {
+export function useCourseStudents(
+  courseUid: string,
+  params?: IQueryParamsPayload,
+  options: { enabled?: boolean } = {},
+) {
   const query = useQuery({
     queryKey: courseKeys.students(courseUid, params),
-    enabled: !!courseUid,
+    enabled: !!courseUid && (options.enabled ?? true),
     queryFn: () => fetchCourseStudents(courseUid, params),
   })
 
@@ -238,6 +242,82 @@ export function useCourseStudents(courseUid: string, params?: IQueryParamsPayloa
     ...query,
     data,
     isResolvingImages: fileMap.isLoading || fileMap.isFetching,
+  }
+}
+
+/**
+ * Peserta kursus bertahap (infinite) untuk daftar panjang seperti sidebar
+ * pengumpulan. Backend `/courses/:id/students` mendukung `page`/`per_page`
+ * (maks 100) dan `search` (nama/email).
+ */
+export function useInfiniteCourseStudents(
+  courseUid: string,
+  options: { search?: string; perPage?: number; enabled?: boolean } = {},
+) {
+  const perPage = options.perPage ?? 20
+  const search = options.search?.trim() ?? ''
+  const fallbackMeta = {
+    current_page: 1,
+    per_page: perPage,
+    total: 0,
+    total_pages: 1,
+  }
+  const query = useInfiniteQuery({
+    queryKey: courseKeys.infiniteStudents(courseUid, {
+      search: search || undefined,
+      per_page: perPage,
+    }),
+    enabled: Boolean(courseUid) && (options.enabled ?? true),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      fetchCourseStudents(courseUid, {
+        page: pageParam,
+        per_page: perPage,
+        ...(search ? { search } : {}),
+      }),
+    getNextPageParam: (lastPage) =>
+      lastPage.meta.current_page < lastPage.meta.total_pages
+        ? lastPage.meta.current_page + 1
+        : undefined,
+  })
+
+  const enrollments = useMemo(() => {
+    const seen = new Set<string>()
+    const list: IMentorCourseStudent[] = []
+    for (const page of query.data?.pages ?? []) {
+      for (const student of page.enrollments ?? []) {
+        if (seen.has(student.enrollment_uid)) continue
+        seen.add(student.enrollment_uid)
+        list.push(student)
+      }
+    }
+    return list
+  }, [query.data?.pages])
+
+  const meta = query.data?.pages[0]?.meta ?? fallbackMeta
+
+  const imageReferences = useMemo(
+    () => collectCourseStudentsImageReferences({ enrollments, meta }),
+    [enrollments, meta],
+  )
+
+  const fileMap = useProtectedFileMap(imageReferences, {
+    enabled: query.isSuccess && imageReferences.length > 0,
+  })
+
+  const resolvedEnrollments = useMemo(
+    () =>
+      applyResolvedImagesToCourseStudents(
+        { enrollments, meta },
+        fileMap.getDisplayUrl,
+      ).enrollments ?? [],
+    [enrollments, fileMap.getDisplayUrl, meta],
+  )
+
+  return {
+    ...query,
+    enrollments: resolvedEnrollments,
+    total: meta.total,
   }
 }
 
@@ -337,20 +417,28 @@ export function useCourseDetailWithCategories(uid: string) {
   }
 }
 
-export function useCourseDetailAdminAndMentor(uid: string) {
+export function useCourseDetailAdminAndMentor(
+  uid: string,
+  options: { includeStudents?: boolean } = {},
+) {
+  const includeStudents = options.includeStudents ?? true
   const courseDetail = useQuery({
     queryKey: courseKeys.detail(uid),
     enabled: !!uid,
     queryFn: () => fetchAdminCourseByUid(uid),
   })
-  const userCourse = useCourseStudents(uid)
+  const userCourse = useCourseStudents(uid, undefined, {
+    enabled: includeStudents,
+  })
   // Satu sumber modul untuk seluruh halaman detail (Ringkasan, Kurikulum,
   // Tugas). Diambil lengkap supaya KPI dan daftar lesson tidak terpotong, lalu
   // dipakai bersama lewat query key yang sama agar tidak ada request ganda.
   const moduleCourse = useModulesByCourse(uid, { page: 1, per_page: 100 })
 
   const isLoading =
-    courseDetail.isLoading || userCourse.isLoading || moduleCourse.isLoading
+    courseDetail.isLoading ||
+    (includeStudents && userCourse.isLoading) ||
+    moduleCourse.isLoading
   const error = courseDetail.error || userCourse.error || moduleCourse.error
 
   return {

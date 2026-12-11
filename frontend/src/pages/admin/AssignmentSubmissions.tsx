@@ -64,8 +64,6 @@ function AdminAssignmentSubmissionsContent({
   modules,
   students,
 }: AdminAssignmentSubmissionsContentProps) {
-  useRegisterCourseNavbarBreadcrumb(courseUid, courseTitle)
-
   const view = useCourseAssignmentRosterPage({
     courseUid,
     lessonUid,
@@ -74,6 +72,8 @@ function AdminAssignmentSubmissionsContent({
     modules,
     students,
   })
+
+  useRegisterCourseNavbarBreadcrumb(courseUid, courseTitle, view.assignment?.title)
 
   return <CourseAssignmentRosterView view={view} />
 }

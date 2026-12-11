@@ -1,3 +1,4 @@
+import type { SocialLinkItem } from '@/lib/profile/social-links'
 import type { EnrollmentStatus } from '@/lib/types/common/domain'
 
 export type ManagedUserDetailApiCourseRef = {
@@ -78,6 +79,7 @@ export type ManagedUserDetailApiResponse = {
   name: string
   email: string
   avatar_url: string
+  social_links?: SocialLinkItem[]
   role: string
   is_verified: boolean
   created_at: string

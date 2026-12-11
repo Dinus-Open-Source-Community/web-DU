@@ -1,3 +1,4 @@
+import type { SocialLinkItem } from '@/lib/profile/social-links'
 import type { EnrollmentStatus } from '@/lib/types/common/domain'
 
 export type ManagedUserDetailCourseRef = {
@@ -65,6 +66,7 @@ export type ManagedUserDetailProfile = {
   name: string
   email: string
   avatar: string
+  socialLinks: SocialLinkItem[]
   role: string
   roleLabel: string
   isVerified: boolean

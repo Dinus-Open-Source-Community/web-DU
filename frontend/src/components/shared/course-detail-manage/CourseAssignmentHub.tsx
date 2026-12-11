@@ -8,7 +8,6 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { CourseDetailAssignmentsTab } from '@/components/shared/course-detail-manage/CourseDetailAssignmentsTab'
 import { Button } from '@/components/ui/button'
 import { useCourseDetailAssignmentsView } from '@/hooks/course-detail/use-course-detail-assignments-view'
-import { useRegisterCourseNavbarBreadcrumb } from '@/hooks/layout/use-register-course-navbar-breadcrumb'
 import { courseKeys, lessonAssignmentKeys } from '@/hooks/query-keys'
 import { useLessonAssignmentAdmin } from '@/hooks/use-lesson-assignment-admin'
 import type { LessonAssignmentUpsertPayload } from '@/lib/course-edit/homework-rules'
@@ -26,27 +25,26 @@ import { fetchCourseAssignments } from '@/services/course-assignments'
 
 type CourseAssignmentHubProps = {
   courseUid: string
-  courseTitle: string
   role: StaffAssignmentRole
   modules: IModulesData[]
   students: IMentorCourseStudent[]
+  /** Hanya muat data saat tab Tugas benar-benar aktif. */
+  enabled?: boolean
 }
 
 /**
- * Halaman standalone Kelola Tugas: daftar tugas kursus + aksi Buat/Edit/Hapus.
- * Daftar, filter, dan pagination memakai view tab Tugas yang sudah ada.
+ * Manajer tugas kursus (dipakai tab Tugas): daftar tugas kursus + aksi
+ * Buat/Edit/Hapus. Daftar, filter, dan pagination memakai view tab Tugas.
  */
 export function CourseAssignmentHub({
   courseUid,
-  courseTitle,
   role,
   modules,
   students,
+  enabled = true,
 }: CourseAssignmentHubProps) {
-  useRegisterCourseNavbarBreadcrumb(courseUid, courseTitle)
-
   const queryClient = useQueryClient()
-  const view = useCourseDetailAssignmentsView({ courseUid, role, students })
+  const view = useCourseDetailAssignmentsView({ courseUid, role, students, enabled })
 
   const lessonOptions = useMemo(() => deriveLessonsFromModules(modules), [modules])
 

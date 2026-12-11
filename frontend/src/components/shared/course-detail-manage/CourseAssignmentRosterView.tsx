@@ -1,4 +1,5 @@
 import { ArrowLeft, ClipboardList, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { AdminUnderlineTabs } from "@/components/admin/AdminUnderlineTabs";
@@ -7,6 +8,7 @@ import { CourseAssignmentRosterTable } from "@/components/shared/course-detail-m
 import { CourseDetailLottieEmpty } from "@/components/shared/course-detail-manage/CourseDetailLottieEmpty";
 import { CourseDetailTabSectionIntro } from "@/components/shared/course-detail-manage/CourseDetailTabSectionIntro";
 import { StatCard } from "@/components/shared/StatCard";
+import { TablePaginationFooter } from "@/components/shared/TablePaginationFooter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,6 +71,23 @@ export function CourseAssignmentRosterView({
   ).length;
   const notSubmittedCount = rosterRows.length - submittedCount;
   const useAdminChrome = isAdminStaffRole(role);
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const totalPages = Math.max(1, Math.ceil(filteredRosterRows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedRosterRows = useMemo(
+    () =>
+      filteredRosterRows.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
+      ),
+    [filteredRosterRows, currentPage, pageSize],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter]);
 
   return (
     <div
@@ -192,11 +211,26 @@ export function CourseAssignmentRosterView({
             title="Tidak ada siswa yang cocok dengan pencarian."
           />
         ) : (
-          <div className={cn(manageDetailLayout.tableSurface, "overflow-x-auto")}>
-            <CourseAssignmentRosterTable
-              rows={filteredRosterRows}
-              buildSubmissionDetailHref={buildSubmissionDetailHref}
-              adminStatusLabels={useAdminChrome}
+          <div className={manageDetailLayout.tableSurface}>
+            <div className="overflow-x-auto">
+              <CourseAssignmentRosterTable
+                rows={pagedRosterRows}
+                buildSubmissionDetailHref={buildSubmissionDetailHref}
+                adminStatusLabels={useAdminChrome}
+              />
+            </div>
+            <TablePaginationFooter
+              page={currentPage}
+              totalPages={totalPages}
+              total={filteredRosterRows.length}
+              totalLabel="siswa"
+              pageSize={pageSize}
+              pageSizeOptions={[5, 10, 25, 50]}
+              onPageChange={setPage}
+              onPageSizeChange={(nextPageSize) => {
+                setPageSize(nextPageSize);
+                setPage(1);
+              }}
             />
           </div>
         )}

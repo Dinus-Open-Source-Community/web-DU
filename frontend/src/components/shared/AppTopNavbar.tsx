@@ -74,7 +74,7 @@ export function AppTopNavbar({
   onSignOut,
 }: AppTopNavbarProps) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { localSearch, courseBreadcrumb } = useNavbarSearch();
   const [query, setQuery] = useState("");
   const [isCommandOpen, setIsCommandOpen] = useState(false);
@@ -138,14 +138,17 @@ export function AppTopNavbar({
   const breadcrumbContext = useMemo(
     () =>
       courseBreadcrumb
-        ? { courseDetailLabel: courseBreadcrumb.label }
+        ? {
+            courseDetailLabel: courseBreadcrumb.label,
+            assignmentDetailLabel: courseBreadcrumb.assignmentLabel,
+          }
         : undefined,
     [courseBreadcrumb],
   );
 
   const breadcrumbs = useMemo(
-    () => buildDashboardBreadcrumbs(pathname, navItems, breadcrumbContext),
-    [pathname, navItems, breadcrumbContext],
+    () => buildDashboardBreadcrumbs(pathname, navItems, breadcrumbContext, search),
+    [pathname, search, navItems, breadcrumbContext],
   );
 
   const visibleBreadcrumbs =

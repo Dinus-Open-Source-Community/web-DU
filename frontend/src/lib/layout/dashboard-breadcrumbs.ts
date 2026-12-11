@@ -11,6 +11,8 @@ const COURSES_LIST_PATH = ROUTES.dashboardMenu.courses
 export type DashboardBreadcrumbContext = {
   /** Judul kursus untuk segmen `/dashboard/courses/:courseUid` */
   courseDetailLabel?: string
+  /** Judul tugas untuk segmen `/dashboard/courses/:courseUid/assignments/:lessonUid` */
+  assignmentDetailLabel?: string
 }
 
 const DASHBOARD_ROOT: DashboardBreadcrumb = {
@@ -29,6 +31,20 @@ const TAIL_SEGMENT_LABELS: Record<string, string> = {
 }
 
 const TAIL_SEGMENTS_TO_SKIP = new Set(['courses'])
+
+const COURSE_DETAIL_TAB_LABELS: Record<string, string> = {
+  overview: 'Ringkasan',
+  kurikulum: 'Kurikulum',
+  peserta: 'Peserta',
+  assignments: 'Tugas',
+  review: 'Ulasan',
+  mentor: 'Mentor',
+}
+
+function courseDetailTabLabel(search: string): string {
+  const tab = new URLSearchParams(search).get('tab')
+  return (tab && COURSE_DETAIL_TAB_LABELS[tab]) || COURSE_DETAIL_TAB_LABELS.overview
+}
 
 function extractCourseUidFromPath(pathname: string): string | null {
   const prefix = `${COURSES_LIST_PATH}/`
@@ -98,9 +114,11 @@ function tailBreadcrumbs(
   pathname: string,
   matchedPath: string,
   context?: DashboardBreadcrumbContext,
+  search = '',
 ): DashboardBreadcrumb[] {
   const remainder = pathname.slice(matchedPath.length).split('/').filter(Boolean)
   const crumbs: DashboardBreadcrumb[] = []
+  let coursePath: string | null = null
   let index = 0
 
   if (
@@ -109,17 +127,46 @@ function tailBreadcrumbs(
     isLikelyUid(remainder[0] ?? '')
   ) {
     const courseUid = remainder[0]!
-    const coursePath = `${matchedPath}/${courseUid}`
+    coursePath = `${matchedPath}/${courseUid}`
     const label = context?.courseDetailLabel?.trim() || 'Detail Kursus'
     crumbs.push({ label, path: coursePath })
     index = 1
+
+    // Tab detail kursus disimpan di query string, bukan segmen path.
+    if (remainder.length === 1) {
+      crumbs.push({ label: courseDetailTabLabel(search) })
+    }
   }
 
   for (; index < remainder.length; index += 1) {
     const segment = remainder[index]!
-    if (isLikelyUid(segment) || TAIL_SEGMENTS_TO_SKIP.has(segment)) continue
-    const label = TAIL_SEGMENT_LABELS[segment] ?? titleCaseSegment(segment)
-    crumbs.push({ label })
+    const tailLabel = TAIL_SEGMENT_LABELS[segment]
+
+    // Label dikenal harus dicek sebelum isLikelyUid: nama seperti
+    // "assignments" ikut cocok dengan pola UID.
+    if (tailLabel) {
+      crumbs.push({
+        label: tailLabel,
+        path:
+          segment === 'assignments' && coursePath
+            ? `${coursePath}?tab=assignments`
+            : undefined,
+      })
+      continue
+    }
+
+    if (TAIL_SEGMENTS_TO_SKIP.has(segment)) continue
+
+    if (isLikelyUid(segment)) {
+      const previousSegment = remainder[index - 1]
+      const assignmentLabel = context?.assignmentDetailLabel?.trim()
+      if (previousSegment === 'assignments' && assignmentLabel) {
+        crumbs.push({ label: assignmentLabel })
+      }
+      continue
+    }
+
+    crumbs.push({ label: titleCaseSegment(segment) })
   }
 
   return crumbs
@@ -129,6 +176,7 @@ export function buildDashboardBreadcrumbs(
   pathname: string,
   navItems: NavItem[],
   context?: DashboardBreadcrumbContext,
+  search = '',
 ): DashboardBreadcrumb[] {
   if (pathname === ROUTES.dashboard) {
     return [DASHBOARD_ROOT]
@@ -149,7 +197,7 @@ export function buildDashboardBreadcrumbs(
       return [DASHBOARD_ROOT, section]
     }
 
-    return [DASHBOARD_ROOT, section, ...tailBreadcrumbs(pathname, navMatch.path, context)]
+    return [DASHBOARD_ROOT, section, ...tailBreadcrumbs(pathname, navMatch.path, context, search)]
   }
 
   const courseUid = extractCourseUidFromPath(pathname)
@@ -157,7 +205,7 @@ export function buildDashboardBreadcrumbs(
     return [
       DASHBOARD_ROOT,
       { label: 'Kursus', path: COURSES_LIST_PATH },
-      ...tailBreadcrumbs(pathname, COURSES_LIST_PATH, context),
+      ...tailBreadcrumbs(pathname, COURSES_LIST_PATH, context, search),
     ]
   }
 
@@ -165,7 +213,11 @@ export function buildDashboardBreadcrumbs(
     .split('/')
     .filter(Boolean)
     .slice(1)
-    .filter((segment) => !isLikelyUid(segment) && !TAIL_SEGMENTS_TO_SKIP.has(segment))
+    .filter(
+      (segment) =>
+        TAIL_SEGMENT_LABELS[segment] ||
+        (!isLikelyUid(segment) && !TAIL_SEGMENTS_TO_SKIP.has(segment)),
+    )
     .map((segment) => ({
       label: TAIL_SEGMENT_LABELS[segment] ?? titleCaseSegment(segment),
     }))

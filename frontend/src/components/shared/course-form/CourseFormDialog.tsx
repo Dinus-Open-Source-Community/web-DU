@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select'
 import { CourseFormCoverField } from '@/components/shared/course-form/CourseFormCoverField'
 import { DynamicListField } from '@/components/shared/DynamicField'
+import { MATERIALIZE_FILE_ERROR_MESSAGE, materializeFile } from '@/lib/files/materialize-file'
 import type { CourseFormOptionsViewModel } from '@/lib/course-form/course-form-options-view-model'
 import { apiLevelToUi, COURSE_FORM_LEVELS, uiLevelToApi } from '@/lib/course-form/level'
 import { courseDetailToFormValues } from '@/lib/course-form/mappers'
@@ -109,8 +110,9 @@ export function CourseFormDialog({
     resetForm()
   }, [onOpenChange, resetForm])
 
-  const handleCoverChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
+  const handleCoverChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
     if (!file) return
 
     const validation = courseCoverFileSchema.safeParse(file)
@@ -118,20 +120,26 @@ export function CourseFormDialog({
       toast.error(
         getValidationMessage(validation.error, Message.course.coverInvalidType),
       )
-      event.target.value = ''
+      input.value = ''
       return
     }
 
-    setValues((current) => {
-      if (current.coverPreviewUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(current.coverPreviewUrl)
-      }
-      return {
-        ...current,
-        coverFile: validation.data,
-        coverPreviewUrl: URL.createObjectURL(validation.data),
-      }
-    })
+    try {
+      const prepared = await materializeFile(validation.data)
+      setValues((current) => {
+        if (current.coverPreviewUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(current.coverPreviewUrl)
+        }
+        return {
+          ...current,
+          coverFile: prepared,
+          coverPreviewUrl: URL.createObjectURL(prepared),
+        }
+      })
+    } catch {
+      input.value = ''
+      toast.error(MATERIALIZE_FILE_ERROR_MESSAGE)
+    }
   }, [])
 
   const handleSubmit = useCallback(

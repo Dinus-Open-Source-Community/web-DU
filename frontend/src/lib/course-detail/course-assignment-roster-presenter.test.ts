@@ -55,4 +55,25 @@ describe('buildAssignmentRoster', () => {
     expect(rows[0]?.status).toBe('submitted')
     expect(rows[0]?.student.student_name).toBe('Siti')
   })
+
+  it('mempertahankan urutan masukan saat sort dimatikan (daftar bertahap)', () => {
+    const rows = buildAssignmentRoster(
+      [student('uid-1', 'Zaki'), student('uid-2', 'Ani')],
+      [],
+      { sort: false },
+    )
+
+    expect(rows.map((row) => row.student.student_name)).toEqual(['Zaki', 'Ani'])
+  })
+
+  it('tidak menambahkan kiriman siswa di luar daftar saat diminta', () => {
+    const rows = buildAssignmentRoster(
+      [student('uid-1', 'Budi')],
+      [submission('uid-9', 'Siti')],
+      { includeUnlistedSubmissions: false },
+    )
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.student.student_name).toBe('Budi')
+  })
 })

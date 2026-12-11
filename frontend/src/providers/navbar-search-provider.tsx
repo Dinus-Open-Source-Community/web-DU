@@ -21,6 +21,7 @@ export type NavbarLocalSearch = {
 export type NavbarCourseBreadcrumb = {
   courseUid: string
   label: string
+  assignmentLabel?: string
 }
 
 type NavbarSearchContextValue = {

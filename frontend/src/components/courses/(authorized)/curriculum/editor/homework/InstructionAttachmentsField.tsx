@@ -13,6 +13,7 @@ import {
   isValidInstructionAttachmentUrl,
 } from '@/lib/course-edit/instruction-attachments'
 import { resolveActionError } from '@/lib/Message'
+import { materializeFile } from '@/lib/files/materialize-file'
 import type { LessonAssignmentInstructionAttachment } from '@/lib/types/lesson'
 import { uploadLessonAssignmentAttachment } from '@/services/lesson-assignment'
 
@@ -91,7 +92,8 @@ export function InstructionAttachmentsField({
 
     setUploadingIndex(index)
     try {
-      const uploaded = await uploadLessonAssignmentAttachment(file)
+      const prepared = await materializeFile(file)
+      const uploaded = await uploadLessonAssignmentAttachment(prepared)
       updateAttachment(index, {
         name: attachments[index]?.name.trim() || uploaded.name,
         url: uploaded.url,

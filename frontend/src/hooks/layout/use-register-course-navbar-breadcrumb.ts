@@ -15,6 +15,7 @@ function courseUidFromDashboardPath(pathname: string): string | null {
 export function useRegisterCourseNavbarBreadcrumb(
   courseUid: string | undefined,
   title: string | undefined,
+  assignmentLabel?: string,
 ) {
   const { pathname } = useLocation()
   const { registerCourseBreadcrumb } = useNavbarSearch()
@@ -23,9 +24,14 @@ export function useRegisterCourseNavbarBreadcrumb(
     const pathCourseUid = courseUidFromDashboardPath(pathname)
     const uid = courseUid?.trim() || pathCourseUid
     const label = title?.trim()
+    const normalizedAssignmentLabel = assignmentLabel?.trim() || undefined
 
     if (!uid || !label) return
 
-    return registerCourseBreadcrumb({ courseUid: uid, label })
-  }, [courseUid, title, pathname, registerCourseBreadcrumb])
+    return registerCourseBreadcrumb({
+      courseUid: uid,
+      label,
+      assignmentLabel: normalizedAssignmentLabel,
+    })
+  }, [courseUid, title, assignmentLabel, pathname, registerCourseBreadcrumb])
 }

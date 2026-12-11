@@ -4,7 +4,6 @@ import { ROUTES } from "./lib/routes.ts";
 import {
   DashboardAssignmentSubmissionDetailGateway,
   DashboardAssignmentSubmissionsGateway,
-  DashboardCourseAssignmentsGateway,
   DashboardCourseDetailGateway,
   DashboardCourseEditGateway,
   DashboardCoursesGateway,
@@ -417,13 +416,6 @@ const routeConfig: RouteConfig[] = [
     public: false,
     lazy: false,
     roles: ["admin", "super_admin", "mentor"],
-  },
-  {
-    path: ROUTES.dashboardMenu.courseAssignmentHub(":courseUid"),
-    element: <DashboardCourseAssignmentsGateway />,
-    public: false,
-    lazy: false,
-    roles: ["mentor", "admin", "super_admin"],
   },
   {
     path: ROUTES.admin.detailCourseAdmin(":courseUid"),

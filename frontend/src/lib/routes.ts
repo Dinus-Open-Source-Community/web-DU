@@ -42,8 +42,6 @@ export const dashboardMenu = {
   gallery: dash('gallery'),
   courseDetail: (courseUid: string) => dash('courses', courseUid),
   courseEdit: (courseUid: string) => dash('courses', courseUid, 'edit'),
-  /** Halaman ringkasan tugas per kursus (mentor). */
-  courseAssignmentHub: (courseUid: string) => dash('courses', courseUid, 'assignments'),
   assignmentSubmissions: (courseUid: string, lessonUid: string) =>
     dash('courses', courseUid, 'assignments', lessonUid),
   assignmentSubmissionDetail: (
@@ -108,7 +106,6 @@ export const ROUTES = {
     assignmentSubmissions: dashboardMenu.assignmentSubmissions,
     assignmentSubmissionDetail: dashboardMenu.assignmentSubmissionDetail,
     courseEditMentor: dashboardMenu.courseEdit,
-    assignments: dashboardMenu.courseAssignmentHub,
     reviewsAndQaPath: dashboardMenu.reviewsAndQa,
     redeemCodes: dashboardMenu.redeemCodes,
     reviewsAndQa: (courseUid?: string) =>

@@ -63,9 +63,11 @@ const RICH_TEXT_ALLOWED_ATTR = [
   'rel',
   'rowspan',
   'src',
+  'start',
   'style',
   'target',
   'title',
+  'type',
   'width',
 ] as const
 

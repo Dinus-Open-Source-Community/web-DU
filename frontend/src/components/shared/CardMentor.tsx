@@ -61,7 +61,7 @@ const CardMentor = ({
           <h3 className="line-clamp-2 text-sm font-bold leading-snug text-ink-900 transition-colors group-hover:text-ink-950 sm:text-[15px]">
             {data.title}
           </h3>
-          <p className="hidden line-clamp-2 text-xs font-normal leading-relaxed text-ink-500 sm:block">
+          <p className="line-clamp-2 max-sm:hidden text-xs font-normal leading-relaxed text-ink-500">
             {data.description || data.subtitle}
           </p>
         </div>

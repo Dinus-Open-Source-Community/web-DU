@@ -18,6 +18,7 @@ import {
   validateMediaUrl,
 } from '@/lib/tiptap-media'
 import { resolveSafeImageSrc } from '@/lib/security/safe-external-url'
+import { materializeFile } from '@/lib/files/materialize-file'
 import { cn } from '@/lib/utils'
 import { getValidationMessage, imageUploadFileSchema } from '@/lib/validator'
 import { resolveActionError } from '@/lib/Message'
@@ -129,7 +130,8 @@ export function TipTapMediaDialog({
     setIsUploading(true)
     setError(null)
     try {
-      const uploadedUrl = await uploadLessonAssignmentImage(validation.data)
+      const prepared = await materializeFile(validation.data)
+      const uploadedUrl = await uploadLessonAssignmentImage(prepared)
       setUrl(uploadedUrl)
     } catch (err) {
       setError(resolveActionError(err, 'Gagal mengunggah gambar'))

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { lessonAssignmentKeys } from '@/hooks/query-keys'
@@ -38,7 +38,17 @@ export function useCourseAssignmentRosterPage({
   students,
 }: UseCourseAssignmentRosterPageOptions): CourseAssignmentRosterPageViewModel {
   const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<AssignmentRosterStatusFilter>('all')
+
+  // Tunda filter pencarian agar daftar tidak dihitung ulang tiap ketukan.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setDebouncedSearchQuery(searchQuery.trim()),
+      300,
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [searchQuery])
 
   const lessonRef = useMemo(() => {
     const lessons = deriveLessonsFromModules(modules)
@@ -82,8 +92,8 @@ export function useCourseAssignmentRosterPage({
   )
 
   const filteredRosterRows = useMemo(() => {
-    return filterRosterBySearch(rosterRowsForStatus, searchQuery)
-  }, [rosterRowsForStatus, searchQuery])
+    return filterRosterBySearch(rosterRowsForStatus, debouncedSearchQuery)
+  }, [rosterRowsForStatus, debouncedSearchQuery])
 
   const buildSubmissionDetailHref = useCallback(
     (submissionUid: string) =>

@@ -13,6 +13,8 @@ import { RequiredMark } from '../ui/label'
 import { ConfirmDialog } from './ConfirmDialog'
 import { LessonQuizEditor } from './LessonQuizEditor'
 import { createMentorAssignment, updateMentorAssignment } from '@/lib/func/fungsi'
+import { blobToDataUrl } from '@/lib/files'
+import { MATERIALIZE_FILE_ERROR_MESSAGE, materializeFile } from '@/lib/files/materialize-file'
 import { ToPreviewHtmlFragment } from '../../lib/func/func'
 
 function isoToDatetimeLocalValue(iso: string): string {
@@ -158,18 +160,25 @@ export function CourseAssignmentDialog({
   }, [onOpenChange])
 
   const onPickInstructionFiles = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files?.length) return
-    for (const file of Array.from(files)) {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const url = typeof reader.result === 'string' ? reader.result : ''
-        if (!url) return
-        setInstructionAttachments((prev) => [...prev, { fileName: file.name, url, mime: file.type || undefined }])
-      }
-      reader.readAsDataURL(file)
-    }
+    const files = Array.from(e.target.files ?? [])
     e.target.value = ''
+    if (!files.length) return
+
+    void Promise.all(
+      files.map(async (file) => {
+        try {
+          const prepared = await materializeFile(file)
+          const url = await blobToDataUrl(prepared)
+          if (!url) return
+          setInstructionAttachments((prev) => [
+            ...prev,
+            { fileName: prepared.name, url, mime: prepared.type || undefined },
+          ])
+        } catch {
+          toast.error(MATERIALIZE_FILE_ERROR_MESSAGE)
+        }
+      }),
+    )
   }, [])
 
   const removeAttachment = useCallback((index: number) => {

@@ -8,13 +8,14 @@ import { useCourseAssignmentSubmissionDetailPage } from '@/hooks/course-detail/u
 import { useRegisterCourseNavbarBreadcrumb } from '@/hooks/layout/use-register-course-navbar-breadcrumb'
 import { useCourseDetailAdminAndMentor } from '@/hooks/use-course'
 import { useAdminAppSidebar } from '@/hooks/use-sidebar-user'
-import type { IModulesData, IMentorCourseStudent } from '@/lib/types/course'
+import type { IModulesData } from '@/lib/types/course'
 
 export default function AdminAssignmentSubmissionDetailPage() {
   const { courseUid, lessonUid, submissionUid } = useParams()
   const { role: shellRole, user: sidebarUser } = useAdminAppSidebar()
-  const { courseDetail, moduleCourse, userCourse, isLoading } = useCourseDetailAdminAndMentor(
+  const { courseDetail, moduleCourse, isLoading } = useCourseDetailAdminAndMentor(
     courseUid ?? '',
+    { includeStudents: false },
   )
 
   if (isLoading) {
@@ -45,7 +46,6 @@ export default function AdminAssignmentSubmissionDetailPage() {
         submissionUid={submissionUid}
         courseTitle={courseDetail.data.title}
         modules={(moduleCourse.data?.modules as IModulesData[]) ?? []}
-        students={userCourse.data?.enrollments ?? []}
       />
     </AppSidebarProvider>
   )
@@ -57,7 +57,6 @@ type AdminAssignmentSubmissionDetailContentProps = {
   submissionUid: string
   courseTitle: string
   modules: IModulesData[]
-  students: IMentorCourseStudent[]
 }
 
 function AdminAssignmentSubmissionDetailContent({
@@ -66,10 +65,7 @@ function AdminAssignmentSubmissionDetailContent({
   submissionUid,
   courseTitle,
   modules,
-  students,
 }: AdminAssignmentSubmissionDetailContentProps) {
-  useRegisterCourseNavbarBreadcrumb(courseUid, courseTitle)
-
   const view = useCourseAssignmentSubmissionDetailPage({
     courseUid,
     lessonUid,
@@ -77,8 +73,9 @@ function AdminAssignmentSubmissionDetailContent({
     role: 'admin',
     courseTitle,
     modules,
-    students,
   })
+
+  useRegisterCourseNavbarBreadcrumb(courseUid, courseTitle, view.assignment?.title)
 
   return <CourseAssignmentSubmissionDetailView view={view} />
 }

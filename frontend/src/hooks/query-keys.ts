@@ -10,6 +10,8 @@ export const courseKeys = {
   staffDetail: (uid: string) => ['courses', 'staff', uid] as const,
   students: (courseUid: string, params?: IQueryParamsPayload) =>
     ['course-students', courseUid, params] as const,
+  infiniteStudents: (courseUid: string, params?: IQueryParamsPayload) =>
+    ['course-students', 'infinite', courseUid, params] as const,
   candidateStudents: (courseUid: string, params?: IQueryParamsPayload) =>
     ['course-candidate-students', courseUid, params] as const,
   mentors: (courseUid: string, params?: IQueryParamsPayload) =>

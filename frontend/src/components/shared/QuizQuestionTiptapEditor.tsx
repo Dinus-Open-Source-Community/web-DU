@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { toRichTextEnvelope } from '@/lib/rich-text'
 import type { IRichTextEnvelope } from '@/lib/types/rich-text'
+import { materializeFile } from '@/lib/files/materialize-file'
 import { uploadLessonAssignmentImage } from '@/services/lesson-assignment'
 import { createTiptapCodeBlockExtension, TiptapProxyImage } from '@/lib/tiptap-extensions'
 import { cn } from '@/lib/utils'
@@ -100,7 +101,8 @@ export function QuizQuestionTiptapEditor({
     const results = await Promise.all(
       acceptedFiles.map(async (file) => {
         try {
-          return await uploadLessonAssignmentImage(file)
+          const prepared = await materializeFile(file)
+          return await uploadLessonAssignmentImage(prepared)
         } catch {
           return null
         }

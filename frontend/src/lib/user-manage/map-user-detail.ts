@@ -1,4 +1,9 @@
 import { formatLearningProgressLabel, toLearningProgressPercent } from '@/lib/learning/progress'
+import {
+  isValidHttpUrl,
+  SOCIAL_PLATFORM_OPTIONS,
+  type SocialLinkItem,
+} from '@/lib/profile/social-links'
 import { ROUTES } from '@/lib/routes'
 import type { EnrollmentStatus } from '@/lib/types/common/domain'
 import type { ManagedUserDetailApiResponse } from './user-detail-api-types'
@@ -168,12 +173,23 @@ function mapReviews(reviews: ManagedUserDetailApiResponse['course_reviews']): Ma
   }))
 }
 
+function mapSocialLinks(links?: SocialLinkItem[]): SocialLinkItem[] {
+  if (!links?.length) return []
+
+  return links.filter(
+    (link) =>
+      SOCIAL_PLATFORM_OPTIONS.some((option) => option.value === link.platform) &&
+      isValidHttpUrl(link.url),
+  )
+}
+
 export function mapManagedUserDetailProfile(data: ManagedUserDetailApiResponse): ManagedUserDetailProfile {
   return {
     uid: data.uid,
     name: data.name,
     email: data.email,
     avatar: data.avatar_url || DEFAULT_AVATAR,
+    socialLinks: mapSocialLinks(data.social_links),
     role: data.role,
     roleLabel: mapRoleLabel(data.role),
     isVerified: data.is_verified,

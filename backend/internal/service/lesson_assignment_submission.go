@@ -20,6 +20,14 @@ import (
 
 const maxLessonAssignmentSubmissionAttachmentBytes int64 = 5 * 1024 * 1024
 
+// Ruang tambahan untuk field teks, deskripsi file, dan boundary multipart.
+// Body request dibatasi sebelum parsing supaya file di atas 5 MiB ditolak dini.
+const maxLessonAssignmentSubmissionRequestBytes = maxLessonAssignmentSubmissionAttachmentBytes + (1 << 20)
+
+const lessonAssignmentSubmissionTooLargeMessage = "Ukuran file maksimal 5 MB."
+
+var errLessonAssignmentSubmissionTooLarge = errors.New(lessonAssignmentSubmissionTooLargeMessage)
+
 type submissionPayload struct {
 	PlainText       string
 	RichText        json.RawMessage
@@ -98,7 +106,7 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 
 	payload, perr := parseSubmissionUpsert(c)
 	if perr != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid request data", "data": nil, "error": perr.Error()})
+		writeSubmissionPayloadError(c, perr)
 		return
 	}
 
@@ -116,10 +124,6 @@ func CreateLessonAssignmentSubmissionFunc(c *gin.Context) {
 	fileURL := ""
 	origName := ""
 	if payload.File != nil {
-		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
-			return
-		}
 		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
@@ -250,7 +254,7 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 
 	payload, perr := parseSubmissionUpsert(c)
 	if perr != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid request data", "data": nil, "error": perr.Error()})
+		writeSubmissionPayloadError(c, perr)
 		return
 	}
 
@@ -277,10 +281,6 @@ func UpdateLessonAssignmentSubmissionFunc(c *gin.Context) {
 		newFileOriginalName = ""
 	}
 	if payload.File != nil {
-		if payload.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "File exceeds maximum size of 5MB", "data": nil, "error": nil})
-			return
-		}
 		urlStr, err := utils.UploadFileForUser(payload.File, bucket, user.Uid)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to upload file", "data": nil, "error": err.Error()})
@@ -594,7 +594,25 @@ func maxSubmissionAttempts(a *entity.LessonAssignment) int {
 	return 1 + *a.MaxResubmitCount
 }
 
+// writeSubmissionPayloadError membedakan body yang melewati batas (413) dari
+// payload tidak valid (400). Body kebesaran tidak diproses lebih lanjut.
+func writeSubmissionPayloadError(c *gin.Context, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) || errors.Is(err, errLessonAssignmentSubmissionTooLarge) {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{
+			"success": false,
+			"message": lessonAssignmentSubmissionTooLargeMessage,
+			"data":    nil,
+			"error":   nil,
+		})
+		return
+	}
+	c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid request data", "data": nil, "error": err.Error()})
+}
+
 func parseSubmissionUpsert(c *gin.Context) (*submissionPayload, error) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxLessonAssignmentSubmissionRequestBytes)
+
 	ct := c.GetHeader("Content-Type")
 	if strings.HasPrefix(ct, "multipart/form-data") {
 		if err := c.Request.ParseMultipartForm(12 << 20); err != nil {
@@ -617,6 +635,9 @@ func parseSubmissionUpsert(c *gin.Context) (*submissionPayload, error) {
 		}
 		fh, err := c.FormFile("file")
 		if err == nil {
+			if fh.Size > maxLessonAssignmentSubmissionAttachmentBytes {
+				return nil, errLessonAssignmentSubmissionTooLarge
+			}
 			p.File = fh
 		} else if err != http.ErrMissingFile {
 			return nil, err
@@ -717,7 +738,7 @@ func validateSubmissionAgainstAssignment(a *entity.LessonAssignment, p *submissi
 			return errors.New("Unggahan file tidak diizinkan untuk tugas ini.")
 		}
 		if p.File != nil && p.File.Size > maxLessonAssignmentSubmissionAttachmentBytes {
-			return errors.New("Ukuran file maksimal 5 MB.")
+			return errors.New(lessonAssignmentSubmissionTooLargeMessage)
 		}
 		hasPlain := len(strings.TrimSpace(p.PlainText)) > 0
 		hasRich := len(p.RichText) > 0 && string(p.RichText) != "null"

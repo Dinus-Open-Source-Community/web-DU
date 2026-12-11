@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import { Search } from "lucide-react";
+import type { UIEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,14 @@ type CourseAssignmentSubmissionStudentSidebarProps = {
   onSearchQueryChange: (query: string) => void;
   buildSubmissionDetailHref: (submissionUid: string) => string;
   isLoading?: boolean;
+  /** Masih ada siswa berikutnya di server. */
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 };
+
+/** Jarak (px) dari dasar daftar yang memicu muat halaman berikutnya. */
+const LOAD_MORE_THRESHOLD_PX = 80;
 
 export function CourseAssignmentSubmissionStudentSidebar({
   rows,
@@ -28,7 +36,18 @@ export function CourseAssignmentSubmissionStudentSidebar({
   onSearchQueryChange,
   buildSubmissionDetailHref,
   isLoading = false,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }: CourseAssignmentSubmissionStudentSidebarProps) {
+  const handleListScroll = (event: UIEvent<HTMLDivElement>) => {
+    if (!hasMore || isLoadingMore) return
+    const element = event.currentTarget
+    const distanceToBottom =
+      element.scrollHeight - element.scrollTop - element.clientHeight
+    if (distanceToBottom <= LOAD_MORE_THRESHOLD_PX) onLoadMore?.()
+  }
+
   return (
     <div className="flex min-h-0 w-full flex-col">
       <div className="space-y-2 border-b border-line-light px-4 py-4">
@@ -51,7 +70,7 @@ export function CourseAssignmentSubmissionStudentSidebar({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={handleListScroll}>
         {isLoading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -117,6 +136,15 @@ export function CourseAssignmentSubmissionStudentSidebar({
             })}
           </ul>
         )}
+
+        {isLoadingMore ? (
+          <p
+            className="px-4 py-3 text-center text-xs font-medium text-ink-500"
+            aria-live="polite"
+          >
+            Memuat siswa...
+          </p>
+        ) : null}
       </div>
     </div>
   );

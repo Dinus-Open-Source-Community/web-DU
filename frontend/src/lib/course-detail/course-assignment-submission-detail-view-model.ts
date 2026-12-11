@@ -23,6 +23,12 @@ export type CourseAssignmentSubmissionDetailPageViewModel = {
   sidebarRows: ICourseAssignmentRosterRow[]
   sidebarSearchQuery: string
   onSidebarSearchQueryChange: (query: string) => void
+  /** Initial load sidebar (siswa + status kiriman). */
+  isSidebarLoading: boolean
+  /** Masih ada halaman siswa berikutnya di server. */
+  sidebarHasMore: boolean
+  sidebarIsLoadingMore: boolean
+  onSidebarLoadMore: () => void
   buildSubmissionDetailHref: (submissionUid: string) => string
   isLoading: boolean
   isError: boolean

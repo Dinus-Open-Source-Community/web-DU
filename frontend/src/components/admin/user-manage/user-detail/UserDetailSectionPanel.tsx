@@ -5,6 +5,7 @@ import {
 } from '@/components/admin/user-manage/user-detail/UserDetailListCards'
 import { UserStatusBadge } from '@/components/admin/user-manage/UserStatusBadge'
 import { DataEmptyState } from '@/components/shared/DataEmptyState'
+import { socialPlatformLabel } from '@/lib/profile/social-links'
 import { userDetailLayout } from '@/lib/user-manage/user-detail-layout'
 import { getUserDetailEmptyState } from '@/lib/user-manage/user-detail-navigation'
 import type { UserDetailSectionItems } from '@/lib/user-manage/user-detail-navigation'
@@ -43,6 +44,30 @@ function UserDetailProfilePanel({ viewModel }: { viewModel: ManagedUserDetailVie
         <div className={`${userDetailLayout.fieldCard} sm:col-span-2`}>
           <dt className={userDetailLayout.fieldLabel}>Bergabung</dt>
           <dd className={userDetailLayout.fieldValue}>{profile.createdAtLabel}</dd>
+        </div>
+        <div className={`${userDetailLayout.fieldCard} sm:col-span-2`}>
+          <dt className={userDetailLayout.fieldLabel}>Media sosial</dt>
+          <dd className="mt-1.5">
+            {profile.socialLinks.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {profile.socialLinks.map((link) => (
+                  <li key={`${link.platform}-${link.id}`}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={link.url}
+                      className={`${userDetailLayout.metaChip} transition-colors hover:bg-paper-paper hover:text-ink-900`}
+                    >
+                      {socialPlatformLabel(link.platform)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={userDetailLayout.cardMeta}>Belum ada tautan media sosial.</p>
+            )}
+          </dd>
         </div>
       </dl>
     </div>

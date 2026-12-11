@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { lessonAssignmentKeys } from '@/hooks/query-keys'
+import { useInfiniteCourseStudents } from '@/hooks/use-course'
 import { useAuth } from '@/providers/auth-provider'
 import { useGradeLessonSubmission } from '@/hooks/use-lesson-submission-grade'
 import {
@@ -10,10 +11,7 @@ import {
   rosterRowKey,
   type StaffAssignmentRole,
 } from '@/lib/course-detail/course-assignment-navigation'
-import {
-  buildAssignmentRoster,
-  filterRosterBySearch,
-} from '@/lib/course-detail/course-assignment-roster-presenter'
+import { buildAssignmentRoster } from '@/lib/course-detail/course-assignment-roster-presenter'
 import type { CourseAssignmentSubmissionDetailPageViewModel } from '@/lib/course-detail/course-assignment-submission-detail-view-model'
 import {
   buildGradeDraftFromSubmission,
@@ -22,12 +20,15 @@ import {
 } from '@/lib/course-detail/staff-submission-grade-presenter'
 import type { StaffGraderDirectoryEntry } from '@/lib/course-detail/staff-grader-directory'
 import type { StaffSubmissionViewer } from '@/lib/course-detail/staff-submission-grader-presenter'
-import type { IMentorCourseStudent, IModulesData } from '@/lib/types/course'
+import type { IModulesData } from '@/lib/types/course'
 import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import { deriveLessonsFromModules } from '@/lib/course-detail/derive-lessons-from-modules'
 import { resolveActionError } from '@/lib/Message'
 import { fetchLessonAssignment } from '@/services/lesson-assignment-admin'
 import { fetchLessonAssignmentSubmissions } from '@/services/lesson-assignment-submission'
+
+const SIDEBAR_STUDENT_PAGE_SIZE = 20
+const SIDEBAR_SEARCH_DEBOUNCE_MS = 300
 
 type UseCourseAssignmentSubmissionDetailPageOptions = {
   courseUid: string
@@ -36,7 +37,6 @@ type UseCourseAssignmentSubmissionDetailPageOptions = {
   role: StaffAssignmentRole
   courseTitle: string
   modules: IModulesData[]
-  students: IMentorCourseStudent[]
   staffDirectory?: StaffGraderDirectoryEntry[]
 }
 
@@ -47,12 +47,21 @@ export function useCourseAssignmentSubmissionDetailPage({
   role,
   courseTitle,
   modules,
-  students,
   staffDirectory: staffDirectoryInput,
 }: UseCourseAssignmentSubmissionDetailPageOptions): CourseAssignmentSubmissionDetailPageViewModel {
   const { user } = useAuth()
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('')
+  const [debouncedSidebarSearchQuery, setDebouncedSidebarSearchQuery] = useState('')
   const [savingIntent, setSavingIntent] = useState<'score' | 'feedback' | null>(null)
+
+  // Pencarian nama siswa diproses di server; tunda agar tidak request tiap ketuk.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setDebouncedSidebarSearchQuery(sidebarSearchQuery.trim()),
+      SIDEBAR_SEARCH_DEBOUNCE_MS,
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [sidebarSearchQuery])
 
   const staffViewer = useMemo<StaffSubmissionViewer | null>(() => {
     if (!user) return null
@@ -96,15 +105,39 @@ export function useCourseAssignmentSubmissionDetailPage({
     retry: false,
   })
 
-  const rosterRows = useMemo(
-    () => buildAssignmentRoster(students, submissionsQuery.data ?? []),
-    [students, submissionsQuery.data],
-  )
+  // Sidebar memuat peserta per halaman (20) dan menambah saat scroll mentok.
+  const sidebarStudentsQuery = useInfiniteCourseStudents(courseUid, {
+    search: debouncedSidebarSearchQuery,
+    perPage: SIDEBAR_STUDENT_PAGE_SIZE,
+    enabled: Boolean(courseUid),
+  })
 
-  const sidebarRows = useMemo(
-    () => filterRosterBySearch(rosterRows, sidebarSearchQuery),
-    [rosterRows, sidebarSearchQuery],
-  )
+  const rosterRows = useMemo(() => {
+    const listedStudentUids = new Set(
+      sidebarStudentsQuery.enrollments.map((student) => student.student_uid),
+    )
+    const listedSubmissions = (submissionsQuery.data ?? []).filter(
+      (item) => item.student.uid && listedStudentUids.has(item.student.uid),
+    )
+
+    return buildAssignmentRoster(sidebarStudentsQuery.enrollments, listedSubmissions, {
+      sort: false,
+      includeUnlistedSubmissions: false,
+    })
+  }, [sidebarStudentsQuery.enrollments, submissionsQuery.data])
+
+  const {
+    hasNextPage: sidebarHasMore,
+    isFetchingNextPage: sidebarIsLoadingMore,
+    fetchNextPage: fetchNextSidebarPage,
+  } = sidebarStudentsQuery
+
+  const onSidebarLoadMore = useCallback(() => {
+    if (!sidebarHasMore || sidebarIsLoadingMore) return
+    void fetchNextSidebarPage()
+  }, [fetchNextSidebarPage, sidebarHasMore, sidebarIsLoadingMore])
+
+  const sidebarRows = rosterRows
 
   const submission = useMemo(
     () => submissionsQuery.data?.find((item) => item.uid === submissionUid) ?? null,
@@ -186,6 +219,10 @@ export function useCourseAssignmentSubmissionDetailPage({
     sidebarRows,
     sidebarSearchQuery,
     onSidebarSearchQueryChange: setSidebarSearchQuery,
+    isSidebarLoading: sidebarStudentsQuery.isLoading || submissionsQuery.isLoading,
+    sidebarHasMore: Boolean(sidebarHasMore),
+    sidebarIsLoadingMore,
+    onSidebarLoadMore,
     buildSubmissionDetailHref,
     isLoading: assignmentQuery.isLoading || submissionsQuery.isLoading,
     isError: assignmentQuery.isError || submissionsQuery.isError,

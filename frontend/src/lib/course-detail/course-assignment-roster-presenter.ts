@@ -34,7 +34,9 @@ function indexLatestSubmissionsByStudent(
 export function buildAssignmentRoster(
   students: IMentorCourseStudent[],
   submissions: ICourseStaffSubmission[],
+  options: { sort?: boolean; includeUnlistedSubmissions?: boolean } = {},
 ): ICourseAssignmentRosterRow[] {
+  const { sort = true, includeUnlistedSubmissions = true } = options
   const submissionByStudentUid = indexLatestSubmissionsByStudent(submissions)
 
   const rows: ICourseAssignmentRosterRow[] = students.map((student) => {
@@ -52,24 +54,30 @@ export function buildAssignmentRoster(
 
   // Kiriman tetap tampil walau daftar peserta sedang basi / siswa tidak ada di
   // daftar enrollment, supaya pengumpulan tidak terbaca "Belum ada jawaban".
+  // Daftar bertahap (infinite) mematikannya agar tidak menduplikasi baris saat
+  // halaman berikutnya dimuat.
   const listedStudentUids = new Set(students.map((student) => student.student_uid))
-  for (const [studentUid, submission] of submissionByStudentUid) {
-    if (listedStudentUids.has(studentUid)) continue
+  if (includeUnlistedSubmissions) {
+    for (const [studentUid, submission] of submissionByStudentUid) {
+      if (listedStudentUids.has(studentUid)) continue
 
-    rows.push({
-      student: {
-        enrollment_uid: `submission-${studentUid}`,
-        student_uid: studentUid,
-        student_name: submission.student.name,
-        student_avatar_url: submission.student.avatar_url,
-        enrolled_at: '',
-        progress: 0,
-        status: 'Aktif',
-      },
-      submission,
-      status: 'submitted',
-    })
+      rows.push({
+        student: {
+          enrollment_uid: `submission-${studentUid}`,
+          student_uid: studentUid,
+          student_name: submission.student.name,
+          student_avatar_url: submission.student.avatar_url,
+          enrolled_at: '',
+          progress: 0,
+          status: 'Aktif',
+        },
+        submission,
+        status: 'submitted',
+      })
+    }
   }
+
+  if (!sort) return rows
 
   return rows.sort((left, right) =>
     left.student.student_name.localeCompare(right.student.student_name, 'id'),

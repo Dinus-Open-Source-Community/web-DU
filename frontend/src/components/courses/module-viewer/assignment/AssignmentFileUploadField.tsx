@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { FileText, ImageIcon, Upload, Video, X } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -10,6 +10,7 @@ import {
   formatSubmissionFileMeta,
   revokeSubmissionFilePreviewUrl,
 } from '@/lib/lesson-assignment/submission-file-preview'
+import { MATERIALIZE_FILE_ERROR_MESSAGE, materializeFile } from '@/lib/files/materialize-file'
 import { MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES } from '@/lib/validator/common'
 import { cn } from '@/lib/utils'
 
@@ -39,20 +40,50 @@ export function AssignmentFileUploadField({
   onDescriptionChange,
 }: AssignmentFileUploadFieldProps) {
   const isDark = theme === 'dark'
+  const [isPreparing, setIsPreparing] = useState(false)
+  const fileReadSeq = useRef(0)
 
   const previewUrl = useMemo(() => createSubmissionFilePreviewUrl(file), [file])
   const fileMeta = file ? formatSubmissionFileMeta(file) : null
 
   const handleFilePicked = (event: ChangeEvent<HTMLInputElement>) => {
     const nextFile = event.target.files?.[0] ?? null
-    event.target.value = ''
+    const seq = ++fileReadSeq.current
 
-    if (nextFile && nextFile.size > MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES) {
+    if (!nextFile) {
+      event.target.value = ''
+      onFileChange(null)
+      return
+    }
+
+    if (nextFile.size > MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES) {
+      event.target.value = ''
       toast.error('Ukuran file maksimal 5 MB.')
       return
     }
 
-    onFileChange(nextFile)
+    // Baca byte file langsung di event change. File dari Google Drive di Chrome
+    // Android tidak bisa diunggah sebelum disalin ke objek File lokal.
+    setIsPreparing(true)
+    void materializeFile(nextFile)
+      .then((prepared) => {
+        if (fileReadSeq.current !== seq) return
+        if (prepared.size > MAX_LESSON_ASSIGNMENT_SUBMISSION_FILE_BYTES) {
+          toast.error('Ukuran file maksimal 5 MB.')
+          return
+        }
+        onFileChange(prepared)
+      })
+      .catch(() => {
+        if (fileReadSeq.current !== seq) return
+        onFileChange(null)
+        toast.error(MATERIALIZE_FILE_ERROR_MESSAGE)
+      })
+      .finally(() => {
+        if (fileReadSeq.current === seq) setIsPreparing(false)
+      })
+
+    event.target.value = ''
   }
 
   useEffect(() => {
@@ -136,7 +167,7 @@ export function AssignmentFileUploadField({
               isDark ? 'text-sky-300' : 'text-primary',
             )}
           >
-            Ganti file
+            {isPreparing ? 'Membaca file...' : 'Ganti file'}
             <input
               id="assignment-file-replace"
               type="file"
@@ -157,10 +188,12 @@ export function AssignmentFileUploadField({
         >
           <Upload className={cn('size-5', isDark ? 'text-zinc-400' : 'text-muted-foreground')} aria-hidden />
           <span className={cn('text-sm font-medium', isDark ? 'text-zinc-200' : 'text-foreground')}>
-            Pilih file untuk diunggah
+            {isPreparing ? 'Membaca file...' : 'Pilih file untuk diunggah'}
           </span>
           <span className={cn('text-xs', isDark ? 'text-zinc-500' : 'text-muted-foreground')}>
-            Gambar, PDF, video, atau dokumen lain · maks. 5 MB
+            {isPreparing
+              ? 'Menyiapkan file dari perangkat...'
+              : 'Gambar, PDF, video, atau dokumen lain · maks. 5 MB'}
           </span>
           <input
             id="assignment-file"

@@ -22,4 +22,13 @@ describe('SanitizedHtml code blocks', () => {
     expect(screen.getByText('safe')).toBeInTheDocument()
     expect(document.querySelector('script')).toBeNull()
   })
+
+  it('preserves ordered list start and type attributes', () => {
+    const { container } = render(
+      <SanitizedHtml html={'<ol start="3" type="a"><li>Satu</li></ol>'} />,
+    )
+    const list = container.querySelector('ol')
+    expect(list?.getAttribute('start')).toBe('3')
+    expect(list?.getAttribute('type')).toBe('a')
+  })
 })

@@ -22,6 +22,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { ScrapbookCard } from '@/components/landing/GallerySection'
 import { courseMasterLayout } from '@/lib/course-master/layout'
+import { blobToDataUrl } from '@/lib/files'
+import { MATERIALIZE_FILE_ERROR_MESSAGE, materializeFile } from '@/lib/files/materialize-file'
 import {
   EMPTY_GALLERY_FORM,
   validateDummyGalleryForm,
@@ -77,7 +79,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
     if (open) resetForm()
   }, [open, resetForm])
 
-  const handleFileChange = (file: File | undefined) => {
+  const handleFileChange = async (file: File | undefined) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
       toast.error('File harus berupa format gambar.')
@@ -87,17 +89,18 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
       toast.error('Ukuran berkas foto melebihi batas maksimal 5MB.')
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
+    try {
+      const prepared = await materializeFile(file)
+      const src = await blobToDataUrl(prepared)
       setValues((current) => ({
         ...current,
-        file,
-        src: String(reader.result ?? ''),
+        file: prepared,
+        src,
       }))
       toast.success('Gambar berhasil dimuat.')
+    } catch {
+      toast.error(MATERIALIZE_FILE_ERROR_MESSAGE)
     }
-    reader.onerror = () => toast.error('Gagal membaca berkas gambar.')
-    reader.readAsDataURL(file)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -195,7 +198,7 @@ export function GalleryFormDialog({ open, onOpenChange, mode, item, onSubmit }: 
                 accept="image/*"
                 className="hidden"
                 aria-label="Pilih berkas foto"
-                onChange={(event) => handleFileChange(event.target.files?.[0])}
+                onChange={(event) => void handleFileChange(event.target.files?.[0])}
               />
             </div>
 

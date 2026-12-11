@@ -6,6 +6,7 @@ import {
   useUpdateProfile,
   useUpdateProfilePhoto,
 } from '@/hooks/use-user'
+import { MATERIALIZE_FILE_ERROR_MESSAGE, materializeFile } from '@/lib/files/materialize-file'
 import type { IUserData } from '@/lib/types/user'
 import type { IAuthSessionUser } from '@/lib/types/auth'
 import {
@@ -53,7 +54,15 @@ export function useProfileSectionView({
         return
       }
 
-      await updatePhoto(validation.data)
+      let prepared: File
+      try {
+        prepared = await materializeFile(validation.data)
+      } catch {
+        onValidationError?.(MATERIALIZE_FILE_ERROR_MESSAGE)
+        return
+      }
+
+      await updatePhoto(prepared)
       await onAvatarUpdated?.()
       input.value = ''
     },

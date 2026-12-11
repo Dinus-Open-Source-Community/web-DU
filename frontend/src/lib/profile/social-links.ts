@@ -99,7 +99,7 @@ export function normalizeSocialUrl(raw: string): string {
   return `https://${trimmed}`
 }
 
-function isValidHttpUrl(url: string): boolean {
+export function isValidHttpUrl(url: string): boolean {
   try {
     const parsed = new URL(url)
     return parsed.protocol === 'http:' || parsed.protocol === 'https:'
