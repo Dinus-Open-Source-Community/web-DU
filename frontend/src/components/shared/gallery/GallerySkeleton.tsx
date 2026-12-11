@@ -66,16 +66,16 @@ function GalleryTableSkeleton({ count }: { count: number }) {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line-light bg-paper-paper text-xs font-bold uppercase tracking-wider text-ink-500">
             <tr>
-              <th scope="col" className="px-5 py-3.5">
+              <th scope="col" className="px-4 py-3.5 sm:px-5">
                 Foto
               </th>
-              <th scope="col" className="px-5 py-3.5">
+              <th scope="col" className="px-4 py-3.5 sm:px-5">
                 Caption Cerita
               </th>
-              <th scope="col" className="px-5 py-3.5">
+              <th scope="col" className="hidden px-5 py-3.5 md:table-cell">
                 Pembaruan
               </th>
-              <th scope="col" className="px-5 py-3.5 text-right">
+              <th scope="col" className="px-4 py-3.5 text-right sm:px-5">
                 Aksi
               </th>
             </tr>
@@ -83,20 +83,20 @@ function GalleryTableSkeleton({ count }: { count: number }) {
           <tbody className="divide-y divide-line-light">
             {Array.from({ length: count }).map((_, index) => (
               <tr key={index} aria-hidden>
-                <td className="px-5 py-3">
+                <td className="px-4 py-3 sm:px-5">
                   <Skeleton className="aspect-video w-20 rounded-lg" />
                 </td>
-                <td className="max-w-md px-5 py-3">
+                <td className="max-w-md px-4 py-3 sm:px-5">
                   <Skeleton className="h-4 w-full max-w-sm rounded-md" />
                 </td>
-                <td className="px-5 py-3">
+                <td className="hidden px-5 py-3 md:table-cell">
                   <Skeleton className="h-3 w-20 rounded-md" />
                 </td>
-                <td className="px-5 py-3">
+                <td className="px-4 py-3 sm:px-5">
                   <div className="flex items-center justify-end gap-1.5">
-                    <Skeleton className="h-8 w-24 rounded-lg" />
-                    <Skeleton className="h-8 w-16 rounded-lg" />
-                    <Skeleton className="h-8 w-9 rounded-lg" />
+                    <Skeleton className="size-11 rounded-lg lg:h-8 lg:w-24" />
+                    <Skeleton className="size-11 rounded-lg lg:h-8 lg:w-16" />
+                    <Skeleton className="size-11 rounded-lg lg:h-8 lg:w-9" />
                   </div>
                 </td>
               </tr>

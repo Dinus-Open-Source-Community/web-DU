@@ -30,7 +30,7 @@ export function TablePaginationFooter({
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 border-t border-line-light bg-paper-paper/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between',
+        'flex flex-col gap-4 border-t border-line-light bg-paper-paper/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5',
         className,
       )}
     >
@@ -54,7 +54,7 @@ export function TablePaginationFooter({
 
       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-4">
         {pageSize !== undefined && onPageSizeChange ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-ink-500">Tampilkan:</span>
             <div
               role="group"
@@ -70,7 +70,7 @@ export function TablePaginationFooter({
                     onClick={() => onPageSizeChange(size)}
                     aria-pressed={isActive}
                     className={cn(
-                      'flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs transition-colors',
+                      'flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs transition-colors sm:h-7 sm:min-w-7',
                       isActive
                         ? 'bg-brand-blue font-bold text-white shadow-none'
                         : 'font-semibold text-ink-500 hover:bg-paper-white hover:text-ink-800',
