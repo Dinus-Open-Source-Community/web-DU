@@ -41,7 +41,7 @@ const CardMentor = ({
       )}
     >
       {/* 1. Course Image Frame */}
-      <CourseCardCoverFrame className="relative h-36 sm:h-40 w-full shrink-0 overflow-hidden rounded-t-xl rounded-b-none border-b border-line-light aspect-auto">
+      <CourseCardCoverFrame className="relative h-24 w-full shrink-0 overflow-hidden rounded-t-xl rounded-b-none border-b border-line-light aspect-auto sm:h-32 lg:h-36">
         <CourseCardCover
           src={image}
           alt={data.title}
@@ -52,38 +52,38 @@ const CardMentor = ({
       </CourseCardCoverFrame>
 
       {/* 2. Content Body */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <div className="mb-2.5 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
+        <div className="mb-2 flex flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <CourseLevelLabel level={data.level as CourseApiLevel} compact />
             <AdminPublishStatusLabel published={isPublished} />
           </div>
-          <h3 className="line-clamp-2 text-sm font-bold leading-snug text-ink-900 transition-colors group-hover:text-ink-950 sm:text-[15px]">
+          <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-ink-900 transition-colors group-hover:text-ink-950 sm:text-sm">
             {data.title}
           </h3>
-          <p className="line-clamp-2 text-xs font-normal leading-relaxed text-ink-500">
+          <p className="line-clamp-1 text-[11px] font-normal leading-relaxed text-ink-500 sm:line-clamp-2 sm:text-xs">
             {data.description || data.subtitle}
           </p>
         </div>
 
         {/* 3. Stats and Actions */}
-        <div className="mt-auto space-y-2.5 border-t border-line-light pt-2.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-500">
+        <div className="mt-auto space-y-2 border-t border-line-light pt-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-ink-500 sm:text-xs">
             <div className="flex items-center gap-1 font-bold text-ink-900">
-              <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden />
+              <Star className="size-3 fill-amber-400 text-amber-400 sm:size-3.5" aria-hidden />
               <span className="tabular-nums">{formatCourseRatingLabel(data.rating)}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Users className="size-3.5 text-ink-400" aria-hidden />
+            <div className="flex items-center gap-1">
+              <Users className="size-3 text-ink-400 sm:size-3.5" aria-hidden />
               <span className="tabular-nums">{data.slot ?? 0} Slot</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <BookOpen className="size-3.5 text-ink-400" aria-hidden />
+            <div className="flex items-center gap-1">
+              <BookOpen className="size-3 text-ink-400 sm:size-3.5" aria-hidden />
               <span className="tabular-nums">{data.total_reviews ?? 0} Review</span>
             </div>
           </div>
 
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <div className="min-w-0 w-full sm:flex-1">
               {profiles.length > 0 ? (
                 <CourseCardProfiles profiles={profiles} compact showCount={false} />
@@ -100,7 +100,7 @@ const CardMentor = ({
                 <Button
                   asChild
                   size="sm"
-                  className="h-9 w-full shrink-0 rounded-sm border-2 border-ink-900/10 bg-primary px-3.5 text-xs font-semibold !text-white shadow-none transition-all hover:bg-brand-hover active:scale-[0.98] sm:w-auto"
+                  className="h-11 w-full shrink-0 rounded-sm border-2 border-ink-900/10 bg-primary px-3 text-[11px] font-semibold !text-white shadow-none transition-all hover:bg-brand-hover active:scale-[0.98] sm:h-9 sm:w-auto sm:px-3.5 sm:text-xs"
                 >
                   <Link to={detailHref} className="!text-white font-semibold">
                     Kelola Kursus
