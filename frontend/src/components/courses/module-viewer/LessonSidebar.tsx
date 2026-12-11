@@ -128,9 +128,9 @@ export function LessonSidebar({
 
       <Sheet open={isMobileOpen} onOpenChange={onMobileOpenChange}>
         <SheetContent
-          side="left"
+          side="right"
           className={cn(
-            'flex h-dvh w-full max-w-[348px] flex-col gap-0 overflow-hidden border-r p-0 sm:max-w-[348px] lg:hidden',
+            'flex h-dvh w-full max-w-[348px] flex-col gap-0 overflow-hidden border-l p-0 sm:max-w-[348px] lg:hidden',
             isDark ? 'border-zinc-800 bg-zinc-900 text-zinc-100' : 'border-line-light bg-paper-white text-ink-900',
           )}
         >

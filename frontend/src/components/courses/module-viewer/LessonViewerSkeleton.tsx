@@ -89,7 +89,6 @@ export function LessonViewerSkeleton({
       <LessonViewerHeader
         backHref={backHref}
         theme={theme}
-        onOpenSearch={noop}
         onOpenModules={noop}
       />
 
