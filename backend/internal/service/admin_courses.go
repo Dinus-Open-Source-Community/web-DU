@@ -28,7 +28,11 @@ func GetAdminCourseByIDFunc(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to resolve mentor courses", "data": nil, "error": err.Error()})
 			return
 		}
-		db = db.Where("uid IN ?", courseUIDs)
+		if len(courseUIDs) == 0 {
+			db = db.Where("status = ?", entity.CourseStatusActive)
+		} else {
+			db = db.Where("(status = ? OR uid IN ?)", entity.CourseStatusActive, courseUIDs)
+		}
 	}
 	if err := db.Preload("Modules", func(db *gorm.DB) *gorm.DB { return db.Order("order_index ASC") }).Preload("Category").Preload("ClassType").Preload("Mentor").Preload("Mentors").Preload("CreatedBy").Preload("CourseMentors").First(&course, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Course not found", "data": nil, "error": err.Error()})
@@ -40,21 +44,25 @@ func GetAdminCourseByIDFunc(c *gin.Context) {
 		return
 	}
 	var enrolled int64
-	if err := database.DB.Model(&entity.Enrollment{}).Where("course_uid = ?", course.Uid).Count(&enrolled).Error; err != nil {
+	if err := database.DB.Table("enrollments e").
+		Joins("JOIN users u ON u.uid = e.user_uid").
+		Where("e.course_uid = ? AND u.role = ?", course.Uid, entity.StudentRole).
+		Count(&enrolled).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to count course enrollments", "data": nil, "error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Course retrieved successfully", "data": courseDetailResponse(course, reviews, int(enrolled)), "error": nil})
 }
 
-// GetAdminCoursesFunc returns a paginated course list for staff (admin/super_admin
-// see all courses including DRAFT; mentor sees only assigned courses).
+// GetAdminCoursesFunc returns a paginated course list for staff. Admin/super_admin
+// see all courses including DRAFT; mentors see every ACTIVE course plus the
+// courses assigned to them in any status.
 //
 // Unlike the public GET /courses (ACTIVE only), this endpoint does NOT hardcode
 // status — pass ?status=DRAFT|ACTIVE|"TIDAK ACTIVE" or omit for all statuses.
 //
 // @Summary      Get courses for admin/mentor (staff)
-// @Description  Paginated course list with optional status/title/category/type/level filters. Admin sees all courses; mentor sees only assigned courses.
+// @Description  Paginated course list with optional status/title/category/type/level filters. Admin sees all courses; mentor sees ACTIVE catalog plus assigned courses.
 // @Tags         Admin
 // @Accept       json
 // @Produce      json
@@ -99,7 +107,8 @@ func GetAdminCoursesFunc(c *gin.Context) {
 	db := database.DB.Model(&entity.Course{})
 	db = applyCourseListFilters(db, c)
 
-	// Mentor hanya melihat kursus yang ditugaskan kepadanya.
+	// Mentor melihat seluruh kursus ACTIVE (katalog) + kursus yang ditugaskan
+	// kepadanya dalam status apa pun (termasuk DRAFT).
 	if !hasAdminAccess(user.Role) {
 		courseUIDs, err := mentorAssignedCourseUIDs(user.Uid)
 		if err != nil {
@@ -112,9 +121,9 @@ func GetAdminCoursesFunc(c *gin.Context) {
 			return
 		}
 		if len(courseUIDs) == 0 {
-			db = db.Where("1 = 0")
+			db = db.Where("status = ?", entity.CourseStatusActive)
 		} else {
-			db = db.Where("uid IN ?", courseUIDs)
+			db = db.Where("(status = ? OR uid IN ?)", entity.CourseStatusActive, courseUIDs)
 		}
 	}
 

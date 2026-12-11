@@ -72,6 +72,48 @@ export async function fetchAdminCourses(params?: IQueryParamsPayload) {
   return unwrapApiResponse(response.data, 'Gagal mengambil daftar kursus')
 }
 
+const ADMIN_COURSES_MAX_PER_PAGE = 100
+
+/** Ambil seluruh halaman daftar kursus staff (BE max `per_page` = 100). */
+export async function fetchAllAdminCourses(
+  params?: IQueryParamsPayload,
+): Promise<ICourseListResponse> {
+  const firstPage = await fetchAdminCourses({
+    ...params,
+    page: 1,
+    per_page: ADMIN_COURSES_MAX_PER_PAGE,
+  })
+
+  const totalPages = Math.max(firstPage.meta.total_pages, 1)
+  if (totalPages <= 1) return firstPage
+
+  const courses = [...firstPage.courses]
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    try {
+      const nextPage = await fetchAdminCourses({
+        ...params,
+        page,
+        per_page: ADMIN_COURSES_MAX_PER_PAGE,
+      })
+      courses.push(...nextPage.courses)
+    } catch {
+      break
+    }
+  }
+
+  return {
+    courses,
+    meta: {
+      ...firstPage.meta,
+      current_page: 1,
+      per_page: courses.length,
+      total: courses.length,
+      total_pages: 1,
+    },
+  }
+}
+
 export async function fetchCourseByUid(uid: string) {
   const validatedUid = parseCourseUidParam(uid)
   const response = await api.get<IResponse<IDetailCourseResponse>>(
@@ -185,6 +227,46 @@ export async function fetchCourseStudents(courseUid: string, params?: IQueryPara
     API_ROUTES.courses.getStudentsByUid(courseUid, params),
   )
   return unwrapApiResponse(response.data, 'Gagal mengambil peserta kursus')
+}
+
+const COURSE_STUDENTS_MAX_PER_PAGE = 100
+
+/** Ambil seluruh halaman peserta kursus (BE max `per_page` = 100). */
+export async function fetchAllCourseStudents(
+  courseUid: string,
+): Promise<ICourseStudentListResponse> {
+  const firstPage = await fetchCourseStudents(courseUid, {
+    page: 1,
+    per_page: COURSE_STUDENTS_MAX_PER_PAGE,
+  })
+
+  const totalPages = Math.max(firstPage.meta.total_pages, 1)
+  if (totalPages <= 1) return firstPage
+
+  const enrollments = [...(firstPage.enrollments ?? [])]
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    try {
+      const nextPage = await fetchCourseStudents(courseUid, {
+        page,
+        per_page: COURSE_STUDENTS_MAX_PER_PAGE,
+      })
+      enrollments.push(...(nextPage.enrollments ?? []))
+    } catch {
+      break
+    }
+  }
+
+  return {
+    enrollments,
+    meta: {
+      ...firstPage.meta,
+      current_page: 1,
+      per_page: enrollments.length,
+      total: enrollments.length,
+      total_pages: 1,
+    },
+  }
 }
 
 export async function fetchCourseMentors(courseUid: string, params?: IQueryParamsPayload) {

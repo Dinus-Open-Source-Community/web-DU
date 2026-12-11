@@ -7,7 +7,7 @@ import { resolveActionError } from '@/lib/Message'
 
 export default function MentorCoursesPage() {
   const sidebarUser = useSidebarUser('mentor')
-  const { courses, error, isError, isLoading, refetch } = useMentorCourses()
+  const { courses, assignedCourseUids, error, isError, isLoading, refetch } = useMentorCourses()
 
   return (
     <MentorAppPageShell layout="content" user={sidebarUser}>
@@ -17,7 +17,12 @@ export default function MentorCoursesPage() {
           onRetry={() => void refetch()}
         />
       ) : (
-        <ManageCourseSection role="mentor" data={courses} isLoading={isLoading} />
+        <ManageCourseSection
+          role="mentor"
+          data={courses}
+          assignedCourseUids={assignedCourseUids}
+          isLoading={isLoading}
+        />
       )}
     </MentorAppPageShell>
   )

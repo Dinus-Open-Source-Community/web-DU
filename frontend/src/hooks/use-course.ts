@@ -17,6 +17,7 @@ import { useProtectedFileMap } from '@/hooks/files/use-protected-file-map'
 import { normalizeAvatarDisplayUrl } from '@/lib/files/avatar-display-url'
 import {
   fetchAdminCourses,
+  fetchAllAdminCourses,
   fetchAdminCourseByUid,
   fetchCourseByUid,
   fetchCourseCandidateStudents,
@@ -25,6 +26,7 @@ import {
   fetchCourses,
   fetchCourseProgress,
   fetchCourseStudents,
+  fetchAllCourseStudents,
   fetchCourseMentors,
   fetchCourseTypes,
   stripLessonsFromModules,
@@ -35,6 +37,8 @@ import { useModulesByCourse } from './use-modules'
 
 type UseCoursesOptions = {
   enabled?: boolean
+  /** Ambil seluruh halaman list, bukan hanya halaman pertama. */
+  all?: boolean
 }
 
 export function useCourses(
@@ -72,14 +76,15 @@ export function useCourses(
   }
 }
 
-/** Staff course list (admin: all statuses incl. DRAFT; mentor: assigned only). */
+/** Staff course list (admin: all statuses incl. DRAFT; mentor: catalog + assigned). */
 export function useAdminCourses(
   params?: IQueryParamsPayload,
   options: UseCoursesOptions = {},
 ) {
   const query = useQuery({
-    queryKey: courseKeys.adminList(params),
-    queryFn: () => fetchAdminCourses(params),
+    queryKey: courseKeys.adminList(options.all ? { ...params, all: true } : params),
+    queryFn: () =>
+      options.all ? fetchAllAdminCourses(params) : fetchAdminCourses(params),
     enabled: options.enabled,
   })
 
@@ -216,12 +221,17 @@ export function useCourseTypes(params?: IQueryParamsPayload, options: { enabled?
 export function useCourseStudents(
   courseUid: string,
   params?: IQueryParamsPayload,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; all?: boolean } = {},
 ) {
   const query = useQuery({
-    queryKey: courseKeys.students(courseUid, params),
+    queryKey: options.all
+      ? courseKeys.allStudents(courseUid)
+      : courseKeys.students(courseUid, params),
     enabled: !!courseUid && (options.enabled ?? true),
-    queryFn: () => fetchCourseStudents(courseUid, params),
+    queryFn: () =>
+      options.all
+        ? fetchAllCourseStudents(courseUid)
+        : fetchCourseStudents(courseUid, params),
   })
 
   const imageReferences = useMemo(

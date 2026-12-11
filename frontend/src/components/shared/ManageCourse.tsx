@@ -32,7 +32,7 @@ const EMPTY_FILTER_COPY: Record<
   Semua: {
     title: 'Belum ada kursus',
     descriptionAdmin: 'Buat kursus baru untuk mengisi katalog.',
-    descriptionMentor: 'Belum ada kursus di daftar Anda.',
+    descriptionMentor: 'Belum ada kursus yang tersedia.',
   },
   Aktif: {
     title: 'Tidak ada kursus aktif',
@@ -60,6 +60,8 @@ type CourseManagementSectionProps = {
   createCourse?: CreateCourseActions
   createOpen?: boolean
   onCreateOpenChange?: (open: boolean) => void
+  /** UID kursus yang diajar mentor saat ini; kursus lain ditampilkan sebagai pratinjau. */
+  assignedCourseUids?: ReadonlySet<string>
 }
 
 export default function ManageCourseSection({
@@ -70,6 +72,7 @@ export default function ManageCourseSection({
   createCourse,
   createOpen: controlledCreateOpen,
   onCreateOpenChange,
+  assignedCourseUids,
 }: CourseManagementSectionProps) {
   const isAdmin = role === 'admin'
   const [activeFilter, setActiveFilter] = useState<CourseFilter>('Semua')
@@ -121,7 +124,7 @@ export default function ManageCourseSection({
             subtitle={
               isAdmin
                 ? 'Kelola kursus platform: buat, atur, dan hapus kursus.'
-                : 'Kelola modul, lesson, dan peserta pada kursus yang Anda bimbing.'
+                : 'Kelola kursus yang Anda bimbing dan pratinjau kurikulum kursus lainnya.'
             }
             className="mb-0 space-y-2"
           />
@@ -160,13 +163,22 @@ export default function ManageCourseSection({
         ) : filteredCourses.length > 0 ? (
           <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
             <div className="grid grid-cols-2 gap-3 p-3 sm:gap-5 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
-              {paginatedCourses.map((c) => (
-                <CardMentor
-                  key={c.uid}
-                  data={c}
-                  detailHref={ROUTES.dashboardMenu.courseDetail(c.uid)}
-                />
-              ))}
+              {paginatedCourses.map((c) => {
+                const isAssigned = assignedCourseUids?.has(c.uid) ?? true
+
+                return (
+                  <CardMentor
+                    key={c.uid}
+                    data={c}
+                    detailHref={
+                      isAssigned
+                        ? ROUTES.dashboardMenu.courseDetail(c.uid)
+                        : ROUTES.viewModuleAndLessons(c.uid)
+                    }
+                    detailLabel={isAssigned ? 'Kelola Kursus' : 'Pratinjau'}
+                  />
+                )
+              })}
             </div>
             <TablePaginationFooter
               page={currentPage}

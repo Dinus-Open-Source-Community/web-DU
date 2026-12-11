@@ -28,6 +28,7 @@ type CourseAssignmentHubProps = {
   role: StaffAssignmentRole
   modules: IModulesData[]
   students: IMentorCourseStudent[]
+  totalStudents: number
   /** Hanya muat data saat tab Tugas benar-benar aktif. */
   enabled?: boolean
 }
@@ -41,10 +42,11 @@ export function CourseAssignmentHub({
   role,
   modules,
   students,
+  totalStudents,
   enabled = true,
 }: CourseAssignmentHubProps) {
   const queryClient = useQueryClient()
-  const view = useCourseDetailAssignmentsView({ courseUid, role, students, enabled })
+  const view = useCourseDetailAssignmentsView({ courseUid, role, students, totalStudents, enabled })
 
   const lessonOptions = useMemo(() => deriveLessonsFromModules(modules), [modules])
 

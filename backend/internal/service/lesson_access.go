@@ -58,8 +58,17 @@ func canManageCourseByRole(user entity.User, courseUID uuid.UUID) (bool, error) 
 }
 
 func canReadCourseByRole(user entity.User, courseUID uuid.UUID) (bool, error) {
-	if hasAdminAccess(user.Role) || user.Role == entity.MentorRole {
+	if hasAdminAccess(user.Role) {
 		return canManageCourseByRole(user, courseUID)
+	}
+	if user.Role == entity.MentorRole {
+		allowed, err := canManageCourseByRole(user, courseUID)
+		if err != nil || allowed {
+			return allowed, err
+		}
+		// Mentor boleh membaca isi kursus ACTIVE lain untuk pratinjau,
+		// tanpa hak kelola (aksi tulis tetap dicek terpisah).
+		return courseIsActive(courseUID)
 	}
 	if user.Role != entity.StudentRole || user.Uid == uuid.Nil {
 		return false, nil

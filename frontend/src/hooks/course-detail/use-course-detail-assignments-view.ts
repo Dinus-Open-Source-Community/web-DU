@@ -22,6 +22,7 @@ type UseCourseDetailAssignmentsViewOptions = {
   courseUid: string
   role: StaffAssignmentRole
   students: IMentorCourseStudent[]
+  totalStudents: number
   enabled?: boolean
 }
 
@@ -29,6 +30,7 @@ export function useCourseDetailAssignmentsView({
   courseUid,
   role,
   students,
+  totalStudents,
   enabled = true,
 }: UseCourseDetailAssignmentsViewOptions): CourseDetailAssignmentsViewModel {
   const queryClient = useQueryClient()
@@ -62,9 +64,9 @@ export function useCourseDetailAssignmentsView({
   }, [activeTaskFilter, searchQuery])
 
   const itemsForTaskType = useMemo(() => {
-    const overviewItems = toAssignmentOverviewItems(sources, role, courseUid, students)
+    const overviewItems = toAssignmentOverviewItems(sources, role, courseUid, students, totalStudents)
     return overviewItems.filter((item) => item.taskType === activeTaskFilter)
-  }, [courseUid, role, sources, students, activeTaskFilter])
+  }, [courseUid, role, sources, students, totalStudents, activeTaskFilter])
 
   const assignmentItems = useMemo(() => {
     const normalizedSearch = deferredSearchQuery.trim().toLowerCase()

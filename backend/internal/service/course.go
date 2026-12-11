@@ -314,12 +314,10 @@ func PostAdminCourseFunc(c *gin.Context) {
 }
 
 func multipartFormHas(c *gin.Context, key string) bool {
-	if c.Request.MultipartForm != nil {
-		if _, ok := c.Request.MultipartForm.Value[key]; ok {
-			return true
-		}
-	}
-	return c.Request.PostForm.Has(key)
+	// GetPostForm memicu parsing multipart; membaca c.Request.MultipartForm
+	// langsung sebelum parsing selalu kosong sehingga semua field terlewat.
+	_, ok := c.GetPostForm(key)
+	return ok
 }
 
 // @Summary      Update course (Super Admin / Admin)

@@ -17,6 +17,8 @@ interface CardMentorProps {
   data: ICourseItem
   onStatusClick?: (uid: string) => void
   detailHref?: string
+  /** Label tombol aksi utama; default "Kelola Kursus". */
+  detailLabel?: string
   /** Opsional: kompatibilitas mundur prop adminStatusLabel */
   adminStatusLabel?: boolean
   className?: string
@@ -26,6 +28,7 @@ const CardMentor = ({
   data,
   onStatusClick,
   detailHref,
+  detailLabel = 'Kelola Kursus',
   className,
 }: CardMentorProps) => {
   const profiles = resolveCourseProfiles(data)
@@ -103,7 +106,7 @@ const CardMentor = ({
                   className="h-9 w-full shrink-0 rounded-sm border-2 border-ink-900/10 bg-primary px-3.5 text-xs font-semibold !text-white shadow-none transition-all hover:bg-brand-hover active:scale-[0.98] sm:w-auto"
                 >
                   <Link to={detailHref} className="!text-white font-semibold">
-                    Kelola Kursus
+                    {detailLabel}
                   </Link>
                 </Button>
               )}

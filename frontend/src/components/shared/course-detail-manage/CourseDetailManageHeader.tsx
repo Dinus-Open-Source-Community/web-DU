@@ -86,7 +86,7 @@ export function HeaderActionButtons({
         variant="outline"
         className={cn(manageDetailLayout.actionButton, compact && 'flex-1')}
       >
-        <Link to={previewHref} target="_blank">
+        <Link to={previewHref}>
           <Eye className="mr-2 size-4 opacity-70" aria-hidden />
           Pratinjau
         </Link>

@@ -14,6 +14,7 @@ export type CourseDetailManageViewModel = {
   curriculumEditNavigationState: CourseEditNavigationState
   modules: IModulesData[]
   dataStudents: IMentorCourseStudent[]
+  totalStudents: number
   editOpen: boolean
   onEditOpenChange: (open: boolean) => void
   isConfirmOpen: boolean

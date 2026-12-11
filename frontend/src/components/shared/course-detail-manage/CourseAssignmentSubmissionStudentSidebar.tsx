@@ -70,7 +70,11 @@ export function CourseAssignmentSubmissionStudentSidebar({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={handleListScroll}>
+      <div
+        data-lenis-prevent
+        className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
+        onScroll={handleListScroll}
+      >
         {isLoading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }).map((_, index) => (

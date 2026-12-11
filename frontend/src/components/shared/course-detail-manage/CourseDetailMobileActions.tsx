@@ -50,7 +50,7 @@ export function CourseDetailMobileActions({
           ) : null}
 
           <Button asChild variant="outline" className={cn(manageDetailLayout.actionButton, 'w-full px-3')}>
-            <Link to={previewHref} target="_blank" rel="noreferrer">
+            <Link to={previewHref}>
               <Eye className="mr-1.5 size-4 opacity-70" aria-hidden />
               Pratinjau
             </Link>

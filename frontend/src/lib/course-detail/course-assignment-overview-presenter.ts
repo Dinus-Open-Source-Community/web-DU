@@ -45,6 +45,7 @@ export function toAssignmentOverviewItems(
   role: StaffAssignmentRole,
   courseUid: string,
   students: IMentorCourseStudent[],
+  totalStudents = students.length,
 ): CourseAssignmentOverviewItem[] {
   return sources.map((source) => {
     const submittedStudentUids = new Set(
@@ -64,7 +65,7 @@ export function toAssignmentOverviewItems(
       assignmentTitle: source.assignmentTitle,
       taskType: source.taskType,
       submissionCount,
-      totalStudents: students.length,
+      totalStudents,
       pendingGradingCount: countPendingGrading(source),
       participants,
       isParticipantsLoading: source.isSubmissionsLoading,

@@ -46,6 +46,7 @@ type CourseDetailOverviewTabProps = {
   modules: IModulesData[]
   courseUid: string
   students: IMentorCourseStudent[]
+  totalStudents: number
   isAdmin: boolean
   isPublished: boolean
   overviewDataEnabled: boolean
@@ -79,6 +80,7 @@ export function CourseDetailOverviewTab({
   modules,
   courseUid,
   students,
+  totalStudents,
   isAdmin,
   isPublished,
   overviewDataEnabled,
@@ -94,7 +96,7 @@ export function CourseDetailOverviewTab({
     courseUid,
     overviewDataEnabled,
   )
-  const assignmentSummary = summarizeAssignments(assignments, students.length)
+  const assignmentSummary = summarizeAssignments(assignments, totalStudents)
 
   const ratingLabel = hasPublishedCourseReviews(course.total_reviews)
     ? formatCourseRatingLabel(course.rating)
@@ -117,7 +119,7 @@ export function CourseDetailOverviewTab({
 
       <div className="flex flex-col gap-6 sm:gap-8 lg:order-1">
         <div className={manageDetailLayout.statGrid}>
-          <StatItem label="Peserta" value={students.length} accentClassName={nextAccent()} />
+          <StatItem label="Peserta" value={totalStudents} accentClassName={nextAccent()} />
           <StatItem label="Modul" value={moduleCount} accentClassName={nextAccent()} />
           <StatItem label="Lesson" value={lessonCount} accentClassName={nextAccent()} />
           <StatItem
@@ -204,7 +206,7 @@ export function CourseDetailOverviewTab({
                     <li key={assignment.lessonUid} className="py-3 first:pt-0">
                       <p className="text-sm font-semibold text-ink-900">{assignment.title}</p>
                       <p className="text-xs text-ink-500">
-                        {assignment.moduleTitle} · {assignment.submissionCount}/{students.length} terkumpul
+                        {assignment.moduleTitle} · {assignment.submissionCount}/{totalStudents} terkumpul
                       </p>
                     </li>
                   ))}
@@ -227,7 +229,7 @@ export function CourseDetailOverviewTab({
           tabLabel="Lihat semua peserta"
           onNavigateToTab={onNavigateToTab}
         >
-          {students.length === 0 ? (
+          {totalStudents === 0 ? (
             <OverviewEmpty>Belum ada peserta yang terdaftar.</OverviewEmpty>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
@@ -252,9 +254,9 @@ export function CourseDetailOverviewTab({
               ))}
             </ul>
           )}
-          {students.length > previewStudents.length ? (
+          {totalStudents > previewStudents.length ? (
             <p className="mt-3 text-xs font-medium text-ink-500">
-              +{students.length - previewStudents.length} peserta lainnya
+              +{totalStudents - previewStudents.length} peserta lainnya
             </p>
           ) : null}
         </CourseDetailOverviewSection>

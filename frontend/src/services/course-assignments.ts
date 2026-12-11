@@ -48,3 +48,43 @@ export async function fetchCourseAssignments(
     return mapCourseAssignmentsResponse(data)
   }, 'Gagal mengambil daftar tugas kursus')
 }
+
+const COURSE_ASSIGNMENTS_MAX_PER_PAGE = 100
+
+/** Ambil seluruh halaman tugas kursus (BE max `per_page` = 100). */
+export async function fetchAllCourseAssignments(
+  courseUid: string,
+): Promise<CourseAssignmentsListResponse> {
+  const firstPage = await fetchCourseAssignments(courseUid, {
+    page: 1,
+    per_page: COURSE_ASSIGNMENTS_MAX_PER_PAGE,
+  })
+
+  const totalPages = Math.max(firstPage.meta.total_pages, 1)
+  if (totalPages <= 1) return firstPage
+
+  const assignments = [...firstPage.assignments]
+
+  for (let page = 2; page <= totalPages; page += 1) {
+    try {
+      const nextPage = await fetchCourseAssignments(courseUid, {
+        page,
+        per_page: COURSE_ASSIGNMENTS_MAX_PER_PAGE,
+      })
+      assignments.push(...nextPage.assignments)
+    } catch {
+      break
+    }
+  }
+
+  return {
+    assignments,
+    meta: {
+      ...firstPage.meta,
+      current_page: 1,
+      per_page: assignments.length,
+      total: assignments.length,
+      total_pages: 1,
+    },
+  }
+}

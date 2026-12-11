@@ -57,6 +57,7 @@ export function useCourseDetailManageView({
 
   const isPublished = course ? isCoursePublished(course) : false
   const isArchived = course?.status?.trim().toUpperCase() !== 'ACTIVE'
+  const totalStudents = course?.enrolled_count ?? dataStudents.length
   const editHref = ROUTES.dashboardMenu.courseEdit(courseUid)
   const previewHref = ROUTES.viewModuleAndLessons(courseUid)
   const curriculumEditNavigationState = useMemo(
@@ -137,6 +138,7 @@ export function useCourseDetailManageView({
     curriculumEditNavigationState,
     modules: dataModules ?? course.modules ?? [],
     dataStudents,
+    totalStudents,
     editOpen,
     onEditOpenChange: setEditOpen,
     isConfirmOpen,

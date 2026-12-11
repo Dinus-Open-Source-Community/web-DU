@@ -33,6 +33,7 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
     curriculumEditNavigationState,
     modules,
     dataStudents,
+    totalStudents,
     editOpen,
     onEditOpenChange,
     isConfirmOpen,
@@ -94,6 +95,7 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
               modules={modules}
               courseUid={courseUid}
               students={dataStudents}
+              totalStudents={totalStudents}
               isAdmin={isAdmin}
               isPublished={isPublished}
               overviewDataEnabled={activeTab === 'overview' || activeTab === 'assignments'}
@@ -124,6 +126,7 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
               courseUid={courseUid}
               role={isAdmin ? 'admin' : 'mentor'}
               students={dataStudents}
+              totalStudents={totalStudents}
               modules={modules}
             />
           </TabsContent>

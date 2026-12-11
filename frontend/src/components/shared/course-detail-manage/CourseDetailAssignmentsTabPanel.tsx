@@ -9,6 +9,7 @@ type CourseDetailAssignmentsTabPanelProps = {
   courseUid: string
   role: StaffAssignmentRole
   students: IMentorCourseStudent[]
+  totalStudents: number
   modules: IModulesData[]
 }
 
@@ -17,6 +18,7 @@ export function CourseDetailAssignmentsTabPanel({
   courseUid,
   role,
   students,
+  totalStudents,
   modules,
 }: CourseDetailAssignmentsTabPanelProps) {
   const [hasVisited, setHasVisited] = useState(active)
@@ -33,6 +35,7 @@ export function CourseDetailAssignmentsTabPanel({
       role={role}
       modules={modules}
       students={students}
+      totalStudents={totalStudents}
       enabled={active}
     />
   )

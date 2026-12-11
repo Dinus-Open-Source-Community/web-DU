@@ -40,7 +40,8 @@ export function formValuesToCreatePayload(values: CourseFormValues): CreateCours
 }
 
 export function formValuesToUpdatePayload(values: CourseFormValues): UpdateCoursePayload {
-  const slot = typeof values.slot === 'number' ? values.slot : undefined
+  // Kirim 0 saat slot dikosongkan agar backend benar-benar mereset kuota.
+  const slot = typeof values.slot === 'number' ? values.slot : 0
 
   return {
     title: values.title.trim(),
