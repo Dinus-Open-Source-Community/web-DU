@@ -46,6 +46,7 @@ export function LessonViewerRouteFallback() {
     (role ?? 'student') as CourseModulePreviewVariant,
     courseUid,
     location.pathname,
+    role !== 'mentor',
   )
 
   return <LessonViewerSkeleton backHref={backHref} theme={theme} pane={pane} />

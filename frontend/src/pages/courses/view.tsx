@@ -106,6 +106,7 @@ export default function CourseViewPage() {
           (user?.role ?? 'student') as CourseModulePreviewVariant,
           courseUid ?? '',
           location.pathname,
+          user?.role !== 'mentor',
         )}
         theme={theme}
         lessonType={initialLessonDetail?.content_type ?? effectiveInitialLesson?.content_type}
@@ -163,11 +164,17 @@ function CourseViewPageContent({
     toast.error(message)
   }, [])
 
+  const { user } = useAuth()
+  const canManageCourse =
+    user?.role !== 'mentor' ||
+    Boolean(mentorCourse.mentors?.some((mentor) => mentor.uid === user.uid))
+
   const view = useCourseModuleViewer({
     courseUid,
     variant,
     mentorCourse,
     storedModules,
+    canManageCourse,
     initialLessonUid,
     initialViewerPane,
     onSubmitAssignmentSuccess: handleSubmitAssignmentSuccess,

@@ -92,6 +92,7 @@ export function useCourseModuleViewer({
   mentorCourse,
   repoCourse,
   storedModules,
+  canManageCourse = true,
   initialLessonUid = null,
   initialViewerPane = null,
   onSubmitAssignmentSuccess,
@@ -248,7 +249,12 @@ export function useCourseModuleViewer({
   const previousEntry = activeIndex > 0 ? lessonEntries[activeIndex - 1] : null
   const nextEntry =
     activeIndex >= 0 && activeIndex < lessonEntries.length - 1 ? lessonEntries[activeIndex + 1] : null
-  const backHref = getCourseModuleViewerBackHref(variant, courseUid, location.pathname)
+  const backHref = getCourseModuleViewerBackHref(
+    variant,
+    courseUid,
+    location.pathname,
+    canManageCourse,
+  )
 
   const effectiveExpandedModules = useMemo(() => {
     if (expandedModules.size > 0) return expandedModules

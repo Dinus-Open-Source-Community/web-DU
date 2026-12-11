@@ -94,4 +94,6 @@ export type CourseModuleViewerPageInput = {
   mentorCourse: ICourseDetailItem
   repoCourse?: ICardData
   storedModules: IModulesDetail[]
+  /** Mentor hanya bisa kembali ke kelola kursus untuk kursus yang dia ajar. */
+  canManageCourse?: boolean
 }
