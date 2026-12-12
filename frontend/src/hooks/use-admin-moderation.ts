@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { Message, resolveActionError } from '@/lib/Message'
@@ -53,6 +53,19 @@ export function useAdminReviews(params?: AdminModerationListParams) {
     data,
     isResolvingImages: fileMap.isLoading || fileMap.isFetching,
   }
+}
+
+export function useInfiniteAdminReviews(courseUid: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: [...adminModerationKeys.reviews({ courseUid }), 'infinite'],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => fetchAdminReviews({ courseUid, page: pageParam }),
+    getNextPageParam: (lastPage) =>
+      lastPage.meta.current_page < lastPage.meta.total_pages
+        ? lastPage.meta.current_page + 1
+        : undefined,
+    enabled: Boolean(courseUid) && enabled,
+  })
 }
 
 export function useAdminQnaThreads(params?: AdminModerationListParams) {

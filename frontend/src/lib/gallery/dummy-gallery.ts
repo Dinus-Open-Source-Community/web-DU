@@ -134,8 +134,12 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
     isDefaultFirstPage && cachedFirstPageMeta ? cachedFirstPageMeta.total_pages : 1,
   )
   const isFetchingRef = useRef<boolean>(false)
+  // Abaikan respons lama yang selesai setelah query lebih baru, agar hasil
+  // pencarian/filter tidak tertimpa data dari kata kunci sebelumnya.
+  const requestSeqRef = useRef<number>(0)
 
   const reload = useCallback(async () => {
+    const requestId = ++requestSeqRef.current
     const targetPage = options.page ?? 1
     isFetchingRef.current = true
     if (!(isDefaultFirstPage && cachedGalleryItems && cachedGalleryItems.length > 0)) {
@@ -149,6 +153,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
         search: options.search || undefined,
         variant: options.variant && options.variant !== 'all' ? options.variant : undefined,
       })
+      if (requestId !== requestSeqRef.current) return
       const mapped = (res.galleries ?? []).map(mapApiToGalleryItem)
       const nextMeta: GalleryMeta = {
         total: res.meta.total,
@@ -165,11 +170,14 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
       setItems(mapped)
       setMeta(nextMeta)
     } catch {
+      if (requestId !== requestSeqRef.current) return
       // Jangan tampilkan empty-state palsu saat API gagal.
       setError('Gagal memuat galeri. Periksa koneksi lalu coba lagi.')
     } finally {
-      isFetchingRef.current = false
-      setIsLoading(false)
+      if (requestId === requestSeqRef.current) {
+        isFetchingRef.current = false
+        setIsLoading(false)
+      }
     }
   }, [effectivePerPage, isDefaultFirstPage, options.page, options.search, options.variant])
 
@@ -177,6 +185,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
     if (!isInfinite || isFetchingRef.current) return
     if (currentPageRef.current >= totalPagesRef.current) return
 
+    const requestId = requestSeqRef.current
     const nextPage = currentPageRef.current + 1
     isFetchingRef.current = true
     setIsLoadingMore(true)
@@ -187,6 +196,7 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
         search: options.search || undefined,
         variant: options.variant && options.variant !== 'all' ? options.variant : undefined,
       })
+      if (requestId !== requestSeqRef.current) return
       const mapped = (res.galleries ?? []).map(mapApiToGalleryItem)
       currentPageRef.current = res.meta.current_page ?? nextPage
       totalPagesRef.current = res.meta.total_pages ?? totalPagesRef.current
@@ -204,9 +214,12 @@ export function useDummyGallery(options: GalleryQueryOptions = {}) {
         total_pages: res.meta.total_pages,
       })
     } catch {
+      if (requestId !== requestSeqRef.current) return
       setError('Gagal memuat galeri berikutnya. Coba lagi.')
     } finally {
-      isFetchingRef.current = false
+      if (requestId === requestSeqRef.current) {
+        isFetchingRef.current = false
+      }
       setIsLoadingMore(false)
     }
   }, [effectivePerPage, isInfinite, options.search, options.variant])

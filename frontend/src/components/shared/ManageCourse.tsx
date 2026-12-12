@@ -156,10 +156,12 @@ export default function ManageCourseSection({
         </div>
 
         {isLoading ? (
-          <CourseCardSkeletonGrid count={ITEMS_PER_PAGE} />
+          <div className="overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
+            <CourseCardSkeletonGrid count={ITEMS_PER_PAGE} className="p-3 sm:p-4" />
+          </div>
         ) : filteredCourses.length > 0 ? (
           <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
-            <div className="grid grid-cols-2 gap-3 p-3 sm:gap-5 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {paginatedCourses.map((c) => (
                 <CardMentor
                   key={c.uid}

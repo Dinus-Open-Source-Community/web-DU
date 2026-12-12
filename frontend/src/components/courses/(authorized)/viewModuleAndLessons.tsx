@@ -5,7 +5,6 @@ import { LessonAssignmentOverview } from '../module-viewer/assignment/LessonAssi
 import { LessonAssignmentWork } from '../module-viewer/assignment/LessonAssignmentWork'
 import { LessonContent } from '../module-viewer/LessonContent'
 import { LessonFooter } from '../module-viewer/LessonFooter'
-import { LessonSearchDialog } from '../module-viewer/LessonSearchDialog'
 import { LessonSidebar } from '../module-viewer/LessonSidebar'
 import { LessonViewerHeader } from '../module-viewer/LessonViewerHeader'
 import { LessonAssignmentSkeleton } from '../module-viewer/LessonViewerSkeleton'
@@ -33,10 +32,6 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
     effectiveExpandedModules,
     isRightSidebarOpen,
     isMobileSidebarOpen,
-    isLocalSearchOpen,
-    searchQuery,
-    filteredSearchItems,
-    localSearchInputRef,
     assignmentState,
     assignmentByLessonUid,
     isAssignmentReadOnly,
@@ -50,15 +45,12 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
     showAssignmentOverview,
     showAssignmentDetail,
     showAssignmentWork,
-    onOpenSearch,
     onOpenModules,
     onToggleSidebar,
     onMobileSidebarOpenChange,
     onToggleModule,
     onSelectLesson,
     onSelectAssignment,
-    onSearchQueryChange,
-    onCloseSearch,
     onViewerPaneChange,
     onSubmitAssignment,
   } = view
@@ -74,7 +66,6 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
       <LessonViewerHeader
         backHref={backHref}
         theme={theme}
-        onOpenSearch={onOpenSearch}
         onOpenModules={onOpenModules}
       />
 
@@ -173,16 +164,6 @@ export function CourseModulePreview({ view }: CourseModuleViewerShellProps) {
         onToggleModule={onToggleModule}
         onSelectLesson={onSelectLesson}
         onSelectAssignment={onSelectAssignment}
-      />
-
-      <LessonSearchDialog
-        open={isLocalSearchOpen}
-        query={searchQuery}
-        items={filteredSearchItems}
-        inputRef={localSearchInputRef}
-        theme={theme}
-        onQueryChange={onSearchQueryChange}
-        onClose={onCloseSearch}
       />
 
     </section>

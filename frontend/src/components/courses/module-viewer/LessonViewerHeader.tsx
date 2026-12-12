@@ -1,8 +1,6 @@
-import { useEffect } from 'react'
 import { ArrowLeft, List } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { AppShellNavbarSearch } from '@/components/shared/AppShellNavbarSearch'
 import { NavbarAccountHoverMenu } from '@/components/shared/NavbarAccountHoverMenu'
 import { useNavbarAuth } from '@/hooks/layout/use-navbar-auth'
 import { appShellTopBarClassName } from '@/lib/design/app-shell-tokens'
@@ -14,34 +12,21 @@ import type { LessonThemeMode } from '@/lib/course-module-viewer/lesson-viewer-u
 type LessonViewerHeaderProps = {
   backHref: string
   theme: LessonThemeMode
-  onOpenSearch: () => void
   onOpenModules?: () => void
 }
 
 export function LessonViewerHeader({
   backHref,
   theme,
-  onOpenSearch,
   onOpenModules,
 }: LessonViewerHeaderProps) {
   const isDark = theme === 'dark'
   const auth = useNavbarAuth()
 
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        onOpenSearch()
-      }
-    }
-    window.addEventListener('keydown', handleShortcut)
-    return () => window.removeEventListener('keydown', handleShortcut)
-  }, [onOpenSearch])
-
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-40 flex h-16 min-w-0 shrink-0 items-center gap-2 px-4 sm:gap-3 sm:px-5 md:px-6 lg:gap-4 lg:px-8',
+        'fixed inset-x-0 top-0 z-40 flex h-16 min-w-0 shrink-0 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5 md:px-6 lg:gap-4 lg:px-8',
         isDark ? 'border-b border-zinc-800 bg-zinc-950/95 text-zinc-100 backdrop-blur' : appShellTopBarClassName,
       )}
     >
@@ -58,12 +43,7 @@ export function LessonViewerHeader({
         </Link>
       </div>
 
-      <AppShellNavbarSearch
-        placeholder="Cari modul atau konten..."
-        onActivate={onOpenSearch}
-      />
-
-      <div className="flex shrink-0 items-center justify-end gap-2 pl-1 sm:pl-2">
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-2 pl-1 sm:pl-2">
         {onOpenModules ? (
           <button
             type="button"

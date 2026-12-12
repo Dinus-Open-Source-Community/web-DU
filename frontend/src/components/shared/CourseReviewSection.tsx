@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { Loader2, Reply, Send, Star, UserRound } from 'lucide-react'
@@ -20,6 +20,9 @@ interface CourseReviewSectionProps {
   staffShellChrome?: boolean
   onReply?: (reviewUid: string, comment: string) => Promise<void>
   submittingReviewUid?: string | null
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  onLoadMore?: () => void
 }
 
 function formatReviewDate(value: string) {
@@ -60,7 +63,11 @@ export function CourseReviewSection({
   staffShellChrome = false,
   onReply,
   submittingReviewUid = null,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  onLoadMore,
 }: CourseReviewSectionProps) {
+  const loadMoreRef = useRef<HTMLDivElement>(null)
   const useStaffLabels = staffShellChrome || isAdmin
   const totalReplies = useMemo(() => reviews.reduce((total, review) => total + (review.replies?.length ?? 0), 0), [reviews])
   const averageRating = useMemo(() => {
@@ -80,6 +87,20 @@ export function CourseReviewSection({
     }))
   }, [reviews])
 
+  useEffect(() => {
+    const target = loadMoreRef.current
+    if (!target || !onLoadMore || !hasNextPage) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !isFetchingNextPage) onLoadMore()
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetchingNextPage, onLoadMore])
+
   return (
     <section className="w-full">
       <CourseDetailTabSectionIntro
@@ -89,9 +110,9 @@ export function CourseReviewSection({
         description="Lihat rating, distribusi bintang, dan balasan peserta untuk kursus ini."
       />
 
-      <section className="border-b border-line-light pb-6">
+      <section className="mb-5 border-b border-line-light pb-6 sm:mb-6">
         <div className="grid gap-0 overflow-hidden rounded-xl border-2 border-ink-900/10 bg-paper-white shadow-paper lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.12fr)]">
-          <div className="border-b border-line-light px-1 py-4 sm:px-4 lg:border-b-0 lg:border-r lg:px-6">
+          <div className="border-b border-line-light px-4 py-5 sm:px-4 lg:border-b-0 lg:border-r lg:px-6">
             <p className={manageDetailLayout.tableHead}>Total ulasan</p>
             <div className="mt-2 flex items-center gap-3">
               <p className="text-[32px] font-semibold leading-none tabular-nums text-foreground">{formatCompactNumber(reviews.length)}</p>
@@ -104,7 +125,7 @@ export function CourseReviewSection({
             <p className="mt-2 text-xs leading-5 text-muted-foreground">Jumlah ulasan yang sudah dikirim peserta</p>
           </div>
 
-          <div className="border-b border-line-light px-1 py-4 sm:px-4 lg:border-b-0 lg:border-r lg:px-6">
+          <div className="border-b border-line-light px-4 py-5 sm:px-4 lg:border-b-0 lg:border-r lg:px-6">
             <p className={manageDetailLayout.tableHead}>Rating rata-rata</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <p className="text-[32px] font-semibold leading-none tabular-nums text-foreground">{averageRating.toFixed(1)}</p>
@@ -113,9 +134,9 @@ export function CourseReviewSection({
             <p className="mt-2 text-xs leading-5 text-muted-foreground">Skor rata-rata dari semua ulasan</p>
           </div>
 
-          <div className="px-1 py-3 sm:px-4 lg:px-6">
+          <div className="px-4 py-5 sm:px-4 lg:px-6">
             <p className={cn(manageDetailLayout.tableHead, 'mb-2 px-0.5')}>Distribusi bintang</p>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {ratingDistribution.map((item) => (
                 <div key={item.stars} className="grid grid-cols-[16px_minmax(0,1fr)_44px] items-center gap-2">
                   <span className="text-xs font-semibold tabular-nums text-muted-foreground">{item.stars}</span>
@@ -143,7 +164,7 @@ export function CourseReviewSection({
           </div>
         </div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="space-y-3 sm:space-y-4">
           {reviews.map((review) => (
             <ReviewItem
               key={review.uid}
@@ -154,6 +175,9 @@ export function CourseReviewSection({
               isSubmitting={submittingReviewUid === review.uid}
             />
           ))}
+          <div ref={loadMoreRef} className="flex min-h-10 items-center justify-center" aria-live="polite">
+            {isFetchingNextPage ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Memuat ulasan berikutnya" /> : null}
+          </div>
         </div>
       )}
     </section>
@@ -191,8 +215,8 @@ function ReviewItem({
   }
 
   return (
-    <article className="py-5 sm:py-6">
-      <div className="flex gap-3 sm:gap-4">
+    <article className="rounded-xl border border-border bg-paper-white p-4 shadow-paper sm:p-5">
+      <div className="flex items-start gap-3 sm:gap-4">
         <Avatar className="size-10">
           <AvatarImage src={review.user.avatar_url} alt={review.user.name} />
           <AvatarFallback className="bg-muted text-muted-foreground">
@@ -203,18 +227,18 @@ function ReviewItem({
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="truncate text-sm font-semibold leading-5 text-foreground">{review.user.name}</h3>
+              <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1">
+                <h3 className="max-w-full break-words text-sm font-semibold leading-5 text-foreground">{review.user.name}</h3>
                 <span className="text-xs leading-5 text-muted-foreground">{formatReviewDate(review.created_at)}</span>
               </div>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <ReviewStars rating={rating} />
                 <span className="text-xs font-medium text-muted-foreground">{rating.toFixed(1)}</span>
               </div>
             </div>
           </div>
 
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{review.comment}</p>
+          <p className="mt-4 max-w-3xl break-words whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{review.comment}</p>
 
           {replies.length > 0 ? (
             <div className="mt-5 space-y-4 border-l border-line-light pl-4 sm:pl-5">
@@ -241,7 +265,7 @@ function ReviewItem({
                       )}
                       <span className="text-xs leading-5 text-muted-foreground">{formatReviewDate(reply.created_at)}</span>
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{reply.comment}</p>
+                    <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{reply.comment}</p>
                   </div>
                 </div>
               ))}

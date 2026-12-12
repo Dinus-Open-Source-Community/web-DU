@@ -23,6 +23,7 @@ import {
 } from './course-detail-manage/CourseDetailNavTabs'
 import { CourseDetailOverviewTab } from './course-detail-manage/CourseDetailOverviewTab'
 import { AdminPageShell } from '@/components/admin/AdminPageShell'
+import { useInfiniteAdminReviews } from '@/hooks/use-admin-moderation'
 
 export function DetailCourse({ view }: CourseDetailShellProps) {
   const {
@@ -60,6 +61,21 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
   } = view
 
   const { activeTab, setActiveTab } = useCourseDetailTab({ isAdmin })
+  const reviewsQuery = useInfiniteAdminReviews(courseUid, activeTab === 'review')
+  const paginatedReviews = reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? []
+  const reviews = paginatedReviews.length > 0 ? paginatedReviews.map((review) => ({
+    uid: review.uid,
+    comment: review.comment,
+    created_at: review.createdAt,
+    rating: review.rating,
+    user: { uid: review.studentUid ?? review.uid, name: review.studentName, avatar_url: review.studentAvatar },
+    replies: review.reply ? [{
+      uid: `${review.uid}-reply`,
+      comment: review.reply.comment,
+      created_at: review.reply.createdAt,
+      user: { uid: `${review.uid}-reply-author`, name: review.reply.author, avatar_url: '' },
+    }] : [],
+  })) : course.reviews || []
 
   const mentorManagement = useCourseMentorManagement({
     courseUid,
@@ -146,11 +162,14 @@ export function DetailCourse({ view }: CourseDetailShellProps) {
           <TabsContent value="review" className="mt-0 animate-in fade-in duration-300">
             <div className={cn(manageDetailLayout.sectionCard, manageDetailLayout.sectionPadding)}>
               <CourseReviewSection
-                reviews={course.reviews || []}
+                reviews={reviews}
                 isAdmin={isAdmin}
                 staffShellChrome
                 onReply={onReplyReview}
                 submittingReviewUid={submittingReviewUid}
+                hasNextPage={reviewsQuery.hasNextPage}
+                isFetchingNextPage={reviewsQuery.isFetchingNextPage}
+                onLoadMore={() => void reviewsQuery.fetchNextPage()}
               />
             </div>
           </TabsContent>
