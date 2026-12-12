@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { Loader2, Reply, Send, Star, UserRound } from 'lucide-react'
@@ -20,6 +20,9 @@ interface CourseReviewSectionProps {
   staffShellChrome?: boolean
   onReply?: (reviewUid: string, comment: string) => Promise<void>
   submittingReviewUid?: string | null
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  onLoadMore?: () => void
 }
 
 function formatReviewDate(value: string) {
@@ -60,7 +63,11 @@ export function CourseReviewSection({
   staffShellChrome = false,
   onReply,
   submittingReviewUid = null,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  onLoadMore,
 }: CourseReviewSectionProps) {
+  const loadMoreRef = useRef<HTMLDivElement>(null)
   const useStaffLabels = staffShellChrome || isAdmin
   const totalReplies = useMemo(() => reviews.reduce((total, review) => total + (review.replies?.length ?? 0), 0), [reviews])
   const averageRating = useMemo(() => {
@@ -79,6 +86,20 @@ export function CourseReviewSection({
       percent: Math.round((item.count / maxCount) * 100),
     }))
   }, [reviews])
+
+  useEffect(() => {
+    const target = loadMoreRef.current
+    if (!target || !onLoadMore || !hasNextPage) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !isFetchingNextPage) onLoadMore()
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetchingNextPage, onLoadMore])
 
   return (
     <section className="w-full">
@@ -154,6 +175,9 @@ export function CourseReviewSection({
               isSubmitting={submittingReviewUid === review.uid}
             />
           ))}
+          <div ref={loadMoreRef} className="flex min-h-10 items-center justify-center" aria-live="polite">
+            {isFetchingNextPage ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Memuat ulasan berikutnya" /> : null}
+          </div>
         </div>
       )}
     </section>
