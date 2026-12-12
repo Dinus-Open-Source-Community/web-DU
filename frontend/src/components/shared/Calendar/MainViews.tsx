@@ -271,6 +271,8 @@ export default function CalendarMainViews({
           const isSelected = isSameCalendarDay(cellDate, cursorDate)
           const isOutsideMonth = cellDate.getMonth() !== cursorDate.getMonth()
           const cellEvents = events.filter((event) => isSameCalendarDay(event.start, cellDate))
+          // Mobile: 1 chip + penanda "+N"; sm+: 2 chip + penanda (sesuai lebar sel).
+          const visibleEvents = cellEvents.slice(0, 2)
 
           return (
             <div
@@ -287,17 +289,17 @@ export default function CalendarMainViews({
               aria-label={`${cellDate.getDate()} ${MONTH_LABELS[cellDate.getMonth()]} ${cellDate.getFullYear()}${isSelected ? ', dipilih' : ''}${isToday ? ', hari ini' : ''}${cellEvents.length > 0 ? `, ${cellEvents.length} sesi` : ''}`}
               aria-pressed={isSelected}
               className={cn(
-                'group relative min-h-36 sm:min-h-40 space-y-2 p-3 text-left cursor-pointer transition-colors duration-150 outline-none select-none',
+                'group relative flex h-36 min-w-0 flex-col gap-1 overflow-hidden p-1.5 text-left cursor-pointer transition-colors duration-150 outline-none select-none sm:h-40 sm:gap-1.5 sm:p-3 lg:h-44',
                 isOutsideMonth ? 'bg-paper-paper/50 text-ink-400' : 'bg-paper-white text-ink-800',
                 'hover:bg-primary/[0.04]',
-                'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset focus-visible:z-10',
+                'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:z-10',
                 isSelected && 'bg-primary/[0.06] ring-2 ring-primary ring-inset z-10'
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex shrink-0 items-center justify-between gap-1">
                 <span
                   className={cn(
-                    'inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold transition-colors',
+                    'inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold transition-colors sm:size-6',
                     isSelected
                       ? 'bg-primary font-bold text-white shadow-xs'
                       : isToday
@@ -312,7 +314,7 @@ export default function CalendarMainViews({
                 {isToday && (
                   <span
                     className={cn(
-                      'text-[10px] font-semibold',
+                      'hidden text-[10px] font-semibold sm:inline',
                       isSelected ? 'text-primary' : 'text-brand-blue'
                     )}
                   >
@@ -321,9 +323,9 @@ export default function CalendarMainViews({
                 )}
               </div>
 
-              {/* Editorial Session Chips */}
-              <div className="space-y-1.5">
-                {cellEvents.slice(0, 2).map((event) => (
+              {/* Editorial Session Chips — ringkas, tidak pernah meluber dari sel */}
+              <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
+                {visibleEvents.map((event, eventIdx) => (
                   <button
                     type="button"
                     key={event.id}
@@ -333,20 +335,21 @@ export default function CalendarMainViews({
                     }}
                     aria-label={`Lihat detail sesi: ${event.title}`}
                     className={cn(
-                      'group/chip flex w-full flex-col gap-1 rounded-md border border-line-light bg-paper-white p-2 text-left transition-all duration-150 cursor-pointer shadow-xs',
-                      'hover:border-ink-900/20 hover:shadow-paper hover:-translate-y-0.5 active:translate-y-0',
+                      'group/chip flex w-full min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border border-line-light bg-paper-white p-1 text-left transition-all duration-150 cursor-pointer shadow-xs sm:gap-1 sm:p-1.5',
+                      'hover:border-ink-900/20 hover:shadow-paper active:translate-y-0',
+                      eventIdx === 1 && 'hidden sm:flex',
                       event.resource.classType === 'online'
                         ? 'border-l-[3px] border-l-brand-blue'
                         : 'border-l-[3px] border-l-amber-500'
                     )}
                   >
-                    <div className="flex items-center justify-between gap-1 text-[10px]">
-                      <span className="font-mono font-bold tracking-tight text-ink-700">
+                    <div className="flex w-full min-w-0 items-center gap-1 text-[9px] sm:text-[10px]">
+                      <span className="min-w-0 flex-1 truncate font-mono font-bold tracking-tight text-ink-700">
                         {formatTime(event.start)} – {formatTime(event.end)}
                       </span>
                       <span
                         className={cn(
-                          'rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider',
+                          'hidden shrink-0 rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider sm:block',
                           event.resource.classType === 'online'
                             ? 'bg-brand-soft/50 text-brand-ink'
                             : 'bg-amber-100/70 text-amber-900'
@@ -356,21 +359,27 @@ export default function CalendarMainViews({
                       </span>
                     </div>
 
-                    <p className="truncate font-headline text-xs font-bold text-ink-900 transition-colors group-hover/chip:text-brand-ink">
+                    <p className="w-full truncate font-headline text-[11px] font-bold text-ink-900 transition-colors group-hover/chip:text-brand-ink sm:text-xs">
                       {event.title}
                     </p>
-
-                    <div className="flex items-center justify-between gap-1 text-[10px] text-ink-500">
-                      <span className="flex items-center gap-1 truncate">
-                        <Users className="size-2.5 shrink-0 text-ink-400" />
-                        <span>{event.resource.studentCount} siswa</span>
-                      </span>
-                      <span className="truncate text-ink-400 text-[9.5px]">
-                        {event.resource.classType === 'online' ? 'Online' : (event.resource.location || 'TBA')}
-                      </span>
-                    </div>
                   </button>
                 ))}
+
+                {/* Penanda jumlah — mobile: +N (1 chip tampil); sm+: +N bila >2 */}
+                {cellEvents.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onSelectDate(cellDate)
+                      onViewModeChange?.('day')
+                    }}
+                    aria-label={`Lihat ${cellEvents.length} sesi pada tanggal ${cellDate.getDate()}`}
+                    className="w-full shrink-0 truncate rounded border border-brand-blue/20 bg-brand-soft/30 px-1 py-0.5 text-center text-[10px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft/60 sm:hidden"
+                  >
+                    +{cellEvents.length - 1} lainnya
+                  </button>
+                )}
 
                 {cellEvents.length > 2 && (
                   <button
@@ -380,7 +389,7 @@ export default function CalendarMainViews({
                       onSelectDate(cellDate)
                       onViewModeChange?.('day')
                     }}
-                    className="w-full text-center py-1 text-[10.5px] font-semibold text-brand-ink bg-brand-soft/30 hover:bg-brand-soft/60 rounded border border-brand-blue/20 transition-colors cursor-pointer"
+                    className="hidden w-full shrink-0 truncate rounded border border-brand-blue/20 bg-brand-soft/30 px-1 py-1 text-center text-[10.5px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft/60 sm:block"
                   >
                     +{cellEvents.length - 2} sesi lainnya
                   </button>

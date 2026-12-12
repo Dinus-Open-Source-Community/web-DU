@@ -232,7 +232,7 @@ const LearningSection = ({ Data }: { Data: IUserData }) => {
 
       {filteredCourses.length > 0 ? (
         <div className="flex flex-col overflow-hidden rounded-sm border-2 border-ink-900/10 bg-paper-white">
-          <div className={cn(gridCardsClassName, 'p-4 sm:p-5')}>
+          <div className={cn(gridCardsClassName, 'p-3 sm:p-5')}>
             {paginatedCourses.map((course) => {
               return (
                 <JoinedCourseCard

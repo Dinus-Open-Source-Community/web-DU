@@ -46,6 +46,8 @@ type AppLayoutProps = {
   contentClassName?: string
   /** Tanpa sidebar — tombol kembali di navbar (breadcrumb disembunyikan). */
   navbarBack?: 'dashboard' | 'history'
+  /** Sembunyikan input pencarian di navbar (mis. halaman Settings). */
+  showSearch?: boolean
 }
 
 type AppSidebarProviderProps = AppLayoutProps
@@ -270,6 +272,7 @@ export function AppNavbarProvider({
   user,
   contentClassName,
   navbarBack,
+  showSearch = true,
 }: AppLayoutProps) {
   const normalizedUser = normalizeSidebarUser(user)
   const { onSignOut } = useAppTopNavbarAuth()
@@ -285,6 +288,7 @@ export function AppNavbarProvider({
           user={normalizedUser}
           showSidebarTrigger={false}
           navbarBack={navbarBack}
+          showSearch={showSearch}
           onSignOut={onSignOut}
         />
         <main

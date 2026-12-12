@@ -57,11 +57,11 @@ export default function MentorsSection() {
 
         {/* Grid Kartu Mentor Polaroid — 4 Kolom Sejajar */}
         {isLoading ? (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-72 rounded-[20px] border-2 border-ink-900/20 bg-muted p-3.5 shadow-paper animate-pulse"
+                className="h-56 rounded-xl border-2 border-ink-900/20 bg-muted p-3 shadow-paper animate-pulse sm:h-72 sm:rounded-[20px] sm:p-3.5"
               />
             ))}
           </div>
@@ -82,7 +82,7 @@ export default function MentorsSection() {
             </div>
           </Reveal>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {preview.slice(0, 4).map((mentor, i) => (
               <MentorCard
                 key={mentor.uid}

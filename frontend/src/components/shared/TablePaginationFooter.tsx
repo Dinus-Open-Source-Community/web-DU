@@ -91,7 +91,7 @@ export function TablePaginationFooter({
           onPageChange={onPageChange}
           alwaysShow
           size="sm"
-          className="mt-0"
+          className="mt-0 w-full sm:w-auto"
         />
       </div>
     </div>

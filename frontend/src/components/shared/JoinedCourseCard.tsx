@@ -26,19 +26,19 @@ interface JoinedCourseCardProps {
 
 const sizes = {
   imageWrapper: {
-    sm: 'h-36 sm:h-40',
-    md: 'h-40 sm:h-44',
-    lg: 'h-44 sm:h-48',
+    sm: 'h-24 sm:h-40',
+    md: 'h-28 sm:h-44',
+    lg: 'h-32 sm:h-48',
   },
   contentWrapper: {
-    sm: 'p-3.5 sm:p-4',
-    md: 'p-4 sm:p-5',
-    lg: 'p-5 sm:p-6',
+    sm: 'p-3 sm:p-4',
+    md: 'p-3 sm:p-5',
+    lg: 'p-4 sm:p-6',
   },
   title: {
     sm: 'text-sm sm:text-base',
-    md: 'text-base sm:text-[17px]',
-    lg: 'text-lg sm:text-xl',
+    md: 'text-sm sm:text-[17px]',
+    lg: 'text-base sm:text-xl',
   },
   description: {
     sm: 'text-xs',
@@ -101,7 +101,7 @@ const JoinedCourseCard = ({
           </h3>
           <p
             className={cn(
-              'line-clamp-2 font-normal leading-relaxed text-ink-500',
+              'hidden line-clamp-2 font-normal leading-relaxed text-ink-500 sm:block',
               sizes.description[size],
             )}
           >

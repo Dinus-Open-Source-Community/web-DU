@@ -52,6 +52,8 @@ type AppTopNavbarProps = {
   user: SidebarUser;
   showSidebarTrigger?: boolean;
   navbarBack?: "dashboard" | "history";
+  /** Sembunyikan input pencarian halaman (mis. halaman Settings). */
+  showSearch?: boolean;
   onSignOut: AppTopNavbarAuthProps["onSignOut"];
 };
 
@@ -68,6 +70,7 @@ export function AppTopNavbar({
   user,
   showSidebarTrigger = true,
   navbarBack,
+  showSearch = true,
   onSignOut,
 }: AppTopNavbarProps) {
   const navigate = useNavigate();
@@ -193,6 +196,8 @@ export function AppTopNavbar({
   };
 
   useEffect(() => {
+    if (!showSearch) return;
+
     const handleShortcut = (event: globalThis.KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -202,7 +207,7 @@ export function AppTopNavbar({
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, []);
+  }, [showSearch]);
 
   useEffect(() => {
     if (!isCommandOpen) return;
@@ -293,15 +298,22 @@ export function AppTopNavbar({
           ) : null}
         </div>
 
-        <AppShellNavbarSearch
-          placeholder={placeholder}
-          value={query}
-          onValueChange={setQuery}
-          onKeyDown={handleInlineKeyDown}
-          onActivate={() => setIsCommandOpen(true)}
-        />
+        {showSearch ? (
+          <AppShellNavbarSearch
+            placeholder={placeholder}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={handleInlineKeyDown}
+            onActivate={() => setIsCommandOpen(true)}
+          />
+        ) : null}
 
-        <div className="flex shrink-0 items-center justify-end pl-1 sm:pl-2">
+        <div
+          className={cn(
+            "flex shrink-0 items-center justify-end pl-1 sm:pl-2",
+            !showSearch && "ml-auto",
+          )}
+        >
           <NavbarAccountHoverMenu
             userName={user.name}
             userRole={role}
@@ -313,6 +325,7 @@ export function AppTopNavbar({
         </div>
       </header>
 
+      {showSearch ? (
       <Dialog open={isCommandOpen} onOpenChange={setIsCommandOpen}>
         <DialogContent
           className="top-[18vh] flex max-h-[min(80dvh,28rem)] max-w-2xl translate-y-0 flex-col gap-0 overflow-hidden rounded-2xl border border-input bg-card p-0 shadow-2xl"
@@ -401,6 +414,7 @@ export function AppTopNavbar({
           </DialogScrollArea>
         </DialogContent>
       </Dialog>
+      ) : null}
     </>
   );
 }

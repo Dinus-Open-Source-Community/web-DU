@@ -16,9 +16,9 @@ export const appPageSectionYClassName = 'py-5 sm:py-6 md:py-7 lg:py-10'
 export const gridStatsClassName =
   'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4'
 
-/** Card grids (courses, users, certificates, …) */
+/** Card grids (courses, users, certificates, …) — mobile 2 kolom per baris. */
 export const gridCardsClassName =
-  'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4'
+  'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4'
 
 /** Two-column list grids */
 export const gridListClassName = 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'

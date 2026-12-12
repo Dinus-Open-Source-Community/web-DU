@@ -34,6 +34,11 @@ export const Pagination = ({
 
   const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages)
   const isSm = size === 'sm'
+  const isFirstPage = safeCurrentPage <= 1
+  const isLastPage = safeCurrentPage >= safeTotalPages
+
+  const prevDisabled = isFirstPage
+  const nextDisabled = isLastPage
 
   const handleJump = () => {
     const parsed = Number.parseInt(jumpValue, 10)
@@ -171,7 +176,8 @@ export const Pagination = ({
                 </PopoverContent>
               </Popover>
             )
-          }
+          })}
+        </div>
 
           const isActive = safeCurrentPage === item.page
           return (
