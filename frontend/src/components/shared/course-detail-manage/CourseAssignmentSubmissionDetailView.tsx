@@ -229,7 +229,7 @@ function SubmissionDetailMain({
 
       <SubmissionDetailSection title="Jawaban siswa" withTopDivider={false} className="mt-6">
         <div className={manageDetailLayout.submissionDetailBody}>
-          <SubmissionContentView blocks={submission.contentBlocks} />
+          <SubmissionContentView blocks={submission.contentBlocks} enableFilePreview />
         </div>
       </SubmissionDetailSection>
 

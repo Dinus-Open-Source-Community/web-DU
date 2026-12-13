@@ -14,8 +14,9 @@ function isDraftCourse(course: ICourseItem): boolean {
  * Urutan daftar kursus mentor:
  * 1. Terbit dan diajar mentor
  * 2. Terbit lainnya
- * 3. Status lain (arsip)
- * 4. DRAFT paling akhir
+ * 3. DRAFT yang diajar mentor (tetap setelah kursus aktif)
+ * 4. Status lain (arsip)
+ * 5. DRAFT lainnya paling akhir
  */
 export function sortMentorCourses(
   courses: readonly ICourseItem[],
@@ -27,8 +28,8 @@ export function sortMentorCourses(
 
     if (published && assigned) return 0
     if (published) return 1
-    if (isDraftCourse(course)) return 3
-    return 2
+    if (isDraftCourse(course)) return assigned ? 2 : 4
+    return 3
   }
 
   return [...courses].sort((left, right) => rank(left) - rank(right))

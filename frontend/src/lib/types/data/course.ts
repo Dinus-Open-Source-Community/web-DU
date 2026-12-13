@@ -241,6 +241,8 @@ export type SubmissionContentBlock =
         prompt: string
         selectedOptionId: string
         selectedLabel: string
+        isCorrect: boolean
+        correctLabel: string
       }[]
     }
   | { type: 'link'; url: string; label?: string }

@@ -88,11 +88,16 @@ function buildQuizContentBlocks(
       answers: quizPayload.questions.map((question: IQuizQuestion) => {
         const selectedOptionId = String(answers[question.id] ?? '')
         const selectedOption = question.options.find((option) => option.id === selectedOptionId)
+        const correctOption = question.options.find(
+          (option) => option.id === question.correctOptionId,
+        )
         return {
           questionId: question.id,
           prompt: extractPromptText(question.prompt),
           selectedOptionId,
           selectedLabel: selectedOption?.label ?? (selectedOptionId ? selectedOptionId : 'Belum dijawab'),
+          isCorrect: selectedOptionId !== '' && selectedOptionId === question.correctOptionId,
+          correctLabel: correctOption?.label ?? 'Tidak tersedia',
         }
       }),
     },

@@ -1,17 +1,26 @@
+import { CheckCircle2, XCircle } from 'lucide-react'
+
 import type { SubmissionContentBlock } from '@/lib/types/course'
 import { ProtectedFileLink } from '@/components/shared/ProtectedFileLink'
 import { ProtectedImage } from '@/components/shared/ProtectedImage'
 import { SafeEmbedFrame } from '@/components/shared/SafeEmbedFrame'
 import { SanitizedHtml } from '@/components/shared/SanitizedHtml'
+import { SubmissionFilePreview } from '@/components/shared/SubmissionFilePreview'
 import { resolveSafeExternalHref, resolveSafeImageSrc } from '@/lib/security/safe-external-url'
 import '@/styles/tiptap-editor.css'
 
 type SubmissionContentViewProps = {
   blocks: SubmissionContentBlock[]
   className?: string
+  /** Tampilkan tombol pratinjau berkas (khusus halaman detail pengumpulan). */
+  enableFilePreview?: boolean
 }
 
-export function SubmissionContentView({ blocks, className }: SubmissionContentViewProps) {
+export function SubmissionContentView({
+  blocks,
+  className,
+  enableFilePreview = false,
+}: SubmissionContentViewProps) {
   return (
     <div className={className}>
       <div className="space-y-4">
@@ -48,6 +57,18 @@ export function SubmissionContentView({ blocks, className }: SubmissionContentVi
             case 'file': {
               const fileHref = resolveSafeExternalHref(b.url)
               if (!fileHref) return null
+
+              if (enableFilePreview) {
+                return (
+                  <SubmissionFilePreview
+                    key={i}
+                    href={fileHref}
+                    fileName={b.fileName}
+                    description={b.description}
+                    mime={b.mime}
+                  />
+                )
+              }
 
               return (
                 <div key={i} className="space-y-1.5">
@@ -87,9 +108,40 @@ export function SubmissionContentView({ blocks, className }: SubmissionContentVi
                   {b.passingScore != null && <p className="mt-1 text-xs text-ink-500">Passing score: {b.passingScore}</p>}
                   <div className="mt-3 space-y-2.5">
                     {b.answers.map((answer) => (
-                      <div key={answer.questionId} className="rounded-lg border border-line-light bg-paper-white px-3 py-2">
+                      <div
+                        key={answer.questionId}
+                        className={
+                          answer.isCorrect
+                            ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2'
+                            : 'rounded-lg border border-rose-200 bg-rose-50 px-3 py-2'
+                        }
+                      >
                         <p className="text-sm font-medium text-ink-800">{answer.prompt}</p>
-                        <p className="mt-1 text-xs text-ink-500">Jawaban: {answer.selectedLabel}</p>
+                        <p className="mt-1 flex items-start gap-1.5 text-xs text-ink-600">
+                          {answer.isCorrect ? (
+                            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-hidden />
+                          ) : (
+                            <XCircle className="mt-0.5 size-3.5 shrink-0 text-rose-600" aria-hidden />
+                          )}
+                          <span>
+                            Jawaban Anda:{' '}
+                            <span
+                              className={
+                                answer.isCorrect
+                                  ? 'font-medium text-emerald-700'
+                                  : 'font-medium text-rose-700'
+                              }
+                            >
+                              {answer.selectedLabel}
+                            </span>
+                          </span>
+                        </p>
+                        {!answer.isCorrect ? (
+                          <p className="mt-1 pl-5 text-xs text-ink-600">
+                            Jawaban benar:{' '}
+                            <span className="font-medium text-emerald-700">{answer.correctLabel}</span>
+                          </p>
+                        ) : null}
                       </div>
                     ))}
                   </div>
