@@ -146,7 +146,7 @@ export function isLessonContentEqual(
   b: EditableLesson,
 ): boolean {
   if (a === b) return true
-  if (a.title.trim() !== b.title.trim()) return false
+  if (a.title !== b.title) return false
   if (a.contentType !== b.contentType) return false
 
   const snapshotA = lessonContentVariantSnapshot(a)

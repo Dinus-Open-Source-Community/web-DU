@@ -21,6 +21,17 @@ function renderEditor(initialContent: string) {
 }
 
 describe('TiptapEditor', () => {
+  it('mempertahankan spasi akhir agar terlihat dan dapat diedit', async () => {
+    const { container } = renderEditor('<p>materi </p>')
+
+    await waitFor(() => {
+      const editor = container.querySelector<HTMLElement>('.ProseMirror')
+      expect(editor).not.toBeNull()
+      expect(editor?.className).toContain('whitespace-pre-wrap')
+      expect(editor?.textContent).toBe('materi ')
+    })
+  })
+
   it('sinkron dengan initialContent baru dari parent setelah discard', async () => {
     const { container, rerender } = renderEditor('<p>konten asli</p>')
 

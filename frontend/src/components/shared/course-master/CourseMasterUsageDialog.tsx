@@ -144,8 +144,8 @@ export function CourseMasterUsageDialog({
           </div>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-          <div className="flex shrink-0 items-center justify-between gap-2">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
               Dipakai oleh
             </span>
@@ -155,7 +155,14 @@ export function CourseMasterUsageDialog({
           </div>
 
           {courses.length > 0 ? (
-            <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+            <ul
+              className={cn(
+                'space-y-2 overflow-y-auto overscroll-y-contain pr-1 scrollbar-none',
+                courses.length > 5 &&
+                  'max-h-[max(4rem,min(22rem,calc(100dvh-18rem)))] touch-pan-y',
+              )}
+              data-lenis-prevent={courses.length > 5 ? '' : undefined}
+            >
               {courses.map((course) => (
                 <CourseUsageRow key={course.uid} course={course} />
               ))}

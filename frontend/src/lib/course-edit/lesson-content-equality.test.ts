@@ -4,6 +4,7 @@ import {
   createLessonContentBaseline,
   isAssignmentEqual,
   isLessonContentChanged,
+  isLessonContentEqual,
   normalizeQuiz,
   normalizeRichText,
 } from './lesson-content-equality'
@@ -189,7 +190,14 @@ describe('lesson title', () => {
     expect(isLessonContentChanged({ ...lesson, title: 'Judul baru' }, baseline)).toBe(true)
   })
 
-  it('ignores surrounding whitespace only', () => {
+  it('retains trailing spaces while the title is being edited', () => {
+    const withTrailingSpace = { ...lesson, title: 'Judul awal ' }
+
+    expect(isLessonContentEqual(withTrailingSpace, lesson)).toBe(false)
+    expect(isLessonContentEqual(lesson, withTrailingSpace)).toBe(false)
+  })
+
+  it('ignores surrounding whitespace when calculating unsaved changes', () => {
     const baseline = createLessonContentBaseline(lesson)
     expect(isLessonContentChanged({ ...lesson, title: '  Judul awal  ' }, baseline)).toBe(false)
   })

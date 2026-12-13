@@ -51,10 +51,14 @@ export function TiptapEditor({
   const editor = useEditor({
     extensions,
     content: stripNearWhiteTextColors(initialContent?.trim() || '<p></p>'),
+    parseOptions: { preserveWhitespace: 'full' },
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: cn('max-w-none focus:outline-none', variant === 'compact' && 'min-h-[160px]'),
+        class: cn(
+          'max-w-none whitespace-pre-wrap focus:outline-none',
+          variant === 'compact' && 'min-h-[160px]',
+        ),
       },
       // Teks dari halaman bertema gelap sering membawa `color: #fff` yang tak
       // terlihat di editor berlatar putih.
@@ -79,7 +83,10 @@ export function TiptapEditor({
     const nextContent = stripNearWhiteTextColors(initialContent?.trim() || '<p></p>')
     if (editor.getHTML() === nextContent) return
 
-    editor.commands.setContent(nextContent, { emitUpdate: false })
+    editor.commands.setContent(nextContent, {
+      emitUpdate: false,
+      parseOptions: { preserveWhitespace: 'full' },
+    })
   }, [editor, initialContent])
 
   if (!editor) {
