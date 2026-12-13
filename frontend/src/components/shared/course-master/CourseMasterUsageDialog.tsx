@@ -112,8 +112,8 @@ export function CourseMasterUsageDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="gap-3 text-left">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-lg">
+        <DialogHeader className="shrink-0 gap-3 text-left">
           <div className="flex items-start gap-3 pr-8">
             <span
               className={cn(
@@ -144,8 +144,8 @@ export function CourseMasterUsageDialog({
           </div>
         </DialogHeader>
 
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+          <div className="flex shrink-0 items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
               Dipakai oleh
             </span>
@@ -155,7 +155,7 @@ export function CourseMasterUsageDialog({
           </div>
 
           {courses.length > 0 ? (
-            <ul className="max-h-[min(60vh,22rem)] space-y-2 overflow-y-auto pr-1">
+            <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {courses.map((course) => (
                 <CourseUsageRow key={course.uid} course={course} />
               ))}
@@ -168,7 +168,7 @@ export function CourseMasterUsageDialog({
           )}
         </div>
 
-        <DialogFooter showCloseButton />
+        <DialogFooter className="shrink-0" showCloseButton />
       </DialogContent>
     </Dialog>
   )
