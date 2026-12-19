@@ -254,16 +254,18 @@ function AssignmentRowCard({ row, now }: { row: StudentAssignmentRow; now: Date 
         </div>
 
         <aside className="flex flex-col justify-between gap-4 border-t border-line-light bg-paper-paper/60 p-5 sm:p-6 lg:border-l lg:border-t-0">
-          <div className={cn('rounded-xl border px-4 py-3.5', urgency.border, urgency.bg)}>
-            <div className="flex items-center gap-2">
-              <CalendarClock className={cn('h-4 w-4', urgency.text)} aria-hidden />
-              <p className="text-xs font-semibold uppercase text-ink-500">Tenggat</p>
+          {row.rowKind !== 'graded' && (
+            <div className={cn('rounded-xl border px-4 py-3.5', urgency.border, urgency.bg)}>
+              <div className="flex items-center gap-2">
+                <CalendarClock className={cn('h-4 w-4', urgency.text)} aria-hidden />
+                <p className="text-xs font-semibold uppercase text-ink-500">Tenggat</p>
+              </div>
+              <p className={cn('mt-2 text-base font-bold leading-snug', urgency.text)}>
+                {formatAssignmentDeadlineRelative(row.assignment.deadlineAt, now, row.deadlineUrgency)}
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-ink-500">{deadlineLabel}</p>
             </div>
-            <p className={cn('mt-2 text-base font-bold leading-snug', urgency.text)}>
-              {formatAssignmentDeadlineRelative(row.assignment.deadlineAt, now, row.deadlineUrgency)}
-            </p>
-            <p className="mt-1 text-xs tabular-nums text-ink-500">{deadlineLabel}</p>
-          </div>
+          )}
 
           {canOpen ? (
             <Button

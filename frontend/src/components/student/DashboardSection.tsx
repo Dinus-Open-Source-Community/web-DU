@@ -24,6 +24,7 @@ import type { IUserData } from '@/lib/types/user'
 import type { StudentAssignmentSectionItem } from '@/lib/types/student-assignments'
 import { useStudentAssignmentItems } from '@/hooks/student-assignments/use-student-assignment-items'
 import { buildStudentAssignmentHref } from '@/lib/student-assignments/assignment-navigation'
+import { toStudentAssignmentRows } from '@/lib/student-assignments/assignment-row-model'
 import { formatAssignmentDeadlineRelative } from '@/lib/student-assignments/format-assignment-deadline'
 import { cn } from '@/lib/utils'
 
@@ -33,7 +34,6 @@ const feedbackDateFormatter = new Intl.DateTimeFormat('id-ID', {
   year: 'numeric',
 })
 
-const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000
 
 function UpcomingDeadlineCard({
@@ -121,45 +121,26 @@ type DashboardSectionProps = {
 const DashboardSection = ({ Data }: DashboardSectionProps) => {
   const [now] = useState(() => new Date())
   const { items: assignmentItems, isLoading: isAssignmentsLoading } =
-    useStudentAssignmentItems(Data, {
-      fetchAll: false,
-      params: { page: 1, per_page: 3 },
-    })
+    useStudentAssignmentItems(Data, { fetchAll: true })
 
   const urgentDeadlines = useMemo(() => {
-    const nowTimestamp = now.getTime()
-
-    return assignmentItems
-      .filter((item) => {
-        if (item.assignment.status === 'draft') return false
-
-        const reviewStatus = item.latestSubmission?.reviewStatus
-        if (reviewStatus === 'graded' || reviewStatus === 'pending_review') {
-          return false
-        }
-
-        if (!item.assignment.deadlineAt) return false
-        const deadlineTime = new Date(item.assignment.deadlineAt).getTime()
-        if (!Number.isFinite(deadlineTime)) return false
-
-        const diff = deadlineTime - nowTimestamp
-        return diff > 0 && diff < TWENTY_FOUR_HOURS_MS
-      })
-      .sort((a, b) => {
-        const timeA = new Date(a.assignment.deadlineAt).getTime()
-        const timeB = new Date(b.assignment.deadlineAt).getTime()
-        return timeA - timeB
-      })
+    return toStudentAssignmentRows(assignmentItems, now)
+      .filter(
+        (row) =>
+          row.rowKind !== 'graded' &&
+          row.rowKind !== 'pending_review' &&
+          (row.deadlineUrgency === 'overdue' || row.deadlineUrgency === 'due_soon'),
+      )
       .slice(0, 3)
   }, [assignmentItems, now])
   const resumeCourses = useMemo(() => {
     return (Data?.joined_courses ?? [])
-      .filter(
-        (course) =>
-          course.enrollment_status !== 'completed' &&
-          !isLearningProgressNotStarted(course.progress),
-      )
+      .filter((course) => course.enrollment_status !== 'completed')
       .sort((a, b) => {
+        const aNotStarted = isLearningProgressNotStarted(a.progress)
+        const bNotStarted = isLearningProgressNotStarted(b.progress)
+        if (aNotStarted !== bNotStarted) return aNotStarted ? 1 : -1
+
         const diff =
           toLearningProgressPercent(a.progress) -
           toLearningProgressPercent(b.progress)
